@@ -37,7 +37,8 @@ This is the fourth one.
 
 3. **Run live** only when the person says yes. A live run checks every sign-in first (the preflight), then
    chats with the real agent and asks the judge: `csfoundry run <folder> --live`. Add `--record` to save the
-   new chats as the recordings.
+   new chats as the recordings. Many tests run faster in workers, from the project folder: `pytest --live -n 3`.
+   They share `[limits] max_messages_per_minute`, so the agent's message limit holds.
 
 4. **Read the exit code,** the number the run ends with:
 

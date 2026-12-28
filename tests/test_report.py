@@ -51,7 +51,7 @@ def made_run(tmp_path, mode, share_chat_text=False):
     info = report.run_info(run_folder.name, mode, 3, "Exit code 3: a sign-in problem.")
     settings = {"privacy": {"share_chat_text": share_chat_text}}
     info = report.add_run_details(info, settings, 1.5, 1)
-    results = report.test_results(ENDINGS, TESTS, [], mode)
+    results = report.test_results(ENDINGS, TESTS, mode)
     return run_folder, info, results, report.chats_of(TESTS)
 
 

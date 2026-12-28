@@ -14,7 +14,7 @@ The card steps are in card_steps.py, and the sign-in step in sign_in_cards.py.
 import random
 import time
 
-from csfoundry import agents_sdk, directline, masking, run, sign_in_app, sign_in_user
+from csfoundry import agents_sdk, directline, masking, run, shared, sign_in_app, sign_in_user
 from csfoundry.trace import problem_in, with_line_breaks
 
 RECORD_AGAIN = "; record the test again with pytest --live --record"
@@ -162,7 +162,13 @@ def what_was_sent(activity):
 
 def pace():
     """Before a message: wait until the gap since the last message is over ([limits] max_messages_per_minute).
-    Agents in trial environments answer more than about 10 messages a minute with throttling errors."""
+    Agents in trial environments answer more than about 10 messages a minute with throttling errors. The workers
+    of a parallel run (pytest -n) keep the gap between all their messages (shared.py)."""
+    if shared.parallel():
+        wait_s = shared.message_wait(run.RUN["gap_s"])
+        if wait_s > 0:
+            time.sleep(wait_s)
+        return
     if run.RUN["last_sent"] is not None:
         wait_s = run.RUN["gap_s"] - (time.monotonic() - run.RUN["last_sent"])
         if wait_s > 0:

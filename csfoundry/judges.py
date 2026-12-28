@@ -32,6 +32,7 @@ from csfoundry import (
     rubric_judges,
     rubrics,
     run,
+    shared,
     sign_in_app,
     verdicts,
 )
@@ -227,7 +228,7 @@ def call_judge(name, rubric, inputs, threshold, expected):
         if isinstance(error, RuntimeError) and exit_codes.kind_of(str(error)) != "":
             raise
         raise RuntimeError("judge: " + name + " failed: " + first_line(error)) from error
-    run.RUN["judge_tokens"] = run.RUN["judge_tokens"] + verdicts.tokens_of(name, result)
+    shared.add("judge_tokens", verdicts.tokens_of(name, result))
     return {"judge": name, "result": result, "call": judge_records.save_call(name, inputs, result)}
 
 

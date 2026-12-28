@@ -24,6 +24,8 @@ This page follows one run from start to end, and names the file that does each p
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
 | `app_insights.py` | `cf.expect_answer_outcome`: the Result that Copilot Studio logged in Application Insights for a chat's generative answers. |
 | `builtin_eval.py` | `csfoundry builtin-eval`: a test set of Copilot Studio's own evaluation, run through the Power Platform API, as a csfoundry run. |
+| `run_end.py` | The end of a run: its exit code, the flaky tests, the history and the reports; in a parallel run, the results the workers left. |
+| `shared.py` | What the workers of a parallel run (`pytest -n`) share through a small file in the run folder: the judges' calls and tokens, the tests that changed data, and the pacing of messages. |
 | `outcomes.py` | How each test ends: failed checks, known defects, the triage of judged scores, and flaky tests found by repeats. |
 | `side_effects.py` | `cf.writes` and the limits on tests that change data, and the checks of what a chat saved: `expect_rows`, `expect_no_rows`, `expect_balanced`. |
 | `recordings.py` | Save and load each test's recording. |
@@ -74,6 +76,18 @@ This page follows one run from start to end, and names the file that does each p
    (no chat text, unless the project shares it) and `private/` (with the chats), also after Ctrl+C. It deletes the
    private folders of runs older than `[privacy] keep_private_days`. A rejudge's reports also show each judge
    call's verdict in the recording and in this run, side by side.
+
+## A parallel run
+
+`pytest -n 3` (pytest-xdist) starts a controller and three workers, each a process of its own:
+
+- The controller runs the preflight once, for every agent (it doesn't collect the tests, so it can't know which
+  agents they start), then starts the workers and names the run folder they all write to.
+- Each worker runs its share of the tests. The judges' budget, the tests that change data and the pacing of
+  messages are shared through `shared.json` in the run folder, which one worker at a time may change.
+- Each test's exit code and reason go with its report to the controller. At the end each worker leaves its
+  tests' results and chats in `workers/<worker>.json`, and the controller gathers them into one set of reports
+  and one row of the trend.
 
 ## Why it works this way
 

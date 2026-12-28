@@ -24,7 +24,7 @@ def outcome_of(ending):
     return ending["outcome"]
 
 
-def test_results(endings, tests, flaky, mode):
+def test_results(endings, tests, mode):
     """Each test's result: how it ended and why, its severity, known defect and writes, whether it is flaky, its
     checks, and its judge calls. endings says how each test ended (pytest_plugin.py), tests what each one did
     (run.TESTS)."""
@@ -38,7 +38,9 @@ def test_results(endings, tests, flaky, mode):
         result["severity"] = outcomes.severity_of(record)
         result["known_defect"] = record.get("known_defect", "")
         result["writes"] = record.get("writes", "")
-        result["flaky"] = outcomes.without_repeat(name) in flaky
+        # Whether the agent failed (None when a problem stopped the test), for the flaky tests (outcomes.py).
+        result["agent_failed"] = record.get("agent_failed")
+        result["flaky"] = False
         result["checks"] = record["checks"]
         result["judged"] = judged_of(record, mode)
         results.append(result)

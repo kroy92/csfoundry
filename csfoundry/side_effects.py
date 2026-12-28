@@ -21,7 +21,7 @@ checks only read (GET), like cf.read_rows, and follow csevals' rules for side ef
 import re
 import time
 
-from csfoundry import checks, dataverse, project, run
+from csfoundry import checks, dataverse, project, run, shared
 
 # A value in a query, like {chat_started} or {ticket.cse_ticketid}.
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_.]*)\}")
@@ -44,10 +44,10 @@ def writes(why):
     if not run.is_live():
         return
     most = run.RUN["settings"].get("limits", {}).get("max_write_tests_per_run", 0)
-    if run.RUN["write_tests"] >= most:
+    # In a parallel run (pytest -n) the workers share this count (shared.py).
+    if not shared.add("write_tests", 1, most):
         message = "setup: this test changes data (" + why + "), but the run has reached [limits]"
         raise RuntimeError(message + " max_write_tests_per_run = " + str(most))
-    run.RUN["write_tests"] = run.RUN["write_tests"] + 1
 
 
 def expect_rows(chat, query, at_least=1, at_most=None, not_null=None, wait_s=0, save_as="", critical=True):

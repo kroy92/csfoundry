@@ -25,6 +25,8 @@ dependencies = [
     "requests>=2.34.2,<3",
     "python-dotenv>=1.2.4,<2",
     "pytest>=9.1.1,<10",
+    # pytest -n N: workers that run the tests in parallel (pytest_plugin.py, shared.py).
+    "pytest-xdist>=3.9.0,<4",
 ]
 
 [project.optional-dependencies]

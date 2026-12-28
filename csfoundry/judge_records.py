@@ -5,7 +5,7 @@ test's recording instead of calling it.
 
 import json
 
-from csfoundry import masking, run
+from csfoundry import masking, run, shared
 
 # What a replay says when its judge calls don't match the recording (the chats did, by then).
 JUDGE_AGAIN = "; judge the test again with pytest --rejudge --record"
@@ -14,15 +14,16 @@ JUDGE_AGAIN = "; judge the test again with pytest --rejudge --record"
 def count_calls(calls):
     """Count a judge's calls toward the run's budget ([judge] max_calls_per_run, and max_tokens_per_run when it is
     set), or stop when it is used up."""
+    # In a parallel run (pytest -n) the workers share these counts (shared.py).
     most_tokens = run.RUN["settings"].get("judge", {}).get("max_tokens_per_run")
-    if most_tokens is not None and run.RUN["judge_tokens"] >= most_tokens:
-        message = "budget: the judges have used " + str(run.RUN["judge_tokens"]) + " tokens in this run"
+    tokens = shared.count("judge_tokens")
+    if most_tokens is not None and tokens >= most_tokens:
+        message = "budget: the judges have used " + str(tokens) + " tokens in this run"
         raise RuntimeError(message + " ([judge] max_tokens_per_run = " + str(most_tokens) + ")")
     budget = run.RUN["settings"].get("judge", {}).get("max_calls_per_run", 200)
-    if run.RUN["judge_calls"] + calls > budget:
+    if not shared.add("judge_calls", calls, budget):
         message = "budget: the judge's " + str(budget) + " calls for this run are used up"
         raise RuntimeError(message + " ([judge] max_calls_per_run)")
-    run.RUN["judge_calls"] = run.RUN["judge_calls"] + calls
 
 
 def save_call(name, inputs, result):

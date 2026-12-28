@@ -14,7 +14,7 @@ from pathlib import Path
 
 import requests
 
-from csfoundry import agents_sdk, directline, exit_codes, masking, project, sign_in_app, sign_in_user
+from csfoundry import agents_sdk, directline, exit_codes, masking, project, run, sign_in_app, sign_in_user
 from csfoundry.exit_codes import problem_of_status
 
 # A test opens a chat with cf.start("name"): the preflight reads these to know which agents a run needs.
@@ -62,6 +62,27 @@ def preflight(settings, folder, attended, agent_names=None):
         except RuntimeError as error:
             problems.append([exit_codes.code_of(str(error)), "Application Insights: " + str(error)])
     return problems
+
+
+def before_calls(items, attended):
+    """The preflight of a live run (for the agents the chosen tests start; every agent when items is None, as in
+    a parallel run) or of a rejudge (only the judge). Gives back (exit code, the problems' words, masked)."""
+    if run.RUN["mode"] == "replay":
+        return exit_codes.PASSED, ""
+    if run.is_live():
+        names = None
+        if items is not None:
+            names = agents_started(items)
+        problems = preflight(run.RUN["settings"], run.RUN["folder"], attended, names)
+    else:
+        # A rejudge replays the chats, so only the judge needs checking.
+        problems = judge_preflight(run.RUN["settings"])
+    codes = []
+    lines = []
+    for code, words in problems:
+        codes.append(code)
+        lines.append(masking.mask_text(words))
+    return exit_codes.first_to_fix(codes), "\n".join(lines)
 
 
 def agents_started(items):

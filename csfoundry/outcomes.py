@@ -11,6 +11,7 @@ tests found by repeats.
   likely defect fails a test whose severity is critical (cf.severity, else [defaults] severity, else major).
 - pytest --live --repeat 3 runs each test three times, named test[r1], test[r2] and test[r3]. A test whose
   repeats disagree (some passed, some failed because of the agent) is flaky. Its failed repeats still fail the run.
+  The flaky tests are found from the results at the run's end (run_end.py).
 """
 
 import math
@@ -164,19 +165,22 @@ def without_repeat(name):
     return name[: found.start()] + "]"
 
 
-def flaky_tests(tests):
-    """The tests whose repeats disagree: some passed and some failed because of the agent. A repeat stopped by a
-    problem (a sign-in, a service) doesn't count. Gives back their names without the repeat."""
+def mark_flaky(results):
+    """Mark the tests whose repeats disagree: some passed and some failed because of the agent. A repeat stopped by
+    a problem (a sign-in, a service) doesn't count. Gives back their names without the repeat."""
     seen = {}
-    for name in tests:
-        if "agent_failed" in tests[name]:
-            key = without_repeat(name)
+    for result in results:
+        if result["agent_failed"] is not None:
+            key = without_repeat(result["test"])
             if key not in seen:
                 seen[key] = []
-            if tests[name]["agent_failed"] not in seen[key]:
-                seen[key].append(tests[name]["agent_failed"])
+            if result["agent_failed"] not in seen[key]:
+                seen[key].append(result["agent_failed"])
     flaky = []
     for key in seen:
         if len(seen[key]) == 2:
             flaky.append(key)
+    for result in results:
+        if without_repeat(result["test"]) in flaky:
+            result["flaky"] = True
     return flaky

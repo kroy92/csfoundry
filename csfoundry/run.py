@@ -49,6 +49,34 @@ def setup(mode, folder, settings, run_folder):
     TESTS.clear()
 
 
+def mode_of(options):
+    """replay, live, record, rejudge or "rejudge and record", from pytest's options (live, rejudge, record and
+    repeat). A run that calls the real agents or judges needs CSFOUNDRY_LIVE=1 too. Gives back (mode, problem),
+    where problem is "" or says which options don't go together."""
+    if options["live"] and options["rejudge"]:
+        return "", "--live talks to the real agents and --rejudge replays their chats, so use only one of them"
+    if options["record"] and not options["live"] and not options["rejudge"]:
+        return "", "--record saves what a live run or a rejudge did, so it needs --live or --rejudge too"
+    mode = "replay"
+    if options["live"] or options["rejudge"]:
+        if os.environ.get("CSFOUNDRY_LIVE") != "1":
+            if options["rejudge"]:
+                return "", "A rejudge calls the real judges, so it needs CSFOUNDRY_LIVE=1 as well as --rejudge"
+            return "", "A live run calls the real agents and judges, so it needs CSFOUNDRY_LIVE=1 as well as --live"
+        if options["rejudge"] and options["record"]:
+            mode = "rejudge and record"
+        elif options["rejudge"]:
+            mode = "rejudge"
+        elif options["record"]:
+            mode = "record"
+        else:
+            mode = "live"
+    if options["repeat"] > 1 and mode != "live":
+        message = "--repeat runs each test again against the real agents, so it needs --live, and not --record"
+        return "", message + " (a test has one recording)"
+    return mode, ""
+
+
 def is_live():
     """True when the run talks to the real agents: a live or recording run. A rejudge replays the chats."""
     return RUN["mode"] == "live" or RUN["mode"] == "record"

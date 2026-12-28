@@ -99,7 +99,7 @@ def test_a_rejudges_reports_show_each_judges_old_and_new_verdict_side_by_side(tm
     run_folder = tmp_path / "runs" / "2026-12-28_14-05-33"
     code_line = "Exit code 1: the agent failed a check."
     info = report.add_run_details(report.run_info(run_folder.name, "rejudge", 1, code_line), {}, 0.5, 2)
-    results = report.test_results(endings, {name: record}, [], "rejudge")
+    results = report.test_results(endings, {name: record}, "rejudge")
     path = run_folder / "share" / "report.html"
     report.write_reports(run_folder, info, results, {})
     summary = (run_folder / "share" / "summary.md").read_text(encoding="utf-8")
@@ -111,5 +111,5 @@ def test_a_rejudges_reports_show_each_judges_old_and_new_verdict_side_by_side(tm
 
     # A replay's reports have no such table: its judge results are the recording's.
     info["mode"] = "replay"
-    report.write_reports(run_folder, info, report.test_results(endings, {name: record}, [], "replay"), {})
+    report.write_reports(run_folder, info, report.test_results(endings, {name: record}, "replay"), {})
     assert "in the recording and in this run" not in (run_folder / "share" / "summary.md").read_text(encoding="utf-8")

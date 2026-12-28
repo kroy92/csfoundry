@@ -97,15 +97,16 @@ def test_repeats_that_disagree_are_flaky():
     assert outcomes.without_repeat("tests/test_a.py::test_b[r2]") == "tests/test_a.py::test_b"
     assert outcomes.without_repeat("tests/test_a.py::test_b[x-r12]") == "tests/test_a.py::test_b[x]"
     assert outcomes.without_repeat("tests/test_a.py::test_b[x]") == "tests/test_a.py::test_b[x]"
-    tests = {
-        "t.py::test_b[r1]": {"agent_failed": False},
-        "t.py::test_b[r2]": {"agent_failed": True},
-        "t.py::test_c[r1]": {"agent_failed": True},
-        "t.py::test_c[r2]": {"agent_failed": True},
-        "t.py::test_d[r1]": {"agent_failed": False},
-        "t.py::test_d[r2]": {},  # stopped by a problem: it doesn't count
-    }
-    assert outcomes.flaky_tests(tests) == ["t.py::test_b"]
+    results = []
+    # test_d's second repeat was stopped by a problem (None): it doesn't count.
+    for name, failed in [["b[r1]", False], ["b[r2]", True], ["c[r1]", True], ["c[r2]", True], ["d[r1]", False]]:
+        results.append({"test": "t.py::test_" + name, "agent_failed": failed, "flaky": False})
+    results.append({"test": "t.py::test_d[r2]", "agent_failed": None, "flaky": False})
+    assert outcomes.mark_flaky(results) == ["t.py::test_b"]
+    flags = []
+    for result in results:
+        flags.append(result["flaky"])
+    assert flags == [True, True, False, False, False, False]
 
 
 def test_a_known_defect_is_expected_and_its_pass_fails_the_run(pytester, monkeypatch):

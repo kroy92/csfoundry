@@ -44,6 +44,9 @@ def test_cancel_an_online_order():
 - `pytest --rejudge`, with `CSFOUNDRY_LIVE=1`, replays each test's chats but calls the real judges, to try a new
   judge on the same chats ([Rejudge](#rejudge-new-judges-on-the-same-chats)).
 - `csfoundry run <folder> [--live | --rejudge] [--record] [--repeat N]` does the same.
+- `pytest -n 3` runs the tests in three workers (pytest-xdist). They write one run's reports, and share the
+  judges' budget, the tests that change data and `[limits] max_messages_per_minute`, so a parallel live run keeps
+  the agent's message limit. The preflight runs once, for every agent, before the workers start.
 
 Each run writes its reports in `runs/<when it started>/`, also when it is stopped with Ctrl+C (for the tests that
 finished), and adds to the project's history ([Reports](#reports-history-and-sharing)).
