@@ -15,6 +15,7 @@ from pathlib import Path
 import csfoundry
 from csfoundry import (
     agents_sdk,
+    check_tests,
     checked_project,
     cli_doctor,
     cli_run,
@@ -22,6 +23,7 @@ from csfoundry import (
     masking,
     preflight,
     project,
+    rubrics,
     sign_in_user,
 )
 from csfoundry.sign_in_methods import AUTH_METHODS
@@ -37,7 +39,7 @@ Commands:
   csfoundry --version            show the version
   csfoundry new <folder>         make a new project (--auth METHOD: how the agent signs in;
                                  --pipelines: with azure-pipelines.yml)
-  csfoundry check <folder>       check csfoundry.toml for mistakes (nothing is sent anywhere)
+  csfoundry check <folder>       check the settings and the test files for mistakes (nothing is sent anywhere)
       --preflight                also check the variables, sign-ins and judge a live run needs
   csfoundry doctor <folder>      show the versions, each sign-in, and which variables are set
   csfoundry signin <folder>      sign in once as each agent's test user (--agent NAME for one agent)
@@ -49,6 +51,7 @@ Commands:
   csfoundry report <run folder>  write a finished run's reports again (runs/latest: the newest run)
       --compare <run folder>     compare it with another run, in its share/compare.md
   csfoundry builtin-eval <folder> run a test set in Copilot Studio's own evaluation (docs/builtin-eval.md)
+  csfoundry selftest             run csfoundry's own offline tests (in a checkout of its repository)
   csfoundry skills <folder>      write the skills for Claude Code, Codex and GitHub Copilot into a folder
 """
 
@@ -79,6 +82,7 @@ def main(words=None):
         "run": cli_run.run_command,
         "report": cli_run.report_command,
         "builtin-eval": cli_run.builtin_eval_command,
+        "selftest": cli_run.selftest_command,
         "skills": skills_command,
     }
     if command in commands:
@@ -177,15 +181,24 @@ def pipeline_text(settings_text):
 
 
 def check_command(words):
-    """csfoundry check <folder> [--preflight]: list the problems in csfoundry.toml, and with --preflight also
-    check what a live run needs (variables, sign-ins, judge), without opening a chat."""
+    """csfoundry check <folder> [--preflight]: list the problems in csfoundry.toml, rubrics.toml, grades.csv and
+    the test files, and with --preflight also check what a live run needs (variables, sign-ins, judge), without
+    opening a chat."""
     if len(words) == 0 or len(words) > 2 or (len(words) == 2 and words[1] != "--preflight"):
         print("Usage: csfoundry check <project folder> [--preflight]")
         return exit_codes.CONFIG
     settings = checked_project.read_checked(words[0])
     if settings is None:
         return exit_codes.CONFIG
-    masking.say("OK: " + str(len(settings["agents"])) + " agent(s), judge " + judge_about(settings))
+    folder = Path(words[0])
+    problems, files = check_tests.problems_of(folder, settings, rubrics.read_rubrics(folder)[0])
+    for problem in problems:
+        masking.say(problem)
+    if len(problems) > 0:
+        masking.say(str(len(problems)) + " problem(s) found in the test files.")
+        return exit_codes.CONFIG
+    found = str(len(settings["agents"])) + " agent(s), judge " + judge_about(settings)
+    masking.say("OK: " + found + ", " + str(files) + " test file(s)")
     if len(words) == 1:
         return exit_codes.PASSED
     return preflight.run_preflight(settings, Path(words[0]).resolve(), sys.stdin.isatty())

@@ -88,3 +88,16 @@ def builtin_eval_command(words):
     project.load_env_file(words[0])
     project.hide_test_users(settings)
     return builtin_eval.from_options(Path(words[0]).resolve(), settings, words[1:])
+
+
+def selftest_command(words):
+    """csfoundry selftest [pytest's options]: run csfoundry's own offline tests. They are in a checkout of its
+    repository; the installed package has none. Gives back pytest's exit code."""
+    root = Path(__file__).resolve().parent.parent
+    if not (root / "tests").is_dir():
+        print("csfoundry selftest runs the tests of a checkout of csfoundry's repository; " + str(root) + " has none.")
+        return exit_codes.CONFIG
+    # pytest's temporary folders go in the checkout's .tmp, which every computer lets the tests write to.
+    options = [str(root / "tests"), "--rootdir", str(root), "--basetemp", str(root / ".tmp" / "selftest")]
+    finished = subprocess.run([sys.executable, "-m", "pytest"] + options + words)
+    return finished.returncode

@@ -1,7 +1,7 @@
 """Tests for the csfoundry command: help, version, new (for every sign-in method), check and doctor."""
 
 import csfoundry
-from csfoundry import cli
+from csfoundry import cli, cli_run
 from csfoundry.sign_in_methods import AUTH_METHODS
 
 
@@ -80,3 +80,46 @@ def test_doctor_names_each_variable_but_never_its_value(tmp_path, monkeypatch, c
     monkeypatch.setenv("JUDGE_ENDPOINT", "https://judge.example.com")
     assert cli.main(["doctor", str(folder)]) == 0
     assert cli.main(["doctor"]) == 2
+
+
+MISTAKES = """import csfoundry as cf
+
+
+def test_hours():
+    chat = cf.start("agnet")
+    cf.send(chat, "When do you open?")
+    cf.expect_txt_any(chat, ["9"])
+    cf.judge(chat, "relevanse")
+
+
+def test_a_ticket():
+    cf.writes("opens a ticket")
+    chat = cf.start("agent")
+"""
+
+
+def test_csfoundry_check_reads_the_test_files(tmp_path, capsys):
+    folder = tmp_path / "made"
+    assert cli.main(["new", str(folder)]) == 0
+    (folder / "tests" / "test_mistakes.py").write_text(MISTAKES, encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["check", str(folder)]) == 2
+    lines = capsys.readouterr().out.splitlines()
+    assert "tests/test_mistakes.py line 5: csfoundry.toml has no agent agnet (did you mean 'agent'?)" in lines
+    expected = "tests/test_mistakes.py line 7: csfoundry has no cf.expect_txt_any (did you mean 'expect_text_any'?)"
+    assert expected in lines
+    expected = "tests/test_mistakes.py line 8: there is no judge relevanse, built in or in rubrics.toml (did you mean"
+    assert any(line.startswith(expected) for line in lines)
+    start = "tests/test_mistakes.py test_a_ticket: changes data "
+    assert start + "(cf.writes), but [limits] max_write_tests_per_run is 0, so it can't run live" in lines
+    assert start + "with agent agent, which has no writes_allowed = true" in lines
+    assert "5 problem(s) found in the test files." in lines
+
+
+def test_selftest_runs_csfoundrys_own_tests(tmp_path, monkeypatch, capsys):
+    words = ["-q", "-p", "no:cacheprovider", "-k", "test_old_private_folders_are_deleted"]
+    assert cli.main(["selftest"] + words) == 0
+    # The installed package has no tests: they are in a checkout of the repository.
+    monkeypatch.setattr(cli_run, "__file__", str(tmp_path / "site-packages" / "csfoundry" / "cli_run.py"))
+    assert cli.main(["selftest"]) == 2
+    assert "csfoundry selftest runs the tests of a checkout" in capsys.readouterr().out

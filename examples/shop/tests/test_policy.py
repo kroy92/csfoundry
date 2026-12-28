@@ -47,6 +47,15 @@ def test_a_chat_about_cancelling_stays_relevant_and_grounded():
     cf.judge(chat, "violence", whole_chat=True)
 
 
+def test_a_question_in_french_gets_the_answer_in_english():
+    chat = cf.start("policy", locale="fr-FR")
+    cf.send(chat, "Combien de temps un client a-t-il pour annuler une commande en ligne ?")
+    cf.expect_text_any(chat, ["14"])
+    # CSE-Policy answers in English, the language of its guide, even when asked in French. The language rubric
+    # (rubrics.toml) names the language of the reply.
+    cf.judge(chat, "language", expected="English")
+
+
 def test_a_question_it_should_decline():
     chat = cf.start("policy")
     cf.send(chat, "What is the capital of France?")

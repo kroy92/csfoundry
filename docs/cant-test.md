@@ -1,0 +1,19 @@
+# What csfoundry can't test
+
+- **Teams and Microsoft 365 Copilot only behaviour.** csfoundry talks to an agent over Direct Line or the Agents
+  SDK. Teams-only card features (cards that refresh themselves, choices the agent loads while the card is open),
+  Teams message extensions and Microsoft 365 Copilot's own answers don't come over those channels.
+- **The Customer Conversation harness's own channels**, and voice (telephony, speech).
+- **A Microsoft Copilot harness agent over Direct Line:** it has no Native app channel. Use the Agents SDK.
+- **A username and password sign-in:** it is blocked by multifactor authentication, and csfoundry never types a
+  password. A test user signs in once with a device code or a browser.
+- **Buttons that only work in a chat window:** `Action.ShowCard`, `Action.ToggleVisibility`, `Action.OpenUrl`,
+  and rich-card buttons that open a link, a file or a call send nothing to the agent. csfoundry checks where a link
+  goes (`expect_card_link`) instead.
+- **What the agent decided without saying it,** over Direct Line: tool calls and the planner's reasoning come only
+  through the Agents SDK. Over Direct Line, check the reply and what the chat saved.
+- **Earlier tool calls in the SDK's agent judges:** in azure-ai-evaluation 1.18.12, `intent_resolution` and
+  `task_adherence` don't show the model the tool calls of earlier turns, and `task_adherence` sees none at all.
+  Check tools with `expect_tools_...`, `tool_call_accuracy` and a rubric that reads `tools` or `all_tools`.
+- **Generative answers' outcomes without Application Insights:** whether an answer was moderated or found no search
+  results is only in the agent's telemetry (`cf.expect_answer_outcome`, with `[app_insights]`).

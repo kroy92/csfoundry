@@ -41,6 +41,14 @@ def test_book_a_demo_with_the_card():
     cf.judge(chat, "booking_flow")
 
 
+def test_the_booking_card_answered_by_its_box_names():
+    chat = cf.start("classic")
+    cf.send(chat, "Book a demo")
+    # answer_cards answers card after card: the boxes it names get these values, the others their first choice.
+    cf.answer_cards(chat, inputs={"name": "Test User", "date": "2026-12-31"})
+    cf.expect_text_all(chat, ["Test User", "2026-12-31"])
+
+
 def test_a_slow_tool():
     chat = cf.start("classic")
     cf.send(chat, "Run the slow job")

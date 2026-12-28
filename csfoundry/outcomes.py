@@ -56,7 +56,7 @@ def end_test(record, stopped, failure):
         if not checked_for_errors(record):
             check_error_replies(record)
         failure = failures_of(record)
-    # Flaky tests are found from this (flaky_tests): whether the agent failed, not a problem like a sign-in.
+    # Flaky tests are found from this (mark_flaky): whether the agent failed, not a problem like a sign-in.
     record["agent_failed"] = failure != ""
     known = record.get("known_defect", "")
     if failure != "" and known != "":

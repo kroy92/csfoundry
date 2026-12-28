@@ -53,6 +53,8 @@ def test_returns_go_to_the_returns_specialist():
     # Did the person learn how to return an item? (Not task adherence: in azure-ai-evaluation 1.18.12 it doesn't
     # see the agent's tool calls, so it can't credit the handoff to the Returns specialist that the role asks for.)
     cf.judge(chat, "intent_resolution")
+    # A question about returns opens no ticket.
+    cf.expect_no_rows(chat, "cse_tickets?$filter=createdon ge {chat_started} and createdon le {chat_finished}")
     scenario = "A customer of the shop wants to send an item back."
     outcome = "The customer learns how to return an item and that they have 60 days, in the shop's own reply."
     cf.judge(chat, "goal_accuracy", scenario=scenario, expected_outcome=outcome)

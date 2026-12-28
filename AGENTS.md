@@ -54,7 +54,7 @@ student wrote it by hand, and that student must be able to explain every line.
 ## After every change
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\ruff check csfoundry tests
-.\.venv\Scripts\ruff format --check csfoundry tests
+.\.venv\Scripts\csfoundry selftest
+.\.venv\Scripts\ruff check csfoundry tests examples
+.\.venv\Scripts\ruff format --check csfoundry tests examples
 ```

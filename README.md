@@ -81,7 +81,7 @@ Then, in `my-agent-tests`:
 
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
 [examples/shop](examples/shop) tests three public sample agents: CSE-Policy and CSE-Classic over Direct Line,
-and CSE-Orders over the Agents SDK as a signed-in test user. Its 22 tests were recorded live, and replay offline.
+and CSE-Orders over the Agents SDK as a signed-in test user. Its 24 tests were recorded live, and replay offline.
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 
@@ -410,13 +410,28 @@ so it keeps pytest's 4.
 | Command | What it does |
 |---|---|
 | `csfoundry new <folder> [--auth METHOD] [--pipelines]` | Makes a project: `csfoundry.toml`, `rubrics.toml`, `tests/`, `.env.example`, `pytest.ini` and `.gitignore`, and with `--pipelines` `azure-pipelines.yml`. |
-| `csfoundry check <folder> [--preflight]` | Checks `csfoundry.toml`. With `--preflight`, also the variables, sign-ins and judge. |
+| `csfoundry check <folder> [--preflight]` | Checks `csfoundry.toml`, `rubrics.toml`, `grades.csv` and the test files (unknown `cf.` names, agents and judges, tests that change data without a cap). With `--preflight`, also the variables, sign-ins and judge. |
 | `csfoundry doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
 | `csfoundry signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
 | `csfoundry run <folder> [--live \| --rejudge] [--record] [--repeat N]` | Runs the project's tests with pytest. |
 | `csfoundry report <run folder> [--compare <run folder>]` | Writes a run's reports again (`runs/latest` for the newest), or compares two runs. |
 | `csfoundry builtin-eval <folder> --agent NAME (--export <file.csv> \| --testset "name" --live [--published])` | Copilot Studio's own evaluation: a test set's CSV, or a run of it. |
+| `csfoundry selftest [pytest options]` | Runs csfoundry's own offline tests, in a checkout of its repository. |
 | `csfoundry skills <folder>` | Writes the skills for Claude Code, Codex and GitHub Copilot into a folder. |
+
+## More to read
+
+| Page | What it says |
+|---|---|
+| [docs/how-csfoundry-works.md](docs/how-csfoundry-works.md) | A run step by step, and the file that does each part |
+| [docs/sign-in.md](docs/sign-in.md) | The ten ways to sign in, and how to set each one up with the least access |
+| [docs/ci.md](docs/ci.md) | Azure Pipelines: csfoundry's own checks, and a project's replay and nightly live run |
+| [docs/builtin-eval.md](docs/builtin-eval.md) | Copilot Studio's own evaluation, run from csfoundry |
+| [docs/security.md](docs/security.md) | What csfoundry keeps safe, and the risks of each sign-in |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | Each exit code's messages, and what to do |
+| [docs/sample-agents.md](docs/sample-agents.md) | The agents the example tests, and what each test shows |
+| [docs/cant-test.md](docs/cant-test.md) | What csfoundry can't test, and what to do instead |
+| [CHANGELOG.md](CHANGELOG.md) | What each version added |
 
 ## Work on csfoundry itself
 
@@ -424,7 +439,7 @@ so it keeps pytest's 4.
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ -r requirements.lock.txt -r requirements-dev.lock.txt
 .\.venv\Scripts\python.exe -m pip install --no-deps -e .
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\csfoundry selftest
 ```
 
 Read [AGENTS.md](AGENTS.md) before changing anything: the code is written so that a class 12 student can explain
