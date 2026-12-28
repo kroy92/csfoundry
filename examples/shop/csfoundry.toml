@@ -16,7 +16,7 @@ turn_timeout_s = 60
 # CSE-Classic is a classic-orchestration agent with fixed replies, an Adaptive Card form, quick replies, a
 # handoff, the end of a conversation, On Error and a slow tool. It has no sign-in either.
 [agents.classic]
-role = "CSE-Classic: a test agent with fixed replies. It greets, tells its opening hours, books demos with a form, runs a slow job, hands the chat to a person, and ends the chat."
+role = "CSE-Classic: a test agent with fixed replies. It greets, tells its opening hours, books demos with a form, runs a slow job, names the files attached to a message, hands the chat to a person, and ends the chat."
 transport = "directline"
 token_endpoint = "env:CLASSIC_TOKEN_ENDPOINT"   # Channels > Native app
 region = "auto"

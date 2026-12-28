@@ -1,5 +1,6 @@
 """Tests for CSE-Classic, a classic-orchestration agent with fixed replies: a greeting with quick replies, opening
-hours, a demo booking form, a slow job, fallback, a handoff, the end of a chat and On Error."""
+hours, a demo booking form, a slow job, fallback, a handoff, the end of a chat, On Error, and the files attached to
+a message."""
 
 import csfoundry as cf
 
@@ -92,3 +93,24 @@ def test_start_over():
     cf.expect_suggested(chat, ["Yes", "No"])
     cf.click(chat, "Yes")
     cf.expect_text_any(chat, ["What can I help you with?"])
+
+
+def test_an_attached_file_reaches_the_agent():
+    # The Check my file topic names the files it got, with no model involved.
+    chat = cf.start("classic")
+    cf.send(chat, "check my file", files=["files/file-a.txt"])
+    cf.expect_exact(chat, "I got 1 file(s): file-a.txt.")
+
+
+def test_two_files_in_one_message():
+    chat = cf.start("classic")
+    cf.send(chat, "check my files", files=["files/file-a.txt", "files/file-b.pdf"])
+    cf.expect_exact(chat, "I got 2 file(s): file-a.txt, file-b.pdf.")
+
+
+def test_a_file_sent_on_its_own_answers_the_question_for_it():
+    chat = cf.start("classic")
+    cf.send(chat, "check my file")
+    cf.expect_exact(chat, "Please attach the file to check.")
+    cf.send(chat, "", files=["files/file-c.png"])
+    cf.expect_exact(chat, "I got your file: file-c.png.")

@@ -22,3 +22,10 @@
   Check tools with `expect_tools_...`, `tool_call_accuracy` and a rubric that reads `tools` or `all_tools`.
 - **Generative answers' outcomes without Application Insights:** whether an answer was moderated or found no search
   results is only in the agent's telemetry (`cf.expect_answer_outcome`, with `[app_insights]`).
+- **Files bigger than Direct Line takes:** Direct Line refuses a message with more than 4 MB of files
+  (`MessageSizeTooBig`). The Agents SDK took 3 MB, but an agent may get a big file without reading it: in
+  csfoundry's tries, a standard agent read none of the text files of 300 KB or more. Keep test files small.
+- **A link as an attachment:** over the Agents SDK neither a standard agent nor a Microsoft Copilot harness agent
+  downloaded a public link sent as an attachment, so `files=` takes files from the project only.
+- **A file's own name on a Microsoft Copilot harness agent:** the harness renames the files it gets (like
+  `file-a-ebbc94e0.txt`). Check what the file says, not its name.

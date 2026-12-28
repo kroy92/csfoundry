@@ -1,0 +1,123 @@
+{
+ "test": "tests/test_classic.py::test_an_attached_file_reaches_the_agent",
+ "chats": [
+  {
+   "agent": "classic",
+   "seed": 608863,
+   "turns": [
+    {
+     "note": "open a new chat",
+     "sent": null,
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000001",
+       "timestamp": "2026-12-28T21:38:05.4636066Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello, I'm the CSE-Classic test agent. What would you like to do?",
+       "inputHint": "acceptingInput",
+       "suggestedActions": {
+        "to": [],
+        "actions": [
+         {
+          "type": "imBack",
+          "title": "Book a demo",
+          "text": "Book a demo",
+          "value": "Book a demo"
+         },
+         {
+          "type": "imBack",
+          "title": "Opening hours",
+          "text": "Opening hours",
+          "value": "Opening hours"
+         },
+         {
+          "type": "imBack",
+          "title": "Talk to a person",
+          "text": "Talk to a person",
+          "value": "Talk to a person"
+         }
+        ]
+       },
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000000",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2495
+      }
+     ]
+    },
+    {
+     "note": "type 'check my file' and attach file-a.txt",
+     "sent": {
+      "type": "message",
+      "text": "check my file",
+      "attachments": [
+       {
+        "name": "file-a.txt",
+        "contentType": "text/plain",
+        "size": 65,
+        "sha256": "3a4a22b2afbbb30816d468e0a0540da9dc0f372d8ba4f7fde96a9feef6db3206"
+       }
+      ]
+     },
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000003",
+       "timestamp": "2026-12-28T21:38:11.4237429Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "I got 1 file(s): file-a.txt.",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000002",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2493
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "judged": [],
+ "dataverse": []
+}

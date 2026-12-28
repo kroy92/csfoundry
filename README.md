@@ -82,7 +82,7 @@ Then, in `my-agent-tests`:
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
 [examples/shop](examples/shop) tests four public sample agents: CSE-Policy and CSE-Classic over Direct Line,
 and CSE-Orders and CSE-Copilot (built on the Microsoft Copilot harness) over the Agents SDK as a signed-in test
-user. Its 27 tests were recorded live, and replay offline.
+user. Its 34 tests were recorded live, and replay offline.
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 
@@ -105,7 +105,7 @@ They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a f
 | Step | What it does |
 |---|---|
 | `cf.start(agent, locale="", variables=None)` | Opens a new chat with an agent from `csfoundry.toml`. Its greeting is the first turn. `variables={"UserName": "Ana"}` sets global variables that external sources can set, with a `pvaSetContext` event as the chat opens (like the Copilot Studio Kit's external variables). |
-| `cf.send(chat, text)` | Types a message. |
+| `cf.send(chat, text, files=None)` | Types a message. `files=["files/a.pdf"]` attaches files from the project's folder, as a chat window does (below); with `text=""` the files go on their own. |
 | `cf.event(chat, name, value=None)` | Sends an event, like a web page would. |
 | `cf.press(chat, choice, button="", card="")` | Picks a choice on a card and presses its button. |
 | `cf.fill(chat, {"name": "Test User"}, button="", card="")` | Fills in a card's boxes and presses its button. |
@@ -123,6 +123,21 @@ They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a f
 | `cf.severity(level)` | How bad the test's failure is: `critical`, `major` or `minor` (below). |
 
 Each step that sends something also takes `timeout_s=`. Messages keep to `[limits] max_messages_per_minute`.
+
+### Files, as a chat window attaches them
+
+- **How they go:** over Direct Line, a message with files goes to Direct Line's upload address, as Web Chat sends
+  it; over the Agents SDK, each file goes inside the message. Both were tried live: the agents read text, PDF and
+  picture files, and ran their tools with what they read (`examples/shop`).
+- **What to check:** a value that is only in the file, like an order number the agent then looks up
+  (`expect_tool_args`) or a date it works from. A file's name says nothing about what the agent read, and a
+  Microsoft Copilot harness agent renames the files it gets.
+- **Recordings** keep each file's name, type, size and sha256, never the file. A replay with a changed file stops
+  and asks for a new recording. Keep the files' bytes the same on every computer: mark their folder binary in
+  `.gitattributes` (like `files/** binary`), so git never changes their line endings.
+- **Limits:** Direct Line takes at most 4 MB in one message (its answer is `MessageSizeTooBig`). An agent may get
+  a big file without reading it: keep test files small. A public link as an attachment is not read over the
+  Agents SDK, so csfoundry sends files only.
 
 ### Cards, as a chat window uses them
 

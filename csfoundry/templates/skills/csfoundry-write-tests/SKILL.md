@@ -82,7 +82,7 @@ agent's reply. A check that fails says what was expected and what was found.
    | Step | What it does |
    |---|---|
    | `cf.start(agent, locale="", variables=None)` | Opens a chat; `variables={"UserName": "Ana"}` sets the agent's external variables first |
-   | `cf.send(chat, text)` | Types a message |
+   | `cf.send(chat, text, files=None)` | Types a message; `files=["files/a.pdf"]` attaches files from the project's folder (with `text=""` they go on their own). Check a value that only the file holds, not its name |
    | `cf.click(chat, title)` | Clicks a quick reply, or a button on a hero, thumbnail, receipt or media card |
    | `cf.press(chat, choice, button="", card="")` | Picks a choice on a card and presses its button |
    | `cf.fill(chat, {"name": "Test User"}, button="", card="")` | Fills in a card and presses its button |
@@ -101,6 +101,11 @@ agent's reply. A check that fails says what was expected and what was found.
    `card=` picks one by a text in its heading. Boxes left alone send what they show, and a broken box rule
    (required, pattern, length, range, choices) stops the test as a setup problem. A button that only works
    in the chat window (show a card, show or hide parts, open a link) sends nothing.
+
+   Files to attach go in the project's `files/` folder, with neutral names and a value only that file holds,
+   so a right answer proves the agent read it. Mark the folder binary in `.gitattributes` (`files/** binary`):
+   the recording keeps each file's sha256, so its bytes must never change. Keep files small (Direct Line takes
+   at most 4 MB in one message).
 
 6. **Answers a rule can't check:** ask a judge, `cf.judge(chat, "relevance")`. The test fails when its
    verdict is fail.

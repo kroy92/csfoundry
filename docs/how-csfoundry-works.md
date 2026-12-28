@@ -14,6 +14,7 @@ This page follows one run from start to end, and names the file that does each p
 | `preflight.py` | Before a live run: every variable is set, every sign-in gives a token, and the judge answers. Before a rejudge: only the judge. |
 | `run.py` | The run's state: replay, live, record or rejudge, the project, and what each test did. |
 | `chat.py`, `card_steps.py`, `sign_in_cards.py` | The steps a test calls: `cf.start`, `cf.send`, `cf.press`, `cf.sign_in` and the rest. |
+| `attached_files.py` | The files a test attaches with `cf.send(..., files=[...])`: each one inside the message, and in turns and recordings only its name, type, size and sha256. |
 | `card_presses.py` | What a chat window sends when a card's button is pressed or a rich card's button is clicked, with the boxes' values and rules. |
 | `trace.py`, `trace_tools.py`, `cards.py` | Read a chat's turns: messages, cards, quick replies, citations, tool calls, events and timings. |
 | `checks.py`, `checks_cards_tools.py`, `checks_tools.py`, `similarity.py` | The plain checks, `expect_...`, and `cf.check` for a check of your own. |
@@ -55,7 +56,10 @@ This page follows one run from start to end, and names the file that does each p
      as a `pvaSetContext` event;
    - replay and rejudge: from the test's recording, `recordings/<test file>/<test>.json`.
    Each step keeps a turn: what was sent and what the agent answered. In a replay, what the test sends must be
-   what was recorded, else the test has changed and must be recorded again.
+   what was recorded, else the test has changed and must be recorded again. A message with files goes to Direct
+   Line's upload address (Copilot Studio refuses files inside a message that comes through Direct Line) or, over
+   the Agents SDK, inside the message. The turn keeps each file's fingerprint (sha256), so a changed file also
+   needs a new recording.
 6. **Checks and judges.** Each check grades the reply and keeps its result. A failed check lets the test go on,
    so every check and judge runs; at the test's end the plugin checks every chat for an On Error reply (unless the
    test did) and fails the test with each failed check listed. With `[run] keep_going = false` a failed check
@@ -93,6 +97,8 @@ This page follows one run from start to end, and names the file that does each p
 
 - **Replays by default.** Calls to agents and judges cost money and time, and agents in trial environments are
   throttled. A replay checks the tests themselves, offline, in a second.
+- **Files are kept as fingerprints.** A recording holds each attached file's name, type, size and sha256, never
+  the file: the file stays in the project, and the fingerprint is enough to tell that it changed.
 - **One recording per test.** A test's chats, judge results and Dataverse reads are saved together, so the replay
   of a test needs nothing else.
 - **Plain checks first, judges where a rule can't decide.** Plain checks are free, exact and easy to explain.

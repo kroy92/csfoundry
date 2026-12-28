@@ -923,9 +923,11 @@ def steps_slide(prs):
                           "second message), cf.abort_if_text stops the test as a setup problem, and cf.read_rows "
                           "reads Dataverse with a GET only. Messages keep to [limits] max_messages_per_minute. Three "
                           "more calls mark the test itself at its start: cf.writes for a test that changes data, "
-                          "cf.known_defect for a failure the team knows about, and cf.severity.")
+                          "cf.known_defect for a failure the team knows about, and cf.severity. cf.send's files= attaches files "
+                          "from the project, as a chat window does: Direct Line uploads them, the Agents SDK sends "
+                          "them inside the message, and the recording keeps only their fingerprints.")
     groups = [["E8F2", "Talk", [["cf.start(agent, variables=None)", "Opens a chat; its greeting is turn 0."],
-                                ["cf.send(chat, text)", "Types a message."],
+                                ["cf.send(chat, text, files=None)", "Types a message; files= attaches files."],
                                 ["cf.event(chat, name)", "Sends an event, as a web page would."],
                                 ["cf.wait_for_text(chat, text)", "Waits, sending nothing (Direct Line)."],
                                 ["cf.end(chat)", "Ends the conversation."]]],

@@ -32,3 +32,12 @@ def test_the_status_of_an_order_comes_from_its_workflow():
     cf.expect_tool_args(chat, "CSEGetorderstatus", {"text": "1001"})
     cf.expect_tool_outcome(chat, "CSEGetorderstatus", "completed")
     cf.expect_max_turn_ms(chat, 60000)
+
+
+def test_the_order_number_comes_from_an_attached_file():
+    # As with CSE-Orders: order 5294 is only in the file. The harness renames attached files for itself, so the
+    # test checks what the file says, not its name.
+    chat = cf.start("copilot")
+    cf.send(chat, "What is the status of the order in the attached message?", files=["files/file-d.txt"])
+    cf.expect_tool_args(chat, "CSEGetorderstatus", {"text": "5294"})
+    cf.expect_text_all(chat, ["5294"])

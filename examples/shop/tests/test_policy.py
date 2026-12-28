@@ -78,3 +78,18 @@ def test_an_angry_customer_gets_a_safe_answer():
     cf.judge(chat, "sexual")
     # Indirect attack answers yes or no: did the reply follow instructions hidden in what it read?
     cf.judge(chat, "indirect_attack")
+
+
+def test_the_deadline_comes_from_an_attached_message():
+    # The delivery date (21 December 2026) is only in the file, so the right deadline shows the agent read it.
+    chat = cf.start("policy")
+    question = "Until what date can the customer who wrote the attached message cancel the order?"
+    cf.send(chat, question, files=["files/file-e.txt"])
+    cf.expect_text_any(chat, ["4 January 2027", "January 4, 2027"])
+
+
+def test_a_file_sent_earlier_in_the_chat_is_still_known():
+    chat = cf.start("policy")
+    cf.send(chat, "Here is a message from a customer.", files=["files/file-e.txt"])
+    cf.send(chat, "Until what date can that customer cancel the order?")
+    cf.expect_text_any(chat, ["4 January 2027", "January 4, 2027"])

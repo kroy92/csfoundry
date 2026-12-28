@@ -1,3 +1,5 @@
 # Every text file keeps LF line endings in a checkout too, so a file's sha256 (like a transcript's) is the
 # same on Windows and Linux.
 * text=auto eol=lf
+# Files a test attaches keep their exact bytes, line endings too: a recording holds each one's sha256.
+examples/shop/files/** binary

@@ -9,6 +9,7 @@ What csfoundry keeps safe, how each sign-in method can go wrong, and what limits
 | No IDs or secrets in project files | `csfoundry check` refuses an agent's id, a user, a secret, a certificate, a token endpoint or an address written as a value: they must be `env:NAME`. The values come from the project's `.env` (git-ignored) or the pipeline's variables. |
 | Nothing secret printed or saved | Everything printed or saved goes through `masking.py`: a GUID becomes `<id-1>`, a sign-in token `<token>`, an e-mail address `<email>`, a secret read with `env:` `<secret>`, the test users and the names in `[privacy] hide_names` `<test user>`. A sign-in card's secure address (`sasUrl`) and a user's Entra id (`aadObjectId`) are dropped. |
 | No chat text in shared reports | `runs/<run>/share/` has the checks, the scores and the reasons, but not the chats, unless `[privacy] share_chat_text = true`. The chats and the judge calls are in `runs/<run>/private/`, deleted after `[privacy] keep_private_days`. |
+| No attached file in recordings | A file a test attaches (`cf.send(..., files=[...])`) is kept in turns, recordings and reports as its name, type, size and sha256 only. The file itself stays in the project, and the agent gets it only in a live run. |
 | No live call by mistake | A live run or a rejudge needs both `--live` (or `--rejudge`) and `CSFOUNDRY_LIVE=1`; so does `csfoundry builtin-eval`. Plain `pytest` and `csfoundry selftest` call nothing. |
 | No change made twice | A message that may have reached the agent is never sent again. |
 | No writes by surprise | The side-effect checks and `cf.read_rows` only read (GET). A test that changes data says so (`cf.writes`), runs live only within `[limits] max_write_tests_per_run` (0 unless the project says) and only with agents that have `writes_allowed = true`. |
@@ -41,6 +42,6 @@ delegated `CopilotStudio.MakerOperations` permissions, and reads the test cases'
 
 The offline tests (`csfoundry selftest`) cover each rule: masking (`tests/test_masking.py`), the shared and
 private reports (`tests/test_report.py`), the refused and expired sign-ins (`tests/test_sign_in_user.py`,
-`tests/test_preflight.py`), the limits on tests that change data (`tests/test_side_effects.py`), and the judges
-getting the chat masked (`tests/test_judges.py`). Before every push, the recordings are scanned for GUIDs, tokens
+`tests/test_preflight.py`), the limits on tests that change data (`tests/test_side_effects.py`), the judges
+getting the chat masked (`tests/test_judges.py`), and attached files kept as fingerprints only (`tests/test_chat.py`). Before every push, the recordings are scanned for GUIDs, tokens
 and e-mail addresses.

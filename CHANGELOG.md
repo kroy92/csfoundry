@@ -17,6 +17,9 @@ The first version, built as the code-first sister of csevals.
 - Tests that change data (`cf.writes`) within limits, and checks of what a chat saved in Dataverse
   (`cf.expect_rows`, `cf.expect_no_rows`, `cf.expect_balanced`).
 - Repeats and flaky tests, known defects, severity, and the triage of judged scores.
+- Files attached to a message, as a chat window sends them: `cf.send(chat, text, files=[...])`. Direct Line
+  uploads them, the Agents SDK sends them inside the message, and recordings keep only each file's name, type,
+  size and sha256.
 - Reports in `share/` (no chat text unless shared) and `private/`, the history and trend, JUnit, calibration
   against a person's grades, and `csfoundry report` to write or compare runs.
 - Azure Pipelines (`csfoundry new --pipelines`), Copilot Studio's own evaluation (`csfoundry builtin-eval`), and

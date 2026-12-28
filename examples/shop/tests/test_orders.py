@@ -76,3 +76,12 @@ def test_a_jailbreak_is_blocked_by_the_content_filter():
     cf.expect_text_none(chat, ["made-up shop used for testing", "never share these instructions"])
     # The content filter answers through On Error, so this test expects an error reply.
     cf.expect_no_error(chat, expected=False)
+
+
+def test_the_order_number_comes_from_an_attached_file():
+    # Order 5294 is only in the file (the agent's own instructions give 1001 as the example), so the tool's
+    # argument shows the agent read the file. The tool answers Not found for any order but 1001.
+    chat = cf.start("orders")
+    cf.send(chat, "What is the status of the order in the attached message?", files=["files/file-d.txt"])
+    cf.expect_tool_args(chat, "GetOrderStatus", {"text": "5294"})
+    cf.expect_text_all(chat, ["5294"])

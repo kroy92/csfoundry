@@ -13,4 +13,4 @@ def test_the_example_project_replays_and_passes(pytester):
     shutil.copytree(EXAMPLE, folder, ignore=shutil.ignore_patterns("runs", ".env"))
     result = pytester.runpytest_subprocess(str(folder))
     assert result.ret == 0
-    result.assert_outcomes(passed=27)
+    result.assert_outcomes(passed=34)

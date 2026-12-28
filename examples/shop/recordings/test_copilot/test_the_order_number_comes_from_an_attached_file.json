@@ -1,0 +1,1155 @@
+{
+ "test": "tests/test_copilot.py::test_the_order_number_comes_from_an_attached_file",
+ "chats": [
+  {
+   "agent": "copilot",
+   "seed": 915881,
+   "turns": [
+    {
+     "note": "open a new chat",
+     "sent": null,
+     "replies": [
+      {
+       "type": "typing",
+       "id": "typing-1",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "received_ms": 1840
+      },
+      {
+       "type": "typing",
+       "id": "<id-20>",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "Loading Agent...",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "informative",
+         "streamSequence": 1,
+         "streamId": "",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "informative",
+        "streamSequence": 1
+       },
+       "received_ms": 2519
+      },
+      {
+       "type": "typing",
+       "id": "<id-20>-1",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "Hello! I'm CSE-Copilot. How can I help you today?",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 2,
+         "streamId": "<id-20>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-20>",
+        "chunkType": "replace",
+        "streamSequence": 2
+       },
+       "received_ms": 2581
+      },
+      {
+       "type": "message",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-22>",
+       "from": {
+        "id": "<id-3>/<id-19>",
+        "name": "ecg_csecopilot_pQtXKB",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "recipient": {
+        "id": "<id-7>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello! I'm CSE-Copilot. How can I help you today?",
+       "attachments": [],
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "final",
+         "streamId": "<id-20>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false
+        }
+       ],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        },
+        "streamType": "final",
+        "streamId": "<id-20>"
+       },
+       "replyToId": "<id-23>",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2582
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-24>",
+       "from": {
+        "id": "<id-3>/<id-19>",
+        "name": "ecg_csecopilot_pQtXKB",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "recipient": {
+        "id": "<id-7>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-23>",
+       "name": "turn.complete",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2595
+      }
+     ]
+    },
+    {
+     "note": "type 'What is the status of the order in the attached message?' and attach file-d.txt",
+     "sent": {
+      "type": "message",
+      "text": "What is the status of the order in the attached message?",
+      "attachments": [
+       {
+        "name": "file-d.txt",
+        "contentType": "text/plain",
+        "size": 88,
+        "sha256": "b9d2e5f3f8879f196741737453c99317b1c4175d7d7954bb4626a249fc6bfdeb"
+       }
+      ]
+     },
+     "replies": [
+      {
+       "type": "typing",
+       "id": "typing-1",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "received_ms": 1075
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "Reading a file...",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "informative",
+         "streamSequence": 1,
+         "streamId": "",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "informative",
+        "streamSequence": 1
+       },
+       "received_ms": 6906
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-1",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "Calling CSE Get order status...",
+       "entities": [
+        {
+         "type": "toolCall",
+         "toolCallId": "toolu_01GAT5e1kPdZurnTL83wozrn",
+         "toolName": "CSEGetorderstatus",
+         "toolDisplayName": "CSE Get order status",
+         "componentSchemaName": "ecg_csecopilot_pQtXKB.tool.CSEGetorderstatus_j-d",
+         "toolCategory": "Flow",
+         "description": "CSE-Orders' tool: the status of an order (1001 is Shipped, any other is Not found).",
+         "toolKind": "tool",
+         "status": "started",
+         "filledParameters": {
+          "text": "5294"
+         },
+         "unfilledParameters": [],
+         "hiddenFilledParameters": {},
+         "hiddenUnfilledParameters": []
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "informative",
+         "streamSequence": 2,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "informative",
+        "streamId": "<id-25>",
+        "streamSequence": 2
+       },
+       "received_ms": 7686
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-2",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "CSE Get order status completed",
+       "entities": [
+        {
+         "type": "toolCall",
+         "toolCallId": "toolu_01GAT5e1kPdZurnTL83wozrn",
+         "toolName": "CSEGetorderstatus",
+         "toolDisplayName": "CSE Get order status",
+         "componentSchemaName": "ecg_csecopilot_pQtXKB.tool.CSEGetorderstatus_j-d",
+         "toolCategory": "Flow",
+         "description": "CSE-Orders' tool: the status of an order (1001 is Shipped, any other is Not found).",
+         "toolKind": "tool",
+         "status": "completed",
+         "filledParameters": {
+          "text": "5294"
+         },
+         "durationMs": 1676,
+         "result": "{\"status\":\"Not found\"}"
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "informative",
+         "streamSequence": 3,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "informative",
+        "streamId": "<id-25>",
+        "streamSequence": 3
+       },
+       "received_ms": 9356
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-3",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": "I'm consid",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 4,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 4
+       },
+       "received_ms": 10670
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-4",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": "ering that the user may",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 5,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 5
+       },
+       "received_ms": 10671
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-5",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": " have a wrong number som",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 6,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 6
+       },
+       "received_ms": 10673
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-6",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": "ewhere, so I should",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 7,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 7
+       },
+       "received_ms": 10675
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-7",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": " keep my",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 8,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 8
+       },
+       "received_ms": 10676
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-8",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": " answer brief and",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 9,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 9
+       },
+       "received_ms": 10676
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-9",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": " to",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 10,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 10
+       },
+       "received_ms": 10727
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-10",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": " the point.",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 11,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 11
+       },
+       "received_ms": 10727
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-11",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": "\n\n",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 12,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 12
+       },
+       "received_ms": 10728
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-12",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "The order system",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 13,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 13
+       },
+       "received_ms": 11057
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-13",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " has",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 14,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 14
+       },
+       "received_ms": 11060
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-14",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " no record of",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 15,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 15
+       },
+       "received_ms": 11063
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-15",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " order **5294**, the order",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 16,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 16
+       },
+       "received_ms": 11066
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-16",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " number in",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 17,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 17
+       },
+       "received_ms": 11119
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-17",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " the customer's message.\n\nThe",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 18,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 18
+       },
+       "received_ms": 11119
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-18",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " number may have",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 19,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 19
+       },
+       "received_ms": 11119
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-19",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " been m",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 20,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 20
+       },
+       "received_ms": 11119
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-20",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "istyped. Please ask",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 21,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 21
+       },
+       "received_ms": 11119
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-21",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " the customer to check",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 22,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 22
+       },
+       "received_ms": 11119
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-22",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " their order conf",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 23,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 23
+       },
+       "received_ms": 11119
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-23",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "irmation and send the",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 24,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 24
+       },
+       "received_ms": 11120
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-24",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " correct number so",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 25,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 25
+       },
+       "received_ms": 11120
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-25",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": " I can look it up again.",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 26,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "delta",
+        "streamSequence": 26
+       },
+       "received_ms": 11120
+      },
+      {
+       "type": "typing",
+       "id": "<id-25>-26",
+       "from": {
+        "id": "<id-3>/<id-19>"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "text": "",
+       "entities": [
+        {
+         "type": "thought",
+         "title": "",
+         "sequenceNumber": 0,
+         "status": "complete",
+         "text": "I'm considering that the user may have a wrong number somewhere, so I should keep my answer brief and to the point.\n\n",
+         "reasonedForSeconds": 0,
+         "chainOfThoughtId": ""
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 27,
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-25>",
+        "chunkType": "replace",
+        "streamSequence": 27
+       },
+       "received_ms": 11134
+      },
+      {
+       "type": "message",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-26>",
+       "from": {
+        "id": "<id-3>/<id-19>",
+        "name": "ecg_csecopilot_pQtXKB",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "recipient": {
+        "id": "<id-7>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "The order system has no record of order **5294**, the order number in the customer's message.\n\nThe number may have been mistyped. Please ask the customer to check their order confirmation and send the correct number so I can look it up again.",
+       "attachments": [],
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "final",
+         "streamId": "<id-25>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false
+        }
+       ],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        },
+        "streamType": "final",
+        "streamId": "<id-25>"
+       },
+       "replyToId": "<id-27>",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 11152
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-28>",
+       "from": {
+        "id": "<id-3>/<id-19>",
+        "name": "ecg_csecopilot_pQtXKB",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-21>"
+       },
+       "recipient": {
+        "id": "<id-7>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-27>",
+       "value": {
+        "turnId": "<id-27>"
+       },
+       "name": "turn.complete",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 11164
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "judged": [],
+ "dataverse": []
+}
