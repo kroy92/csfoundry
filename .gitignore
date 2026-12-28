@@ -1,0 +1,21 @@
+# Secrets and local settings: never committed
+.env
+.env.*
+!.env.example
+
+# Python, build and tool caches
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tmp/
+freeze.txt
+
+# Run output: reports and private files, never committed (recordings are)
+runs/

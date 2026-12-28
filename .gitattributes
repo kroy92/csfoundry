@@ -1,0 +1,3 @@
+# Every text file keeps LF line endings in a checkout too, so a file's sha256 (like a transcript's) is the
+# same on Windows and Linux.
+* text=auto eol=lf

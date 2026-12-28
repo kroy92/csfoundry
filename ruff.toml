@@ -1,0 +1,15 @@
+# Lint and format rules for csfoundry, chosen to keep the code easy for beginners to read:
+#   E, W  style mistakes      F  real errors (unused names, undefined names)      B  common bugs
+#   I     sorted imports      N  clear naming                                     C90  short, simple functions
+# Rules that push clever one-liners (comprehension or ternary suggestions) are deliberately not selected.
+line-length = 120
+target-version = "py313"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "N", "C90"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[format]
+quote-style = "double"

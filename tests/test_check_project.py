@@ -1,0 +1,113 @@
+"""Tests for checking csfoundry.toml: each mistake gives one plain line that says where and what fits."""
+
+from csfoundry.check_project import AUTH_METHODS, check_settings
+
+
+def good_settings():
+    """A project with a Direct Line agent, an Agents SDK agent with sign-in cards, a judge and Dataverse."""
+    return {
+        "schema": 1,
+        "agents": {
+            "policy": {
+                "transport": "directline",
+                "token_endpoint": "env:POLICY_TOKEN_ENDPOINT",
+                "region": "auto",
+                "auth": "directline_token_endpoint",
+            },
+            "orders": {
+                "transport": "agents_sdk",
+                "environment_id": "env:ORDERS_ENVIRONMENT_ID",
+                "schema_name": "env:ORDERS_SCHEMA_NAME",
+                "auth": "user_device_code",
+                "tenant_id": "env:ORDERS_TENANT_ID",
+                "client_id": "env:ORDERS_CLIENT_ID",
+                "user": "env:ORDERS_TEST_USER",
+                "sign_in": "sso",
+                "sso_tenant_id": "env:ORDERS_TENANT_ID",
+                "sso_client_id": "env:ORDERS_SSO_CLIENT_ID",
+                "sso_scope": "env:ORDERS_SSO_SCOPE",
+            },
+        },
+        "judge": {"endpoint": "env:JUDGE_ENDPOINT", "deployment": "gpt-4.1-mini", "auth": "azure_cli"},
+        "dataverse": {"url": "env:DATAVERSE_URL"},
+        "limits": {"max_messages_per_minute": 8},
+        "privacy": {"keep_private_days": 30},
+    }
+
+
+def test_a_good_project_has_no_problems():
+    assert check_settings(good_settings()) == []
+
+
+def test_unknown_settings_get_a_suggestion():
+    settings = good_settings()
+    settings["agent"] = {}
+    settings["agents"]["policy"]["tokenendpoint"] = "env:X"
+    problems = check_settings(settings)
+    assert "csfoundry.toml: unknown setting 'agent' (did you mean 'agents'?)" in problems
+    expected = "csfoundry.toml [agents.policy]: unknown setting 'tokenendpoint' (did you mean 'token_endpoint'?)"
+    assert expected in problems
+
+
+def test_ids_and_secrets_must_be_env_names_and_the_value_is_never_shown():
+    settings = good_settings()
+    settings["agents"]["orders"]["client_id"] = "11111111-2222-3333-4444-555555555555"
+    problems = check_settings(settings)
+    assert "csfoundry.toml [agents.orders]: 'client_id' must be written as env:NAME" in problems[0]
+    assert "11111111" not in problems[0]
+
+
+def test_each_method_needs_its_settings():
+    settings = good_settings()
+    del settings["agents"]["orders"]["user"]
+    problems = check_settings(settings)
+    assert "csfoundry.toml [agents.orders]: user_device_code needs user" in problems
+    assert "csfoundry.toml [agents.orders]: sign_in sso needs user" in problems
+
+
+def test_the_channel_must_fit_the_method():
+    settings = good_settings()
+    settings["agents"]["policy"]["auth"] = "user_cached"
+    settings["agents"]["orders"]["sign_in"] = "token_post"
+    settings["agents"]["orders"]["sso_token"] = "env:ORDERS_TOKEN"
+    del settings["agents"]["orders"]["schema_name"]
+    problems = check_settings(settings)
+    text = "\n".join(problems)
+    assert "transport directline needs auth directline_token_endpoint or directline_secret" in text
+    assert "the Agents SDK needs connection_url, or environment_id and schema_name" in text
+    assert 'sign_in = "token_post" needs transport = "directline"' in text
+
+
+def test_wrong_choices_say_what_fits():
+    settings = good_settings()
+    settings["agents"]["policy"]["transport"] = "direct_line"
+    settings["judge"]["auth"] = "az"
+    problems = check_settings(settings)
+    assert any("transport: 'direct_line' must be one of: agents_sdk, directline" in p for p in problems)
+    assert any("[judge] auth: 'az' must be one of: azure_cli" in p for p in problems)
+
+
+def test_the_judge_and_dataverse_need_their_address():
+    settings = good_settings()
+    del settings["judge"]["deployment"]
+    settings["judge"]["auth"] = "azure_pipelines"
+    settings["judge"]["max_calls_per_run"] = 0
+    settings["dataverse"] = {"url": "https://org.crm.dynamics.com"}
+    problems = check_settings(settings)
+    assert "csfoundry.toml [judge]: needs deployment" in problems
+    assert "csfoundry.toml [judge]: auth azure_pipelines needs service_connection_id" in problems
+    assert "csfoundry.toml [judge]: max_calls_per_run must be a whole number, 1 or more" in problems
+    assert any("[dataverse]: 'url' must be written as env:NAME" in p for p in problems)
+
+
+def test_an_empty_project_needs_an_agent_and_a_schema():
+    assert check_settings({}) == [
+        "csfoundry.toml: needs schema = 1",
+        "csfoundry.toml: needs at least one agent, like [agents.my_agent]",
+    ]
+
+
+def test_every_method_is_listed_with_what_it_uses():
+    assert len(AUTH_METHODS) == 10
+    for method in AUTH_METHODS:
+        assert AUTH_METHODS[method]["uses"] != ""

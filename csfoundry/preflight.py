@@ -1,0 +1,109 @@
+"""The preflight: before a live run's first chat, check what the run needs, so a problem stops it at once with its
+own exit code (exit_codes.py). Nothing here opens a chat or asks the judge to score anything.
+- Every environment variable the project uses is set (3).
+- Each agent's sign-in gives a token: MSAL, azure-identity or Direct Line (3, or 4 when a service can't be
+  reached). Its sign-in cards can be answered: an SSO sign-in is saved, a manual one has a person there (3).
+- The judge's service takes its sign-in: it lists its models, which costs nothing (3, or 4).
+- Dataverse's sign-in gives a token (3).
+"""
+
+import requests
+
+from csfoundry import agents_sdk, directline, exit_codes, masking, project, sign_in_app, sign_in_user
+from csfoundry.exit_codes import problem_of_status
+
+
+def run_preflight(settings, folder, attended):
+    """Run the preflight on a project, print what it finds, and give back the exit code."""
+    # On a laptop the values come from the project's .env file; a pipeline's own variables win.
+    project.load_env_file(folder)
+    codes = []
+    for code, words in preflight(settings, folder, attended):
+        masking.say(words)
+        codes.append(code)
+    if len(codes) == 0:
+        masking.say("Preflight OK: the variables are set, and the sign-ins and the judge work.")
+    return exit_codes.first_to_fix(codes)
+
+
+def preflight(settings, folder, attended):
+    """Check a project before its first chat. Gives back the problems, each as [exit code, words]."""
+    problems = []
+    for name in project.not_set(project.variables_of(settings)):
+        problems.append([exit_codes.SIGN_IN, "The environment variable " + name + " is not set."])
+    # Without its variables no sign-in can work, so the rest waits until they are set.
+    if len(problems) > 0:
+        return problems
+
+    for name in settings["agents"]:
+        check_agent(project.agent_of(settings, name, folder), attended, problems)
+    if "judge" in settings:
+        problem = judge_problem(settings["judge"])
+        if problem != "":
+            problems.append([exit_codes.code_of(problem), "Judge: " + problem])
+    if "dataverse" in settings:
+        try:
+            dataverse_token(settings["dataverse"])
+        except RuntimeError as error:
+            problems.append([exit_codes.code_of(str(error)), "Dataverse: " + str(error)])
+    return problems
+
+
+def check_agent(agent, attended, problems):
+    """Sign in to an agent as its chats will, without opening one, and add any problem found."""
+    where = "Agent " + agent["name"] + ": "
+    if agent.get("sign_in") == "manual" and not attended:
+        problems.append([exit_codes.SIGN_IN, where + "manual sign-in needs a person at the keyboard"])
+    try:
+        agent_token(agent, attended)
+        if agent.get("sign_in") == "sso":
+            # The saved SSO sign-in, never asked for here.
+            sign_in_user.get_token(agent, project.get_value(agent["sso_scope"]), False)
+    except RuntimeError as error:
+        problems.append([exit_codes.code_of(str(error)), where + str(error)])
+
+
+def agent_token(agent, attended):
+    """The token a chat with this agent starts with, by its auth setting (None for Direct Line's own token)."""
+    method = agent["auth"]
+    if method.startswith("user_"):
+        # A missing sign-in is asked for only when a person is there to answer. user_cached never asks: it is for
+        # pipelines, where csfoundry signin was run once beforehand.
+        may_ask = attended and method != "user_cached"
+        return sign_in_user.get_token(agent, agents_sdk.token_scope(agent), may_ask)
+    if method.startswith("app_"):
+        return sign_in_app.app_token(agent, agents_sdk.token_scope(agent))
+    directline.new_token(agent)
+    return None
+
+
+def judge_problem(judge):
+    """Sign in as the judge does and ask its service for its models. Gives back a problem that starts with its
+    kind, like "sign-in: ...", or "" when the judge is ready."""
+    headers = {}
+    try:
+        if judge.get("auth", "azure_cli") == "api_key":
+            headers["api-key"] = project.get_secret(judge["api_key"])
+        else:
+            token = sign_in_app.service_token(judge, sign_in_app.COGNITIVE_SERVICES_SCOPE)
+            headers["Authorization"] = "Bearer " + token
+        url = project.get_value(judge["endpoint"]).rstrip("/") + "/openai/v1/models"
+    except RuntimeError as error:
+        return str(error)
+    try:
+        response = requests.get(url, headers=headers, timeout=30)
+    except requests.RequestException:
+        return "connection: could not reach the judge's endpoint"
+    if response.status_code == 200:
+        return ""
+    # A sign-in the service won't take, like a token from another tenant than the judge's, gets 400.
+    if response.status_code in [400, 401, 403]:
+        status = str(response.status_code)
+        return "sign-in: the judge's service refused the sign-in (" + status + "): " + response.text[:200]
+    return problem_of_status(response.status_code) + ": " + response.text[:200]
+
+
+def dataverse_token(table):
+    """A token for the project's Dataverse, signed in as its auth setting says (nothing is read)."""
+    url = project.get_value(table["url"]).rstrip("/")
+    return sign_in_app.service_token(table, url + "/.default")

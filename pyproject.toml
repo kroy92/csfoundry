@@ -1,0 +1,46 @@
+# csfoundry: code-first tests for Microsoft Copilot Studio agents, judged with the Azure AI Evaluation SDK.
+# The exact versions are pinned in requirements.lock.txt (runtime) and requirements-dev.lock.txt (dev tools).
+# Packages come only from the approved feed: https://packagefeedproxy.microsoft.io/pypi/simple/
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "csfoundry"
+dynamic = ["version"]
+description = "Code-first tests for Microsoft Copilot Studio agents, judged with the Azure AI Evaluation SDK."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+dependencies = [
+    "azure-ai-evaluation>=1.18.12,<1.19",
+    "microsoft-agents-copilotstudio-client>=1.9.0,<1.10",
+    "msal>=1.39.0,<2",
+    "msal-extensions>=1.3.1,<2",
+    "azure-identity>=1.27.0,<2",
+    "requests>=2.34.2,<3",
+    "python-dotenv>=1.2.4,<2",
+    "pytest>=9.1.1,<10",
+]
+
+[project.optional-dependencies]
+dev = ["coverage", "ruff"]
+
+[project.scripts]
+csfoundry = "csfoundry.cli:main"
+
+# pytest loads csfoundry's options (--live, --record) and its reports in every project that installs it.
+[project.entry-points.pytest11]
+csfoundry = "csfoundry.pytest_plugin"
+
+[tool.setuptools]
+packages = ["csfoundry"]
+
+# The project template that "csfoundry new" copies ships inside the package.
+[tool.setuptools.package-data]
+csfoundry = ["templates/project/*", "templates/project/tests/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "csfoundry.__version__" }

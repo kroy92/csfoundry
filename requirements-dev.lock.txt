@@ -1,0 +1,3 @@
+# Exact versions of the development tools (coverage, ruff). Projects that use csfoundry never install these.
+coverage==7.18.0
+ruff==0.17.7
