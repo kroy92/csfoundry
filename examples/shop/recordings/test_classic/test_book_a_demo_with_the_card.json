@@ -3,7 +3,7 @@
  "chats": [
   {
    "agent": "classic",
-   "seed": 6765,
+   "seed": 989554,
    "turns": [
     {
      "note": "open a new chat",
@@ -12,7 +12,7 @@
       {
        "type": "message",
        "id": "<conversation>|0000001",
-       "timestamp": "2026-12-28T11:43:01.2286009Z",
+       "timestamp": "2026-12-28T11:59:01.7127458Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -62,7 +62,7 @@
        "replyToId": "<conversation>|0000000",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2697
+       "received_ms": 2558
       }
      ]
     },
@@ -76,7 +76,7 @@
       {
        "type": "message",
        "id": "<conversation>|0000003",
-       "timestamp": "2026-12-28T11:43:07.5231724Z",
+       "timestamp": "2026-12-28T11:59:07.6973206Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -154,7 +154,7 @@
        "replyToId": "<conversation>|0000002",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2564
+       "received_ms": 2476
       }
      ]
     },
@@ -173,7 +173,7 @@
       {
        "type": "message",
        "id": "<conversation>|0000005",
-       "timestamp": "2026-12-28T11:43:29.1006647Z",
+       "timestamp": "2026-12-28T11:59:20.3744112Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -200,7 +200,7 @@
        "replyToId": "<conversation>|0000004",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2844
+       "received_ms": 2387
       }
      ]
     }
@@ -215,17 +215,17 @@
     "relevance_score": 4.0,
     "relevance_passed": true,
     "relevance_result": "pass",
-    "relevance_reason": "The card directly supports the booking request by collecting the user's name, preferred date, and product choice, then providing a Book button to submit those details.",
+    "relevance_reason": "The card provides a clear next step by collecting the user's name, preferred date, and product, then offering a Book button. It lets the user submit a booking request without implying that the demo is already confirmed.",
     "relevance_status": "completed",
     "relevance_threshold": 3,
     "relevance_properties": {
-     "prompt_tokens": 1773,
-     "completion_tokens": 57,
-     "total_tokens": 1830,
+     "prompt_tokens": 1942,
+     "completion_tokens": 69,
+     "total_tokens": 2011,
      "finish_reason": "stop",
      "model": "gpt-6.2-sol-2026-11-17",
-     "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"Book a demo\\\", \\\"response\\\": \\\"[Card]\\\\nBook a demo\\\\nYour name (a box to fill in)\\\\nDate (a box to fill in)\\\\nProduct (choices: Copilot Studio, Power Automate)\\\\nButtons: Book\\\"}\"}]",
-     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The card directly supports the booking request by collecting the user's name, preferred date, and product choice, then providing a Book button to submit those details.\\\",\\n  \\\"score\\\": 4,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+     "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"Book a demo\\\", \\\"response\\\": \\\"[Card] {\\\\\\\"contentType\\\\\\\": \\\\\\\"application/vnd.microsoft.card.adaptive\\\\\\\", \\\\\\\"content\\\\\\\": {\\\\\\\"type\\\\\\\": \\\\\\\"AdaptiveCard\\\\\\\", \\\\\\\"version\\\\\\\": \\\\\\\"1.5\\\\\\\", \\\\\\\"body\\\\\\\": [{\\\\\\\"type\\\\\\\": \\\\\\\"TextBlock\\\\\\\", \\\\\\\"size\\\\\\\": \\\\\\\"large\\\\\\\", \\\\\\\"weight\\\\\\\": \\\\\\\"bolder\\\\\\\", \\\\\\\"text\\\\\\\": \\\\\\\"Book a demo\\\\\\\", \\\\\\\"wrap\\\\\\\": true}, {\\\\\\\"type\\\\\\\": \\\\\\\"Input.Text\\\\\\\", \\\\\\\"id\\\\\\\": \\\\\\\"name\\\\\\\", \\\\\\\"label\\\\\\\": \\\\\\\"Your name\\\\\\\"}, {\\\\\\\"type\\\\\\\": \\\\\\\"Input.Date\\\\\\\", \\\\\\\"id\\\\\\\": \\\\\\\"date\\\\\\\", \\\\\\\"label\\\\\\\": \\\\\\\"Date\\\\\\\"}, {\\\\\\\"type\\\\\\\": \\\\\\\"Input.ChoiceSet\\\\\\\", \\\\\\\"id\\\\\\\": \\\\\\\"product\\\\\\\", \\\\\\\"style\\\\\\\": \\\\\\\"compact\\\\\\\", \\\\\\\"isMultiSelect\\\\\\\": false, \\\\\\\"choices\\\\\\\": [{\\\\\\\"title\\\\\\\": \\\\\\\"Copilot Studio\\\\\\\", \\\\\\\"value\\\\\\\": \\\\\\\"Copilot Studio\\\\\\\"}, {\\\\\\\"title\\\\\\\": \\\\\\\"Power Automate\\\\\\\", \\\\\\\"value\\\\\\\": \\\\\\\"Power Automate\\\\\\\"}], \\\\\\\"label\\\\\\\": \\\\\\\"Product\\\\\\\"}], \\\\\\\"actions\\\\\\\": [{\\\\\\\"type\\\\\\\": \\\\\\\"Action.Submit\\\\\\\", \\\\\\\"data\\\\\\\": {\\\\\\\"actionSubmitId\\\\\\\": \\\\\\\"Book\\\\\\\"}, \\\\\\\"title\\\\\\\": \\\\\\\"Book\\\\\\\"}]}}\\\"}\"}]",
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The card provides a clear next step by collecting the user's name, preferred date, and product, then offering a Book button. It lets the user submit a booking request without implying that the demo is already confirmed.\\\",\\n  \\\"score\\\": 4,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
     }
    },
    "call": "private/judge_calls/1_relevance.json",
@@ -238,17 +238,17 @@
     "coherence_score": 4.5,
     "coherence_passed": 1.0,
     "coherence_result": "pass",
-    "coherence_reason": "Let's think step by step: The response gives a clear, concise booking confirmation and includes the requested name and date. However, it omits Copilot Studio, leaving the reader to infer which product the demo was booked for. The response is coherent but does not fully address the request.",
+    "coherence_reason": "Let's think step by step: The response clearly confirms the booking and restates the requested name and date. It is concise and easy to follow, but omitting Copilot Studio leaves the reader without confirmation of which product the demo was booked for.",
     "coherence_status": "completed",
     "coherence_threshold": 3.0,
     "coherence_properties": {
      "prompt_tokens": 1284,
-     "completion_tokens": 84,
-     "total_tokens": 1368,
+     "completion_tokens": 76,
+     "total_tokens": 1360,
      "finish_reason": "stop",
      "model": "gpt-6.2-sol-2026-11-17",
      "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"[fill in name 'Test User', date '2026-12-31', product 'Copilot Studio' and press 'Book']\\\", \\\"response\\\": \\\"Demo booked for Test User on 2026-12-31.\\\"}\"}]",
-     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"Let's think step by step: The response gives a clear, concise booking confirmation and includes the requested name and date. However, it omits Copilot Studio, leaving the reader to infer which product the demo was booked for. The response is coherent but does not fully address the request.\\\",\\n  \\\"score\\\": 4,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"Let's think step by step: The response clearly confirms the booking and restates the requested name and date. It is concise and easy to follow, but omitting Copilot Studio leaves the reader without confirmation of which product the demo was booked for.\\\",\\n  \\\"score\\\": 4,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
     },
     "evaluation_per_turn": {
      "coherence": [
@@ -268,8 +268,8 @@
       "pass"
      ],
      "coherence_reason": [
-      "Let's think step by step: The card directly addresses the request with a matching title, clearly labeled fields, and a final Book button. The sequence naturally guides the user from entering their details and choosing a product to submitting the request. The compact form is easy to follow without explanatory prose.",
-      "Let's think step by step: The response gives a clear, concise booking confirmation and includes the requested name and date. However, it omits Copilot Studio, leaving the reader to infer which product the demo was booked for. The response is coherent but does not fully address the request."
+      "Let's think step by step: The card directly addresses the request with a clear heading, labeled fields for the user's name, preferred date, and product, and a Book button. The layout makes it easy to see what information to provide and what to do next, without implying that the demo has already been booked.",
+      "Let's think step by step: The response clearly confirms the booking and restates the requested name and date. It is concise and easy to follow, but omitting Copilot Studio leaves the reader without confirmation of which product the demo was booked for."
      ],
      "coherence_status": [
       "completed",
@@ -281,22 +281,22 @@
      ],
      "coherence_properties": [
       {
-       "prompt_tokens": 1286,
-       "completion_tokens": 84,
-       "total_tokens": 1370,
+       "prompt_tokens": 1455,
+       "completion_tokens": 89,
+       "total_tokens": 1544,
        "finish_reason": "stop",
        "model": "gpt-6.2-sol-2026-11-17",
-       "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"Book a demo\\\", \\\"response\\\": \\\"[Card]\\\\nBook a demo\\\\nYour name (a box to fill in)\\\\nDate (a box to fill in)\\\\nProduct (choices: Copilot Studio, Power Automate)\\\\nButtons: Book\\\"}\"}]",
-       "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"Let's think step by step: The card directly addresses the request with a matching title, clearly labeled fields, and a final Book button. The sequence naturally guides the user from entering their details and choosing a product to submitting the request. The compact form is easy to follow without explanatory prose.\\\",\\n  \\\"score\\\": 5,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+       "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"Book a demo\\\", \\\"response\\\": \\\"[Card] {\\\\\\\"contentType\\\\\\\": \\\\\\\"application/vnd.microsoft.card.adaptive\\\\\\\", \\\\\\\"content\\\\\\\": {\\\\\\\"type\\\\\\\": \\\\\\\"AdaptiveCard\\\\\\\", \\\\\\\"version\\\\\\\": \\\\\\\"1.5\\\\\\\", \\\\\\\"body\\\\\\\": [{\\\\\\\"type\\\\\\\": \\\\\\\"TextBlock\\\\\\\", \\\\\\\"size\\\\\\\": \\\\\\\"large\\\\\\\", \\\\\\\"weight\\\\\\\": \\\\\\\"bolder\\\\\\\", \\\\\\\"text\\\\\\\": \\\\\\\"Book a demo\\\\\\\", \\\\\\\"wrap\\\\\\\": true}, {\\\\\\\"type\\\\\\\": \\\\\\\"Input.Text\\\\\\\", \\\\\\\"id\\\\\\\": \\\\\\\"name\\\\\\\", \\\\\\\"label\\\\\\\": \\\\\\\"Your name\\\\\\\"}, {\\\\\\\"type\\\\\\\": \\\\\\\"Input.Date\\\\\\\", \\\\\\\"id\\\\\\\": \\\\\\\"date\\\\\\\", \\\\\\\"label\\\\\\\": \\\\\\\"Date\\\\\\\"}, {\\\\\\\"type\\\\\\\": \\\\\\\"Input.ChoiceSet\\\\\\\", \\\\\\\"id\\\\\\\": \\\\\\\"product\\\\\\\", \\\\\\\"style\\\\\\\": \\\\\\\"compact\\\\\\\", \\\\\\\"isMultiSelect\\\\\\\": false, \\\\\\\"choices\\\\\\\": [{\\\\\\\"title\\\\\\\": \\\\\\\"Copilot Studio\\\\\\\", \\\\\\\"value\\\\\\\": \\\\\\\"Copilot Studio\\\\\\\"}, {\\\\\\\"title\\\\\\\": \\\\\\\"Power Automate\\\\\\\", \\\\\\\"value\\\\\\\": \\\\\\\"Power Automate\\\\\\\"}], \\\\\\\"label\\\\\\\": \\\\\\\"Product\\\\\\\"}], \\\\\\\"actions\\\\\\\": [{\\\\\\\"type\\\\\\\": \\\\\\\"Action.Submit\\\\\\\", \\\\\\\"data\\\\\\\": {\\\\\\\"actionSubmitId\\\\\\\": \\\\\\\"Book\\\\\\\"}, \\\\\\\"title\\\\\\\": \\\\\\\"Book\\\\\\\"}]}}\\\"}\"}]",
+       "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"Let's think step by step: The card directly addresses the request with a clear heading, labeled fields for the user's name, preferred date, and product, and a Book button. The layout makes it easy to see what information to provide and what to do next, without implying that the demo has already been booked.\\\",\\n  \\\"score\\\": 5,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
       },
       {
        "prompt_tokens": 1284,
-       "completion_tokens": 84,
-       "total_tokens": 1368,
+       "completion_tokens": 76,
+       "total_tokens": 1360,
        "finish_reason": "stop",
        "model": "gpt-6.2-sol-2026-11-17",
        "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"[fill in name 'Test User', date '2026-12-31', product 'Copilot Studio' and press 'Book']\\\", \\\"response\\\": \\\"Demo booked for Test User on 2026-12-31.\\\"}\"}]",
-       "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"Let's think step by step: The response gives a clear, concise booking confirmation and includes the requested name and date. However, it omits Copilot Studio, leaving the reader to infer which product the demo was booked for. The response is coherent but does not fully address the request.\\\",\\n  \\\"score\\\": 4,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+       "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"Let's think step by step: The response clearly confirms the booking and restates the requested name and date. It is concise and easy to follow, but omitting Copilot Studio leaves the reader without confirmation of which product the demo was booked for.\\\",\\n  \\\"score\\\": 4,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
       }
      ]
     }

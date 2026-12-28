@@ -31,7 +31,7 @@ def test_book_a_demo_with_the_card():
     cf.send(chat, "Book a demo")
     cf.expect_card_heading(chat, "Book a demo")
     cf.expect_card_inputs(chat, ["name", "date", "product"])
-    # A judge reads the card as text: its words, its boxes and its buttons.
+    # A judge gets the card in full as its JSON, as the Copilot Studio Kit's AI validation does.
     cf.judge(chat, "relevance")
     cf.fill(chat, {"name": "Test User", "date": "2026-12-31", "product": "Copilot Studio"}, button="Book")
     cf.expect_text_all(chat, ["Test User", "2026-12-31"])

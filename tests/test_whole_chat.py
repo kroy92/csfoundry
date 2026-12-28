@@ -1,6 +1,8 @@
-"""What a judge is given, and how a whole chat is graded: the agent's cards and quick replies as plain text, a
+"""What a judge is given, and how a whole chat is graded: each card the agent showed as its JSON, a
 whole chat as the SDK's conversation (read back with the SDK's own code), and a chat that passes only when every
 turn passes. Made-up judges stand in for the SDK's evaluators, so no judge is ever called."""
+
+import json
 
 import pytest
 from azure.ai.evaluation import GroundednessEvaluator, RelevanceEvaluator, RetrievalEvaluator
@@ -27,7 +29,8 @@ QUICK_REPLIES = {"actions": [{"type": "imBack", "title": "Yes"}, {"type": "imBac
 MODEL = {"azure_endpoint": "https://judge.example.com", "azure_deployment": "made-up", "api_key": "made-up"}
 
 
-def test_a_judge_reads_cards_buttons_and_quick_replies_as_text():
+def test_a_judge_gets_each_card_in_full_as_its_json():
+    # The same details the Copilot Studio Kit's AI validation gets: the whole card, as the agent sent it.
     form = card_message(CARD)
     form["text"] = "Please fill in the form."
     offices = {"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.hero"}]}
@@ -37,23 +40,20 @@ def test_a_judge_reads_cards_buttons_and_quick_replies_as_text():
     sign_in = {"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.oauth"}]}
     sign_in["attachments"][0]["content"] = {"text": "Sign in", "tokenPostResource": {"sasUrl": "made-up"}}
     replies = [{"type": "typing"}, form, offices, sign_in, more]
+    hero = '{"contentType": "application/vnd.microsoft.card.hero", "content": {"title": "Our offices", '
+    hero = hero + '"text": "Pick one", "buttons": [{"type": "imBack", "title": "London"}]}}'
     shown = [
         "Please fill in the form.",
-        "[Card]",
-        "Book a demo",
-        "Length: 30 minutes",
-        "Your name (a box to fill in)",
-        "slot (choices: Morning, Afternoon)",
-        "Buttons: Book",
-        "[Card]",
-        "Our offices",
-        "Pick one",
-        "Buttons: London",
+        "[Card] " + json.dumps(form["attachments"][0]),
+        "[Card] " + hero,
         "Anything else?",
         "Quick replies: Yes, No",
     ]
     chat = made_chat([replies], 0)
-    assert foundry_inputs.inputs_for(chat, "fluency", ["response"], None) == {"response": "\n".join(shown)}
+    response = foundry_inputs.inputs_for(chat, "fluency", ["response"], None)["response"]
+    assert response == "\n".join(shown)
+    assert '{"type": "Input.Text", "id": "name", "label": "Your name"}' in response
+    assert "sasUrl" not in response
     # The checks still read only the agent's messages.
     assert answer_text(chat) == "Please fill in the form.\nAnything else?"
 

@@ -15,7 +15,7 @@ This page follows one run from start to end, and names the file that does each p
 | `chat.py`, `card_steps.py`, `sign_in_cards.py` | The steps a test calls: `cf.start`, `cf.send`, `cf.press`, `cf.sign_in` and the rest. |
 | `trace.py`, `trace_tools.py`, `cards.py` | Read a chat's turns: messages, cards, quick replies, citations, tool calls, events and timings. |
 | `checks.py`, `checks_cards_tools.py`, `similarity.py` | The plain checks, `expect_...`. |
-| `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge`: turn the chat (one reply or the whole chat, with its cards as text) into an evaluator's inputs, call it, and grade its verdict. |
+| `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge`: turn the chat (one reply or the whole chat, with each card as its JSON) into an evaluator's inputs, call it, and grade its verdict. |
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
 | `recordings.py` | Save and load each test's recording. |
 | `pytest_plugin.py` | Connects all of this to pytest: options, preflight, recordings, exit code and reports. |
@@ -41,7 +41,7 @@ This page follows one run from start to end, and names the file that does each p
    what was recorded, else the test has changed and must be recorded again.
 6. **Checks and judges.** Each check grades the reply and keeps its result. A failed check raises
    `AssertionError`, so pytest shows the reason. A judge is called in a live run; a replay reuses its saved
-   result. A judge reads the reply as plain text, cards and quick replies included, and gets the chat masked.
+   result. A judge gets the reply's messages, each card in full as its JSON and the quick replies, masked.
    With `whole_chat=True` it scores every turn, and the chat passes only when every turn passes. A problem that
    is not the agent's fault raises `RuntimeError` with a kind, like `sign-in: ...`.
 7. **After each test.** The plugin notes how the test ended. In a recording run it saves the test's recording,

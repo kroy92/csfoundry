@@ -123,10 +123,10 @@ Each step that sends something also takes `timeout_s=`. Messages keep to `[limit
 `cf.judge(chat, name, threshold=None, expected=None, whole_chat=False)` asks an Azure AI Evaluation SDK evaluator
 about the reply to the test's latest step. The test fails when its verdict is fail, with its score and reason.
 
-The judge reads the reply as plain text: the agent's messages, then each Adaptive Card, hero card or thumbnail
-card as its words, input boxes (with their choices) and buttons, then the quick replies. A card the test filled
-in, pressed or picked from shows as the step in brackets, like `[fill in name 'Test User' and press 'Book']`.
-Sign-in cards are left out, and the judge gets the chat masked, as the recordings keep it.
+The judge gets the agent's messages, then each card in full as its JSON (the same details the Copilot Studio
+Kit's AI validation gets), then the quick replies. A card the test filled in, pressed or picked from shows as the
+step in brackets, like `[fill in name 'Test User' and press 'Book']`. Sign-in cards are left out, and the judge
+gets the chat masked, as the recordings keep it.
 
 ```python
 cf.judge(chat, "relevance", whole_chat=True)

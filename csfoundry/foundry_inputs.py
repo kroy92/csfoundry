@@ -1,6 +1,6 @@
 """Turn a chat into what a judge (an Azure AI Evaluation SDK evaluator) is given:
-- query: what the test sent in its latest step; response: the agent's reply to it, as plain text: its messages,
-  each card's words and buttons, and the quick replies it offered (the checks read the messages only);
+- query: what the test sent in its latest step; response: the agent's reply to it: its messages, each card as its
+  JSON and the quick replies it offered (the checks read the messages only);
 - context: the text of the sources the agent cited in that reply (for groundedness and retrieval);
 - ground_truth: the expected answer the test gives;
 - for the agent judges (messages): the chat as OpenAI-style messages. query is the agent's role and the
@@ -11,8 +11,10 @@
 - for a whole chat: the SDK's conversation, each thing sent and the reply to it (whole_chat_of).
 """
 
+import json
+
 from csfoundry import cards
-from csfoundry.trace import build_trace, with_line_breaks
+from csfoundry.trace import SIGN_IN_CARDS, build_trace, with_line_breaks
 from csfoundry.trace_tools import available_tools_of
 
 
@@ -56,8 +58,9 @@ def question_of(chat, name):
 
 
 def reply_for_judges(replies):
-    """What the agent showed in some replies, as plain text for a judge: its messages, each card's words and
-    buttons, and the quick replies it offered."""
+    """What the agent showed in some replies, for a judge: its messages, each card in full as its JSON (the same
+    details the Copilot Studio Kit's AI validation gets), and the quick replies it offered. Sign-in cards are left
+    out: there is nothing in them to judge, and their address is a secret."""
     parts = []
     for activity in replies:
         if activity.get("type") != "message":
@@ -65,10 +68,8 @@ def reply_for_judges(replies):
         if activity.get("text"):
             parts.append(with_line_breaks(activity["text"]).strip())
         for attachment in activity.get("attachments") or []:
-            if attachment.get("contentType") == cards.ADAPTIVE_CARD:
-                parts.append("[Card]\n" + cards.card_text(attachment.get("content") or {}))
-            elif attachment.get("contentType") in cards.HERO_CARDS:
-                parts.append("[Card]\n" + cards.hero_text(attachment.get("content") or {}))
+            if attachment.get("contentType") not in SIGN_IN_CARDS:
+                parts.append("[Card] " + json.dumps(attachment, ensure_ascii=False))
     titles = []
     for button in cards.quick_replies(replies):
         titles.append(str(button.get("title")))
