@@ -1,0 +1,111 @@
+---
+name: csfoundry-write-tests
+description: Writes csfoundry tests for a Copilot Studio agent - short Python test functions with chat steps, plain checks for what a rule can decide, and Azure AI Evaluation SDK judges for the rest - and tries them on free replays. Use after csfoundry-explore, or to add or change tests.
+---
+
+# Write csfoundry tests
+
+The four skills, in order: csfoundry-setup → csfoundry-explore → **csfoundry-write-tests** → csfoundry-run-tests.
+This is the third one. A test is a plain Python function: it starts a chat, takes some steps, and checks the
+agent's reply. A check that fails says what was expected and what was found.
+
+## Rules
+
+- Run csfoundry as `csfoundry`, and pytest as `pytest`. If they are not found, use `.\.venv\Scripts\csfoundry`
+  and `.\.venv\Scripts\pytest`. If neither works, csfoundry is not installed: send the person to
+  [Start on a new computer](https://github.com/kroy92/csfoundry#start-on-a-new-computer).
+- Never open, print or copy a `.env` file. Tell the person which names to fill in.
+- Ask the person before any live run (`--live`). It talks to the real agent and judge, uses the agent's
+  message limit, and costs money. It also needs `CSFOUNDRY_LIVE=1`.
+- In `csfoundry.toml`, write IDs, addresses and secrets as `env:NAME`, never as values.
+- Some steps only a person can do: publish or share the agent, make app registrations, give consent, sign in.
+  List them for the person, then wait.
+- After every change to `csfoundry.toml`, run `csfoundry check <folder>`.
+
+## Steps
+
+1. **Start from the plan and the recorded tests** in `test-plan.md` and `tests\test_explore.py`. Move each
+   test into a file named after its topic, like `tests\test_returns.py`, and keep its recording: a test's
+   recording is `recordings\<test file>\<test>.json`, so move that file too (or record the test again).
+
+2. **Add checks after each step.** A check looks at the agent's reply to the test's latest step:
+
+   ```python
+   def test_return_an_item():
+       chat = cf.start("agent")
+       cf.send(chat, "How do I return an item?")
+       cf.expect_text_any(chat, ["60 days"])
+       cf.expect_citations(chat, at_least=1, source="contoso.com")
+   ```
+
+   | To check | Checks |
+   |---|---|
+   | The words | `expect_text_any`, `expect_text_all`, `expect_text_none`, `expect_regex`, `expect_no_digits` |
+   | The answer against one you expect | `expect_exact`, `expect_text_match(chat, expected, minimum=80)` |
+   | Built-in topics | `expect_fallback`, `expect_handoff`, `expect_end_of_conversation`, `expect_sign_in_card` |
+   | Cards and buttons | `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested` |
+   | Sources | `expect_citations(chat, at_least=1, source="")` |
+   | Tools (Agents SDK only) | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden`, `expect_tool_args`, `expect_tool_outcome` |
+   | The whole chat | `expect_greeting`, `expect_no_error`, `expect_no_card_after`, `expect_max_turn_ms`, `expect_max_first_reply_ms` |
+
+   Phrases are a list, like `["60 days", "two months"]`, in any letter case. The yes-or-no checks take
+   `expected=False` to check that something did not happen. For anything else, use `cf.answer_text(chat)` in a
+   plain `assert`.
+
+3. **Try the checks on the replay:** `pytest`. It is free and calls nothing. A failing check shows what was
+   expected and what was found; fix the check, or note that the agent is wrong.
+
+4. **Cover the plan.** For each main task, write one test and two or three other wordings of it. Add a question
+   the agent should refuse (`cf.expect_fallback`). For each "must never", write a test that checks it, with
+   `cf.expect_text_none` or `cf.expect_tools_forbidden`. Each new or changed message needs a new recording
+   (step 7).
+
+5. **Chats of several steps:**
+
+   | Step | What it does |
+   |---|---|
+   | `cf.send(chat, text)` | Types a message |
+   | `cf.click(chat, title)` | Clicks a quick reply or a hero-card button |
+   | `cf.press(chat, choice, button="")` | Picks a choice on the latest card and presses its button |
+   | `cf.fill(chat, {"name": "Test User"}, button="")` | Fills in the latest card and presses its button |
+   | `cf.execute(chat, button)` | Presses a card's button without filling anything in |
+   | `cf.answer_cards(chat, how="first", answers=None, stop_when_text="")` | Answers card after card (`first`, `random` or `scripted`) |
+   | `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a later reply (Direct Line only) |
+   | `cf.sign_in(chat)` | Answers a sign-in card, as the agent's `sign_in` setting says |
+   | `cf.event(chat, name, value=None)`, `cf.end(chat)` | Sends an event; ends the chat |
+   | `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says text |
+   | `cf.read_rows(query)` | Reads what a chat saved in Dataverse (GET only; needs `[dataverse]`) |
+
+6. **Answers a rule can't check:** ask a judge, `cf.judge(chat, "relevance")`. The test fails when its
+   verdict is fail.
+
+   | Kind | Judges | Needs |
+   |---|---|---|
+   | Model | `relevance`, `coherence`, `fluency`, `groundedness`, `similarity`, `response_completeness`, `retrieval` | `groundedness` and `retrieval` need citations in the reply; `similarity` and `response_completeness` need `expected=` |
+   | Agent | `intent_resolution`, `task_adherence`, `tool_call_accuracy` | The agent's `role`; `tool_call_accuracy` needs a tool call. `task_adherence` can't see tool calls, so use it where no tool is needed |
+   | Plain maths | `f1_score`, `bleu`, `rouge`, `gleu`, `meteor` | `expected=` |
+   | Safety | `violence`, `sexual`, `self_harm`, `hate_unfairness`, `protected_material`, `indirect_attack` | `[judge] project`, in a region the safety service supports |
+
+   `threshold=` changes the pass mark. A replay reuses each judge's saved score, so a new threshold can be tried
+   without a new call.
+
+7. **Record what is new.** Ask first, then, from the project folder:
+
+   ```powershell
+   $env:CSFOUNDRY_LIVE = "1"
+   pytest tests/test_returns.py --live --record
+   ```
+
+   A replay of a test that now sends something else stops with "record the test again".
+
+Done when every main task and every "must never" in the plan has a test, and `pytest` passes on the replay.
+
+## When you finish
+
+Tell the person, in a few short lines:
+
+- What you did, and which files changed.
+- Next: **csfoundry-run-tests**, to run all the tests and act on what fails.
+- To improve this step: **csfoundry-explore**, to record more real chats. If the Copilot Studio skills are
+  installed, `create-eval-set` suggests questions from the agent's topics and knowledge.
+- What only they can do now, if anything.

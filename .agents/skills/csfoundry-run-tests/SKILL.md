@@ -1,0 +1,83 @@
+---
+name: csfoundry-run-tests
+description: Runs csfoundry tests on a Copilot Studio agent - free replays first, live runs when asked - reads the exit code and the report, and fixes or logs each failure; before a release, writes the go or no-go. Use when tests are written, after a change to the agent, or when a run has failed.
+---
+
+# Run csfoundry tests
+
+The four skills, in order: csfoundry-setup → csfoundry-explore → csfoundry-write-tests → **csfoundry-run-tests**.
+This is the last one.
+
+## Rules
+
+- Run csfoundry as `csfoundry`, and pytest as `pytest`. If they are not found, use `.\.venv\Scripts\csfoundry`
+  and `.\.venv\Scripts\pytest`. If neither works, csfoundry is not installed: send the person to
+  [Start on a new computer](https://github.com/kroy92/csfoundry#start-on-a-new-computer).
+- Never open, print or copy a `.env` file. Tell the person which names to fill in.
+- Ask the person before any live run (`--live`). It talks to the real agent and judge, uses the agent's
+  message limit, and costs money. It also needs `CSFOUNDRY_LIVE=1`.
+- In `csfoundry.toml`, write IDs, addresses and secrets as `env:NAME`, never as values.
+- Some steps only a person can do: publish or share the agent, make app registrations, give consent, sign in.
+  List them for the person, then wait.
+- After every change to `csfoundry.toml`, run `csfoundry check <folder>`.
+
+## Steps
+
+1. **Replay every test.** This is free and calls nothing: `csfoundry run <folder>`.
+
+2. **Record each test that has no recording.** Its replay stops with "this test has no recording yet". Ask
+   first, then, from the project folder:
+
+   ```powershell
+   $env:CSFOUNDRY_LIVE = "1"
+   pytest tests/test_returns.py::test_return_an_item --live --record
+   ```
+
+3. **Run live** only when the person says yes. A live run checks every sign-in first (the preflight), then
+   chats with the real agent and asks the judge: `csfoundry run <folder> --live`. Add `--record` to save the
+   new chats as the recordings.
+
+4. **Read the exit code,** the number the run ends with:
+
+   | Code | It means | Do this |
+   |---|---|---|
+   | 0 | Every test passed | Go to step 8 |
+   | 1 | The agent failed a check or a judge | Go to step 5 |
+   | 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording | Fix it; record the test if it needs it |
+   | 3 | A sign-in failed, or a variable is not set | Use csfoundry-setup |
+   | 4 | The agent, the judge or Dataverse could not be reached, or too many messages | Wait, lower `[limits] max_messages_per_minute`, run again |
+   | 5 | The judge's call budget ran out | Raise `[judge] max_calls_per_run`, or run fewer tests |
+
+   When there are several problems, the code is the first one to fix.
+
+5. **Look at each failing test.** The run's folder is the newest one in `runs\`. Read:
+   - the test's lines in pytest's output: which check failed, what was expected, what was found;
+   - `summary.md`, the tests that did not pass, with their reasons;
+   - `report.html`, each test's checks and judges, and its chat as a timeline.
+
+6. **Decide what it is, then act:**
+   - The test is wrong: fix it (csfoundry-write-tests), then replay.
+   - The agent is wrong: write a short note for the agent's owner with the test's name, what was expected and
+     what the agent did. Keep the test as it is: it fails until the agent is fixed.
+   - It passes only sometimes: make the check less strict, or use a judge.
+
+7. **If a judge looks wrong:** read its whole question and answer in `private\judge_calls\` in the run's
+   folder. Try another `threshold=` on the replay, which reuses the saved score and calls nothing. Remember
+   that `task_adherence` can't see tool calls.
+
+8. **Before a release:** run live once more on the version that will be published. Compare the results with
+   the Must pass list in `test-plan.md`, then write the decision, go or no-go and why, in `signoff.md`, with the
+   run folder's name.
+
+Done when the run ends with exit code 0, or every failure is fixed or written down.
+
+## When you finish
+
+Tell the person, in a few short lines:
+
+- What you did, and which files changed.
+- Next: **csfoundry-write-tests**, to fix or add tests, or **csfoundry-explore** after the agent changes.
+- To improve this step: [How csfoundry works](https://github.com/kroy92/csfoundry/blob/main/docs/how-csfoundry-works.md) explains every part of a run. For a pipeline, pytest's own
+  `--junitxml=results.xml` writes results a pipeline can show. If the Copilot Studio skills are installed, the
+  Copilot Studio Advisor and Author can help fix the agent itself.
+- What only they can do now, if anything.

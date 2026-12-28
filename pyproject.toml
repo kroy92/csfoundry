@@ -38,9 +38,9 @@ csfoundry = "csfoundry.pytest_plugin"
 [tool.setuptools]
 packages = ["csfoundry"]
 
-# The project template that "csfoundry new" copies ships inside the package.
+# The project template that "csfoundry new" copies, and the skills "csfoundry skills" writes, ship inside the package.
 [tool.setuptools.package-data]
-csfoundry = ["templates/project/*", "templates/project/tests/*"]
+csfoundry = ["templates/project/*", "templates/project/tests/*", "templates/skills/*/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "csfoundry.__version__" }

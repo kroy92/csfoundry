@@ -2,7 +2,8 @@
 
 csfoundry new <folder> [--auth METHOD] makes a project from the template (templates/project): a csfoundry.toml
 with one agent set up for the chosen sign-in method (every ID and secret as env:NAME), a judge, a tests folder
-with two example tests, .env.example (every variable to fill in) and .gitignore.
+with two example tests, .env.example (every variable to fill in) and .gitignore. csfoundry skills <folder> writes
+the skills for AI coding assistants (templates/skills) into a folder.
 """
 
 import os
@@ -19,6 +20,7 @@ from csfoundry import agents_sdk, check_project, exit_codes, masking, preflight,
 from csfoundry.check_project import AUTH_METHODS, SIGN_IN
 
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "project"
+SKILLS_TEMPLATE = Path(__file__).resolve().parent / "templates" / "skills"
 DIRECT_LINE = ["directline_token_endpoint", "directline_secret"]
 PACKAGES = ["azure-ai-evaluation", "microsoft-agents-copilotstudio-client", "msal", "azure-identity"]
 # What the judge's or Dataverse's auth signs in with.
@@ -41,6 +43,7 @@ Commands:
   csfoundry run <folder>         run the project's tests with pytest: replays of their recordings
       --live                     talk to the real agents and judges (needs CSFOUNDRY_LIVE=1)
       --record                   with --live: save each test's chats as its recording
+  csfoundry skills <folder>      write the skills for Claude Code, Codex and GitHub Copilot into a folder
 """
 
 
@@ -68,6 +71,7 @@ def main(words=None):
         "doctor": doctor_command,
         "signin": signin_command,
         "run": run_command,
+        "skills": skills_command,
     }
     if command in commands:
         return commands[command](words[1:])
@@ -227,6 +231,22 @@ def run_command(words):
     # imported csfoundry). The folder's pytest.ini makes it pytest's root, where the plugin finds csfoundry.toml.
     finished = subprocess.run([sys.executable, "-m", "pytest"] + words)
     return finished.returncode
+
+
+def skills_command(words):
+    """csfoundry skills <folder>: write the skills for AI coding assistants into a folder. Run it again after an
+    upgrade: the skills are written over with the installed version's."""
+    if len(words) != 1:
+        print("Usage: csfoundry skills <folder>")
+        return exit_codes.CONFIG
+    folder = Path(words[0])
+    # Claude Code reads .claude/skills; Codex and GitHub Copilot read .agents/skills.
+    for tool_folder in [".claude", ".agents"]:
+        shutil.copytree(SKILLS_TEMPLATE, folder / tool_folder / "skills", dirs_exist_ok=True)
+    masking.say("Wrote the skills to " + str(folder / ".claude" / "skills") + " (Claude Code) and")
+    masking.say(str(folder / ".agents" / "skills") + " (Codex and GitHub Copilot).")
+    masking.say("Next: open " + str(folder.resolve()) + " in one of them and type /csfoundry-setup.")
+    return exit_codes.PASSED
 
 
 def judge_about(settings):

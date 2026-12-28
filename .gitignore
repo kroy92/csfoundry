@@ -19,3 +19,7 @@ freeze.txt
 
 # Run output: reports and private files, never committed (recordings are)
 runs/
+
+# Claude Code keeps local settings in .claude; only its skills are part of csfoundry.
+.claude/*
+!.claude/skills/

@@ -44,6 +44,13 @@ You need Python 3.13. Packages come from the approved feed, and csfoundry from G
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundry
+.\.venv\Scripts\csfoundry skills .
+```
+
+With an AI coding assistant (Claude Code, Codex or GitHub Copilot), open this folder and type `/csfoundry-setup`:
+the skills (below) walk it through every step. By hand, make the project:
+
+```powershell
 .\.venv\Scripts\csfoundry new my-agent-tests --auth directline_token_endpoint
 ```
 
@@ -60,6 +67,21 @@ Then, in `my-agent-tests`:
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
 [examples/shop](examples/shop) tests three public sample agents: CSE-Policy and CSE-Classic over Direct Line,
 and CSE-Orders over the Agents SDK as a signed-in test user. Its 20 tests were recorded live, and replay offline.
+
+## Skills for Claude Code, Codex and GitHub Copilot
+
+Four skills walk an AI coding assistant through testing an agent, in short plain steps. Each one ends by naming
+the next skill to use, or a skill that can improve its step.
+
+| Order | Skill | What it does |
+|---|---|---|
+| 1 | `csfoundry-setup` | Plans what to test, makes the project, and gets every sign-in and the judge working |
+| 2 | `csfoundry-explore` | Records real chats as tests with steps only, to see what the agent really does |
+| 3 | `csfoundry-write-tests` | Adds checks and judges to the tests, and tries them on free replays |
+| 4 | `csfoundry-run-tests` | Runs the tests, fixes or logs each failure, and writes the go or no-go |
+
+They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a folder: Claude Code reads them from
+`.claude/skills/`, Codex from `.agents/skills/`, and GitHub Copilot from either. Run it again after an upgrade.
 
 ## Steps
 
@@ -142,6 +164,7 @@ When there are several problems, the first to fix wins, in the order 2, 3, 4, 5,
 | `csfoundry doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
 | `csfoundry signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
 | `csfoundry run <folder> [--live] [--record]` | Runs the project's tests with pytest. |
+| `csfoundry skills <folder>` | Writes the skills for Claude Code, Codex and GitHub Copilot into a folder. |
 
 ## Work on csfoundry itself
 
