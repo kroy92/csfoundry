@@ -43,7 +43,7 @@ agent's reply. A check that fails says what was expected and what was found.
    | The words | `expect_text_any`, `expect_text_all`, `expect_text_none`, `expect_regex`, `expect_no_digits` |
    | The answer against one you expect | `expect_exact`, `expect_text_match(chat, expected, minimum=80)` |
    | Built-in topics | `expect_fallback`, `expect_handoff`, `expect_end_of_conversation`, `expect_sign_in_card` |
-   | Cards and buttons | `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested` |
+   | Cards and buttons (any kind of card) | `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested`, `expect_card_text`, `expect_card_text_none`, `expect_card_link` |
    | Sources | `expect_citations(chat, at_least=1, source="")` |
    | Tools (Agents SDK only) | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden`, `expect_tool_args`, `expect_tool_outcome` |
    | The whole chat | `expect_greeting`, `expect_no_error`, `expect_no_card_after`, `expect_max_turn_ms`, `expect_max_first_reply_ms` |
@@ -65,16 +65,21 @@ agent's reply. A check that fails says what was expected and what was found.
    | Step | What it does |
    |---|---|
    | `cf.send(chat, text)` | Types a message |
-   | `cf.click(chat, title)` | Clicks a quick reply or a hero-card button |
-   | `cf.press(chat, choice, button="")` | Picks a choice on the latest card and presses its button |
-   | `cf.fill(chat, {"name": "Test User"}, button="")` | Fills in the latest card and presses its button |
-   | `cf.execute(chat, button)` | Presses a card's button without filling anything in |
+   | `cf.click(chat, title)` | Clicks a quick reply, or a button on a hero, thumbnail, receipt or media card |
+   | `cf.press(chat, choice, button="", card="")` | Picks a choice on a card and presses its button |
+   | `cf.fill(chat, {"name": "Test User"}, button="", card="")` | Fills in a card and presses its button |
+   | `cf.execute(chat, button, card="")` | Presses a card's button without filling anything in |
    | `cf.answer_cards(chat, how="first", answers=None, stop_when_text="")` | Answers card after card (`first`, `random` or `scripted`) |
    | `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a later reply (Direct Line only) |
    | `cf.sign_in(chat)` | Answers a sign-in card, as the agent's `sign_in` setting says |
    | `cf.event(chat, name, value=None)`, `cf.end(chat)` | Sends an event; ends the chat |
    | `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says text |
    | `cf.read_rows(query)` | Reads what a chat saved in Dataverse (GET only; needs `[dataverse]`) |
+
+   The card steps work like a chat window. A step uses the card in the reply that has what it names, and
+   `card=` picks one by a text in its heading. Boxes left alone send what they show, and a broken box rule
+   (required, pattern, length, range, choices) stops the test as a setup problem. A button that only works
+   in the chat window (show a card, show or hide parts, open a link) sends nothing.
 
 6. **Answers a rule can't check:** ask a judge, `cf.judge(chat, "relevance")`. The test fails when its
    verdict is fail.

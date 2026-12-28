@@ -60,9 +60,10 @@ def messages_of(replies):
             continue
         text = activity.get("text") or ""
         found = []
-        for attachment in activity.get("attachments") or []:
-            if attachment.get("contentType") == cards.ADAPTIVE_CARD:
-                found.append(card_summary(attachment["content"]))
+        for card in cards.adaptive_cards([activity]):
+            found.append(card_summary(card))
+        for card in cards.rich_cards([activity]):
+            found.append(rich_summary(card))
         for card in cards_in_text(text):
             found.append(card)
         if text != "" or len(found) > 0:
@@ -71,16 +72,24 @@ def messages_of(replies):
 
 
 def card_summary(card):
-    """The heading (first text block), input ids and button titles of one Adaptive Card."""
-    heading = ""
-    for part in cards.parts_of(card, []):
-        if part["type"] == "TextBlock" and heading == "":
-            heading = str(part.get("text", ""))
+    """One Adaptive Card: its heading (first text), input box ids, button titles, links and every text it shows."""
     inputs = []
     for box in cards.inputs_of(card):
         inputs.append(str(box.get("id")))
-    buttons_list = titles_of(cards.buttons_of(card))
-    return {"heading": heading, "inputs": inputs, "buttons": buttons_list, "in_text": False}
+    summary = {"heading": cards.card_heading(card), "inputs": inputs, "buttons": titles_of(cards.buttons_of(card))}
+    summary["links"] = cards.links_of(card)
+    summary["words"] = cards.card_words(card)
+    summary["in_text"] = False
+    return summary
+
+
+def rich_summary(card):
+    """One rich card (hero, thumbnail, receipt or media card), in the same shape as an Adaptive Card's summary."""
+    summary = {"heading": str(card.get("title", "")), "inputs": [], "buttons": titles_of(cards.rich_buttons(card))}
+    summary["links"] = cards.rich_links(card)
+    summary["words"] = cards.rich_words(card)
+    summary["in_text"] = False
+    return summary
 
 
 def titles_of(buttons_list):
@@ -147,9 +156,11 @@ def cards_in_text(text):
     found = []
     pieces = text.split(CARD_IN_TEXT)
     for piece in pieces[1:]:
-        card = {"heading": "", "inputs": [], "buttons": [], "in_text": True}
+        card = {"heading": "", "inputs": [], "buttons": [], "links": [], "words": [], "in_text": True}
         for line in piece.splitlines():
             line = line.strip()
+            if line != "":
+                card["words"].append(line)
             if line.startswith("Input type-"):
                 card["inputs"].append(label_of(line))
             elif line.startswith("Buttons:"):

@@ -90,10 +90,10 @@ They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a f
 | `cf.start(agent, locale="")` | Opens a new chat with an agent from `csfoundry.toml`. Its greeting is the first turn. |
 | `cf.send(chat, text)` | Types a message. |
 | `cf.event(chat, name, value=None)` | Sends an event, like a web page would. |
-| `cf.press(chat, choice, button="")` | Picks a choice on the latest card and presses its button. |
-| `cf.fill(chat, {"name": "Test User"}, button="")` | Fills in the latest card's boxes and presses its button. |
-| `cf.execute(chat, button)` | Presses a card's button without filling anything in. |
-| `cf.click(chat, title)` | Clicks a quick reply or a hero-card button. |
+| `cf.press(chat, choice, button="", card="")` | Picks a choice on a card and presses its button. |
+| `cf.fill(chat, {"name": "Test User"}, button="", card="")` | Fills in a card's boxes and presses its button. |
+| `cf.execute(chat, button, card="")` | Presses a card's button without filling anything in. |
+| `cf.click(chat, title)` | Clicks a quick reply, or a button on a hero, thumbnail, receipt or media card. |
 | `cf.answer_cards(chat, how="first", answers=None, stop_when_text="")` | Answers card after card. `how` is `first`, `random` or `scripted`. |
 | `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a reply without sending anything (Direct Line only). |
 | `cf.sign_in(chat, only_if_asked=False)` | Answers a sign-in card, the way the agent's `sign_in` setting says. |
@@ -104,13 +104,32 @@ They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a f
 
 Each step that sends something also takes `timeout_s=`. Messages keep to `[limits] max_messages_per_minute`.
 
+### Cards, as a chat window uses them
+
+- **Which card:** a reply can show several cards, like a carousel. A step uses the last card that has what it
+  names: the choice, the boxes or the button. `card=` picks a card by a text in its heading.
+- **Boxes:** every kind is filled in: text, number, date, time, toggle, choice list (several choices are joined by
+  commas), rating, and a newer kind with the value it shows. Boxes a test leaves alone send what they show (their
+  own value, or a toggle's "off" value), as a chat window does.
+- **Box rules:** a required box with no value, a text too long or not matching its pattern, a number, date or time
+  outside its range, or a choice the box doesn't have stops the press, as a chat window would. The test then stops
+  with a setup problem that names the box and the rule, and the card's own error message.
+- **Buttons:** Submit and Execute (Universal Actions) buttons send their data with the boxes. A button whose data
+  is plain text sends that text as a message, and `associatedInputs: "none"` sends no boxes. Teams buttons
+  (`msteams` imBack and messageBack) send what Teams sends. A tap area (a part's `selectAction`) is pressed by the
+  words it shows, and a button on a card that another button shows (`Action.ShowCard`) by its title.
+- **Buttons that only work in the chat window:** `Action.ShowCard`, `Action.ToggleVisibility`, `Action.OpenUrl`,
+  and rich-card buttons that open a link, picture, sound, video or file, or start a call, send nothing to the
+  agent: their step gives back no replies. Check where a link goes with `expect_card_link`.
+
 ## Checks
 
 | Checks | Look at |
 |---|---|
 | `expect_text_all`, `expect_text_any`, `expect_text_none` (phrases, any letter case), `expect_regex`, `expect_no_digits` | the reply |
 | `expect_exact(chat, expected)`, `expect_text_match(chat, expected, minimum=80)` (how alike the wording is, 0 to 100) | the reply |
-| `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested` (quick replies) | the reply |
+| `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested` (quick replies) | the reply's cards (Adaptive, hero, thumbnail, receipt and media cards) |
+| `expect_card_text`, `expect_card_text_none` (any text on a card: texts, facts, boxes, choices, buttons), `expect_card_link(chat, address)` | the reply's cards |
 | `expect_fallback`, `expect_handoff`, `expect_end_of_conversation`, `expect_sign_in_card` (each with `expected=True`) | the reply |
 | `expect_citations(chat, at_least=1, source="")` | the reply |
 | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden` | the reply |

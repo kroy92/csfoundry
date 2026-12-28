@@ -13,6 +13,7 @@ This page follows one run from start to end, and names the file that does each p
 | `preflight.py` | Before a live run: every variable is set, every sign-in gives a token, and the judge answers. |
 | `run.py` | The run's state: replay, live or record, the project, and what each test did. |
 | `chat.py`, `card_steps.py`, `sign_in_cards.py` | The steps a test calls: `cf.start`, `cf.send`, `cf.press`, `cf.sign_in` and the rest. |
+| `card_presses.py` | What a chat window sends when a card's button is pressed or a rich card's button is clicked, with the boxes' values and rules. |
 | `trace.py`, `trace_tools.py`, `cards.py` | Read a chat's turns: messages, cards, quick replies, citations, tool calls, events and timings. |
 | `checks.py`, `checks_cards_tools.py`, `similarity.py` | The plain checks, `expect_...`. |
 | `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge`: turn the chat (one reply or the whole chat, with each card as its JSON) into an evaluator's inputs, call it, and grade its verdict. |

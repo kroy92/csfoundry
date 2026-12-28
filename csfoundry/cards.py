@@ -1,41 +1,52 @@
-"""Read the cards and buttons in an agent's reply, and build what to send back when one is used: Adaptive
-Cards, and quick replies and hero-card buttons.
+"""Read the cards in an agent's reply: Adaptive Cards (their parts, input boxes, buttons, tap areas, words and
+links), rich cards (hero, thumbnail, receipt and media cards) and quick replies. card_presses.py builds what a chat
+window sends when one of them is used.
 
 Activities and cards are plain dictionaries, in the shape the agent sends them.
 """
 
-from datetime import date
-
 ADAPTIVE_CARD = "application/vnd.microsoft.card.adaptive"
-HERO_CARDS = ["application/vnd.microsoft.card.hero", "application/vnd.microsoft.card.thumbnail"]
+# Rich cards: a title, some text and buttons (card actions), in the Bot Framework's shapes. Sign-in cards are
+# rich cards too, but sign_in_cards.py answers those.
+RICH_CARDS = [
+    "application/vnd.microsoft.card.hero",
+    "application/vnd.microsoft.card.thumbnail",
+    "application/vnd.microsoft.card.receipt",
+    "application/vnd.microsoft.card.animation",
+    "application/vnd.microsoft.card.audio",
+    "application/vnd.microsoft.card.video",
+]
 
 
-def last_card(replies):
-    """The last Adaptive Card in a reply, or None if there is none."""
-    card = None
+def adaptive_cards(replies):
+    """Every Adaptive Card in a reply, in order: a reply can show several, like a carousel."""
+    found = []
     for activity in replies:
         # attachments can be missing or null, so "or []" makes that an empty list
         for attachment in activity.get("attachments") or []:
             if attachment.get("contentType") == ADAPTIVE_CARD:
-                card = attachment["content"]
-    return card
+                found.append(attachment.get("content") or {})
+    return found
 
 
-def parts_of(item, found):
-    """Collect every part of a card that has a "type", however deeply it is nested."""
+def parts_of(item, found, shown_cards=True):
+    """Collect every part of a card that has a "type", however deeply it is nested. With shown_cards=False the
+    parts of a card that a button shows (Action.ShowCard) are left out."""
     if isinstance(item, dict):
         if "type" in item:
             found.append(item)
         for key in item:
-            parts_of(item[key], found)
+            if key == "card" and item.get("type") == "Action.ShowCard" and not shown_cards:
+                continue
+            parts_of(item[key], found, shown_cards)
     if isinstance(item, list):
         for element in item:
-            parts_of(element, found)
+            parts_of(element, found, shown_cards)
     return found
 
 
 def inputs_of(card):
-    """Every input box in a card: choice lists, text boxes, numbers, dates, times and toggles."""
+    """Every input box in a card: choice lists, text boxes, numbers, dates, times, toggles and ratings."""
     boxes = []
     for part in parts_of(card, []):
         if str(part["type"]).startswith("Input."):
@@ -44,12 +55,103 @@ def inputs_of(card):
 
 
 def buttons_of(card):
-    """Every button in a card: Action.Submit, Action.Execute, Action.ShowCard and Action.OpenUrl."""
+    """Every button on a card, by the title it is pressed by: Action.Submit, Action.Execute, Action.ShowCard,
+    Action.ToggleVisibility and Action.OpenUrl, also on a card that a button shows. A tap area (a part's
+    selectAction) with no title of its own is named by the first words the part shows."""
     buttons = []
     for part in parts_of(card, []):
-        if str(part["type"]).startswith("Action."):
+        if str(part["type"]).startswith("Action.") and part.get("title"):
             buttons.append(part)
+        tap = part.get("selectAction")
+        if isinstance(tap, dict) and not tap.get("title"):
+            named = dict(tap)
+            named["title"] = first_words(part)
+            buttons.append(named)
     return buttons
+
+
+def first_words(part):
+    """The first words a part of a card shows: its first text, or an image's alternative text."""
+    for each in parts_of(part, []):
+        if each["type"] in ["TextBlock", "TextRun"] and each.get("text"):
+            return str(each["text"])
+        if each["type"] == "Image" and each.get("altText"):
+            return str(each["altText"])
+    return ""
+
+
+def card_heading(card):
+    """A card's heading: the first text it shows."""
+    for part in parts_of(card, []):
+        if part["type"] in ["TextBlock", "TextRun"] and part.get("text"):
+            return str(part["text"])
+    return ""
+
+
+def card_words(card):
+    """Every text a card shows, one per line: texts, facts, box labels and choices, pictures' alternative text,
+    table cells and button titles, also on a card that a button shows."""
+    lines = []
+    for part in parts_of(card, []):
+        for words in part_words(part):
+            if words != "":
+                lines.append(words)
+    return lines
+
+
+def part_words(part):
+    """The words one part of a card shows (the parts inside it have their own)."""
+    kind = str(part["type"])
+    if kind == "TextBlock" or kind == "TextRun":
+        return [str(part.get("text", ""))]
+    if kind == "RichTextBlock":
+        return plain_inlines(part)
+    if kind == "FactSet":
+        return fact_lines(part.get("facts"))
+    if kind == "Image" or kind == "Media":
+        return [str(part.get("altText", ""))]
+    if kind.startswith("Input."):
+        return box_words(part)
+    if kind.startswith("Action."):
+        return [str(part.get("title") or "")]
+    return []
+
+
+def plain_inlines(block):
+    """The plain-text pieces of a rich text block. Its TextRun pieces are parts of their own."""
+    found = []
+    for inline in block.get("inlines") or []:
+        if isinstance(inline, str):
+            found.append(inline)
+    return found
+
+
+def fact_lines(facts):
+    """Each fact as "title: value"."""
+    lines = []
+    for fact in facts or []:
+        lines.append(str(fact.get("title", "")) + ": " + str(fact.get("value", "")))
+    return lines
+
+
+def box_words(box):
+    """What an input box shows: its label, placeholder and title, and a choice box's choices."""
+    words = []
+    for key in ["label", "placeholder", "title"]:
+        if box.get(key):
+            words.append(str(box[key]))
+    for choice in box.get("choices") or []:
+        words.append(str(choice.get("title", "")))
+    return words
+
+
+def links_of(card):
+    """The addresses an Adaptive Card's links open: its Action.OpenUrl buttons and tap areas."""
+    links = []
+    for button in buttons_of(card):
+        if button.get("type") == "Action.OpenUrl" and button.get("url"):
+            links.append(str(button["url"]))
+    return links
 
 
 def find_choice(card, title):
@@ -74,81 +176,54 @@ def find_button(card, title):
     return None
 
 
-def submit_value(button, answers):
-    """What a button sends: its own data, plus the answers by input id."""
-    value = {}
-    if isinstance(button.get("data"), dict):
-        for key in button["data"]:
-            value[key] = button["data"][key]
-    for input_id in answers:
-        value[input_id] = answers[input_id]
-    return value
+def rich_cards(replies):
+    """Every rich card in a reply (hero, thumbnail, receipt or media card), in order."""
+    found = []
+    for activity in replies:
+        for attachment in activity.get("attachments") or []:
+            if attachment.get("contentType") in RICH_CARDS:
+                found.append(attachment.get("content") or {})
+    return found
 
 
-def press_activity(button, answers):
-    """The activity to send when a card button is pressed with these answers filled in."""
-    if button["type"] == "Action.Submit":
-        return {"type": "message", "value": submit_value(button, answers)}
-
-    if button["type"] == "Action.Execute":
-        # Universal Actions: an "adaptiveCard/action" invoke, in the shape the Agents SDK expects.
-        action = {"type": "Action.Execute", "data": submit_value(button, answers)}
-        if button.get("id"):
-            action["id"] = button["id"]
-        if button.get("verb"):
-            action["verb"] = button["verb"]
-        return {"type": "invoke", "name": "adaptiveCard/action", "value": {"action": action}}
-
-    message = "The button '" + str(button.get("title")) + "' is " + button["type"]
-    raise AssertionError(message + "; only Submit and Execute buttons send anything to the agent.")
+def rich_buttons(card):
+    """A rich card's buttons, and its tap action (named by the card's title when it has no title of its own)."""
+    buttons = []
+    for button in card.get("buttons") or []:
+        buttons.append(button)
+    if isinstance(card.get("tap"), dict):
+        tap = dict(card["tap"])
+        if not tap.get("title"):
+            tap["title"] = card.get("title", "")
+        buttons.append(tap)
+    return buttons
 
 
-def pick_choice(box, how, rng):
-    """Pick the first or a random option of a choice box. Gives back (its title, its value)."""
-    choices = box.get("choices") or []
-    if len(choices) == 0:
-        raise AssertionError("The choice box '" + str(box.get("id")) + "' has no options to pick.")
-    choice = choices[0]
-    if how == "random":
-        # rng is a random.Random with a seed, so a rerun with the same seed picks the same answers
-        choice = rng.choice(choices)
-    return choice.get("title", ""), choice["value"]
+def rich_words(card):
+    """Every text a rich card shows, one per line: its title, subtitle and text, a receipt's facts, items and
+    totals, and its button titles."""
+    lines = []
+    for key in ["title", "subtitle", "text", "total", "tax", "vat"]:
+        if card.get(key):
+            lines.append(str(card[key]))
+    for line in fact_lines(card.get("facts")):
+        lines.append(line)
+    for item in card.get("items") or []:
+        for key in ["title", "subtitle", "text", "price"]:
+            if item.get(key):
+                lines.append(str(item[key]))
+    for button in card.get("buttons") or []:
+        lines.append(str(button.get("title", "")))
+    return lines
 
 
-def simple_value(box):
-    """A value for a number, date or time box: its own default, else its minimum, else a plain value."""
-    plain_values = {"Input.Number": "1", "Input.Date": date.today().isoformat(), "Input.Time": "12:00"}
-    value = plain_values[box["type"]]
-    if box.get("min") is not None:
-        value = str(box["min"])
-    if box.get("value") is not None:
-        value = str(box["value"])
-    return value
-
-
-def pick_answer(box, how, text_answer, rng):
-    """Choose an answer for one input box. Gives back (what a person would see, the value to send)."""
-    kind = box["type"]
-    if kind == "Input.ChoiceSet":
-        return pick_choice(box, how, rng)
-
-    if kind == "Input.Text":
-        text = text_answer
-        if box.get("maxLength"):
-            text = text[: box["maxLength"]]
-        return text, text
-
-    if kind == "Input.Toggle":
-        value = "true"
-        if box.get("valueOn"):
-            value = box["valueOn"]
-        return str(box.get("title", value)), value
-
-    if kind in ["Input.Number", "Input.Date", "Input.Time"]:
-        value = simple_value(box)
-        return value, value
-
-    raise AssertionError("csfoundry can't answer an input box of type " + kind)
+def rich_links(card):
+    """The addresses a rich card's buttons and tap action open."""
+    links = []
+    for button in rich_buttons(card):
+        if button.get("type") == "openUrl" and button.get("value"):
+            links.append(str(button["value"]))
+    return links
 
 
 def quick_replies(replies):
@@ -161,39 +236,13 @@ def quick_replies(replies):
     return buttons
 
 
-def hero_buttons(replies):
-    """The buttons on hero and thumbnail cards in a reply."""
-    buttons = []
-    for activity in replies:
-        for attachment in activity.get("attachments") or []:
-            if attachment.get("contentType") in HERO_CARDS:
-                for button in attachment["content"].get("buttons") or []:
-                    buttons.append(button)
-    return buttons
-
-
 def find_click(replies, title):
-    """The quick reply or hero-card button with exactly this title, or None."""
-    for button in quick_replies(replies) + hero_buttons(replies):
+    """The quick reply or rich-card button with exactly this title, or None."""
+    clickable = list(quick_replies(replies))
+    for card in rich_cards(replies):
+        for button in rich_buttons(card):
+            clickable.append(button)
+    for button in clickable:
         if button.get("title") == title:
             return button
     return None
-
-
-def click_activity(button):
-    """The activity to send when a quick reply or hero-card button is clicked."""
-    kind = button.get("type")
-    # imBack and postBack buttons send their value as the message text
-    if kind == "imBack" or kind == "postBack":
-        text = button.get("value")
-        if text is None:
-            text = button.get("title")
-        return {"type": "message", "text": str(text)}
-    if kind == "messageBack":
-        activity = {"type": "message", "text": button.get("text") or ""}
-        if button.get("value") is not None:
-            activity["value"] = button["value"]
-        return activity
-
-    message = "The button '" + str(button.get("title")) + "' is " + str(kind)
-    raise AssertionError(message + "; clicking it sends nothing to the agent.")

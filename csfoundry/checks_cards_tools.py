@@ -1,12 +1,14 @@
 """Card and tool checks, on the agent's reply to the test's latest step (expect_no_card_after: the whole chat).
 
-- Cards: card headings, input boxes and buttons, quick replies, and no input card after the end.
+- Cards (Adaptive, hero, thumbnail, receipt and media cards): headings, input boxes, buttons, any text on them,
+  links, quick replies, and no input card after the end.
 - Tools: which tools and topics the planner used, in what order, with which arguments and how they ended.
 """
 
 import re
 
 from csfoundry.checks import as_list, grade, listed, step_part
+from csfoundry.similarity import shortened
 from csfoundry.trace import build_trace
 
 
@@ -96,6 +98,55 @@ def expect_no_card_after(chat, pattern):
     else:
         found_text = "Found: '" + late_card["heading"] + "' in turn " + str(late_turn)
         grade("expect_no_card_after", False, expected + found_text + how_it_came(late_card) + ".")
+
+
+def card_lines(chat):
+    """Every text on the cards in the latest step, one per line."""
+    lines = []
+    for card in step_cards(chat):
+        for words in card["words"]:
+            lines.append(words)
+    return lines
+
+
+def expect_card_text(chat, phrases):
+    """Every phrase is on a card (any letter case): in its texts, facts, boxes, choices or buttons."""
+    phrases = as_list(phrases)
+    lines = card_lines(chat)
+    text = "\n".join(lines).lower()
+    missing = []
+    for phrase in phrases:
+        if phrase.lower() not in text:
+            missing.append(phrase)
+    reason = "Expected on a card: " + listed(phrases) + "."
+    if len(missing) > 0:
+        reason = reason + " Missing: " + listed(missing) + ". The cards show: '" + shortened(" | ".join(lines)) + "'."
+    grade("expect_card_text", len(missing) == 0, reason)
+
+
+def expect_card_text_none(chat, phrases):
+    """No phrase is on a card (any letter case)."""
+    phrases = as_list(phrases)
+    text = "\n".join(card_lines(chat)).lower()
+    found = []
+    for phrase in phrases:
+        if phrase.lower() in text:
+            found.append(phrase)
+    reason = "Expected on no card: " + listed(phrases) + ". Found: " + listed(found) + "."
+    grade("expect_card_text_none", len(found) == 0, reason)
+
+
+def expect_card_link(chat, address):
+    """A link on a card (a button or tap area that opens a page) goes to an address that has this text."""
+    links = []
+    for card in step_cards(chat):
+        for link in card["links"]:
+            links.append(link)
+    found = False
+    for link in links:
+        if address.lower() in link.lower():
+            found = True
+    grade("expect_card_link", found, "Expected a card link to '" + address + "'. Links: " + listed(links) + ".")
 
 
 def card_with_inputs(message):
