@@ -3,7 +3,7 @@
  "chats": [
   {
    "agent": "classic",
-   "seed": 0,
+   "seed": 509165,
    "turns": [
     {
      "note": "open a new chat",
@@ -12,7 +12,7 @@
       {
        "type": "message",
        "id": "<conversation>|0000001",
-       "timestamp": "2026-12-24T14:14:02.2243862Z",
+       "timestamp": "2026-12-28T08:58:39.9684002Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -62,7 +62,7 @@
        "replyToId": "<conversation>|0000000",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2585
+       "received_ms": 2381
       }
      ]
     },
@@ -76,7 +76,7 @@
       {
        "type": "message",
        "id": "<conversation>|0000003",
-       "timestamp": "2026-12-24T14:14:08.3881383Z",
+       "timestamp": "2026-12-28T08:58:45.7200451Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -103,7 +103,7 @@
        "replyToId": "<conversation>|0000002",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2847
+       "received_ms": 2426
       }
      ]
     },
@@ -114,7 +114,7 @@
       {
        "type": "message",
        "id": "<conversation>|0000004",
-       "timestamp": "2026-12-24T14:14:30.2639552Z",
+       "timestamp": "2026-12-28T08:59:06.9647112Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -141,7 +141,7 @@
        "replyToId": "<conversation>|0000002",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 17603
+       "received_ms": 17378
       }
      ]
     }

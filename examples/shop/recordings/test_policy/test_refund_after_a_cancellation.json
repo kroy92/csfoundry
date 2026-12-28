@@ -3,7 +3,7 @@
  "chats": [
   {
    "agent": "policy",
-   "seed": 0,
+   "seed": 377527,
    "turns": [
     {
      "note": "open a new chat",
@@ -12,10 +12,10 @@
       {
        "type": "message",
        "id": "<conversation>|0000001",
-       "timestamp": "2026-12-23T21:03:34.8494569Z",
+       "timestamp": "2026-12-28T09:01:18.4045995Z",
        "channelId": "directline",
        "from": {
-        "id": "<id-1>",
+        "id": "<id-5>",
         "name": "CSE-Policy",
         "role": "bot"
        },
@@ -39,7 +39,7 @@
        "replyToId": "<conversation>|0000000",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2371
+       "received_ms": 2369
       }
      ]
     },
@@ -53,10 +53,10 @@
       {
        "type": "message",
        "id": "<conversation>|0000003",
-       "timestamp": "2026-12-23T21:03:48.076554Z",
+       "timestamp": "2026-12-28T09:01:31.2002686Z",
        "channelId": "directline",
        "from": {
-        "id": "<id-1>",
+        "id": "<id-5>",
         "name": "CSE-Policy",
         "role": "bot"
        },
@@ -68,7 +68,7 @@
        "membersRemoved": [],
        "reactionsAdded": [],
        "reactionsRemoved": [],
-       "text": "Under UK consumer law, a shop must **refund a cancelled online order within 14 days of receiving the returned item**. [1]\n\nThe rules are:\n\n- **Cancellation:** You have 14 days after receiving your order to cancel.\n- **Returns:** You then have another 14 days to return the item.\n- **Refund:** The retailer must refund you within 14 days of receiving the item back.\n- **Delivery costs:** The retailer must also refund standard delivery charges. [1]\n\nThese rules apply to most online purchases, although certain products are excluded. [1]\n\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \"Accepting returns and giving refunds: the law - GOV.UK\"",
+       "text": "Under UK law, a shop must refund a canceled online order **within 14 days of receiving the returned item**. [1]\n\nThe rules are:\n\n- **Cancellation:** You have 14 days after receiving your order to cancel.\n- **Returns:** You then have another 14 days to return the item.\n- **Refund:** The shop must refund you within 14 days of receiving the returned item.\n- **Delivery costs:** The shop must also refund standard delivery charges. [1]\n\nSource: [GOV.UK – Accepting returns and giving refunds](https://www.gov.uk/accepting-returns-and-giving-refunds)\n\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \"Accepting returns and giving refunds: the law - GOV.UK\"",
        "inputHint": "acceptingInput",
        "attachments": [],
        "entities": [
@@ -104,13 +104,36 @@
        "replyToId": "<conversation>|0000002",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 9084
+       "received_ms": 7886
       }
      ]
     }
    ]
   }
  ],
- "judged": [],
+ "judged": [
+  {
+   "judge": "similarity",
+   "result": {
+    "similarity": 5.0,
+    "similarity_score": 5.0,
+    "similarity_passed": true,
+    "similarity_result": "pass",
+    "similarity_reason": "The predicted answer gives the same deadline: within 14 days of receiving the returned item. The extra context does not change that answer.",
+    "similarity_status": "completed",
+    "similarity_threshold": 3,
+    "similarity_properties": {
+     "prompt_tokens": 1129,
+     "completion_tokens": 54,
+     "total_tokens": 1183,
+     "finish_reason": "stop",
+     "model": "gpt-6.2-sol-2026-11-17",
+     "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"How soon must a shop refund a cancelled online order?\\\", \\\"response\\\": \\\"Under UK law, a shop must refund a canceled online order **within 14 days of receiving the returned item**. [1]\\\\n\\\\nThe rules are:\\\\n\\\\n- **Cancellation:** You have 14 days after receiving your order to cancel.\\\\n- **Returns:** You then have another 14 days to return the item.\\\\n- **Refund:** The shop must refund you within 14 days of receiving the returned item.\\\\n- **Delivery costs:** The shop must also refund standard delivery charges. [1]\\\\n\\\\nSource: [GOV.UK \\\\u2013 Accepting returns and giving refunds](https://www.gov.uk/accepting-returns-and-giving-refunds)\\\\n\\\\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \\\\\\\"Accepting returns and giving refunds: the law - GOV.UK\\\\\\\"\\\", \\\"ground_truth\\\": \\\"The shop must refund the customer within 14 days of receiving the item back.\\\"}\"}]",
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The predicted answer gives the same deadline: within 14 days of receiving the returned item. The extra context does not change that answer.\\\",\\n  \\\"score\\\": 5,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+    }
+   },
+   "call": "private/judge_calls/3_similarity.json"
+  }
+ ],
  "dataverse": []
 }

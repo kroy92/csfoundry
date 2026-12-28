@@ -109,6 +109,7 @@ The test fails when its verdict is fail, with its score and reason.
 - Every live judge call is saved, masked, in `runs/<run>/private/judge_calls/`, and counts toward
   `[judge] max_calls_per_run`.
 - A replay reuses the saved results. With a new `threshold=` it scores the saved score again, with no new call.
+- `task_adherence`, `protected_material` and `indirect_attack` answer yes or no, so they take no `threshold=`.
 
 ## Exit codes
 

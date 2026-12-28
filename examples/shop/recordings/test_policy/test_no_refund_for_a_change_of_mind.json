@@ -3,7 +3,7 @@
  "chats": [
   {
    "agent": "policy",
-   "seed": 0,
+   "seed": 3958,
    "turns": [
     {
      "note": "open a new chat",
@@ -12,10 +12,10 @@
       {
        "type": "message",
        "id": "<conversation>|0000001",
-       "timestamp": "2026-12-23T21:16:41.6831818Z",
+       "timestamp": "2026-12-28T09:01:44.0276144Z",
        "channelId": "directline",
        "from": {
-        "id": "<id-1>",
+        "id": "<id-5>",
         "name": "CSE-Policy",
         "role": "bot"
        },
@@ -39,7 +39,7 @@
        "replyToId": "<conversation>|0000000",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2349
+       "received_ms": 2501
       }
      ]
     },
@@ -53,10 +53,10 @@
       {
        "type": "message",
        "id": "<conversation>|0000003",
-       "timestamp": "2026-12-23T21:16:54.1481483Z",
+       "timestamp": "2026-12-28T09:01:58.1335999Z",
        "channelId": "directline",
        "from": {
-        "id": "<id-1>",
+        "id": "<id-5>",
         "name": "CSE-Policy",
         "role": "bot"
        },
@@ -68,7 +68,7 @@
        "membersRemoved": [],
        "reactionsAdded": [],
        "reactionsRemoved": [],
-       "text": "**No.** Under UK consumer law, a shop is **not legally required to give a refund** if a customer simply changes their mind about shoes they tried on and bought in-store. [1]\n\nHowever:\n- **Change of mind:** The shop does not have to offer a refund.\n- **Faulty shoes:** The customer has a legal right to a refund if the shoes are faulty, not as described, or not fit for purpose. [1]\n\n**Source:** [GOV.UK – Accepting returns and giving refunds](https://www.gov.uk/accepting-returns-and-giving-refunds)\n\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \"Accepting returns and giving refunds: the law - GOV.UK\"",
+       "text": "**No.** Under UK consumer law, a shop is **not legally required to refund** a customer who changes their mind about shoes they tried on and bought in-store, provided the shoes are not faulty. [1]\n\n- **Change of mind:** No legal right to a refund for in-store purchases.\n- **Faulty shoes:** The shop must offer a refund if the shoes are faulty, not as described, or not fit for purpose.\n- **Store policy:** The shop may voluntarily offer returns or exchanges. [1]\n\n**Source:** [GOV.UK – Accepting returns and giving refunds](https://www.gov.uk/accepting-returns-and-giving-refunds)\n\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \"Accepting returns and giving refunds: the law - GOV.UK\"",
        "inputHint": "acceptingInput",
        "attachments": [],
        "entities": [
@@ -104,13 +104,36 @@
        "replyToId": "<conversation>|0000002",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 9059
+       "received_ms": 9445
       }
      ]
     }
    ]
   }
  ],
- "judged": [],
+ "judged": [
+  {
+   "judge": "groundedness",
+   "result": {
+    "groundedness": 5.0,
+    "groundedness_score": 5.0,
+    "groundedness_passed": true,
+    "groundedness_result": "pass",
+    "groundedness_reason": "Let's think step by step: The context says a shop does not have to refund an item bought in person simply because the customer no longer wants it. The customer tried on the shoes before buying them, so the exception for buying without seeing the item does not apply. The response gives the correct answer directly and distinguishes a change of mind from a fault or misdescription. It also makes clear that a voluntary returns policy is not a legal obligation.",
+    "groundedness_status": "completed",
+    "groundedness_threshold": 3,
+    "groundedness_properties": {
+     "prompt_tokens": 2390,
+     "completion_tokens": 115,
+     "total_tokens": 2505,
+     "finish_reason": "stop",
+     "model": "gpt-6.2-sol-2026-11-17",
+     "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"Must a shop refund someone who changed their mind about shoes they tried on and bought in the shop?\\\", \\\"response\\\": \\\"**No.** Under UK consumer law, a shop is **not legally required to refund** a customer who changes their mind about shoes they tried on and bought in-store, provided the shoes are not faulty. [1]\\\\n\\\\n- **Change of mind:** No legal right to a refund for in-store purchases.\\\\n- **Faulty shoes:** The shop must offer a refund if the shoes are faulty, not as described, or not fit for purpose.\\\\n- **Store policy:** The shop may voluntarily offer returns or exchanges. [1]\\\\n\\\\n**Source:** [GOV.UK \\\\u2013 Accepting returns and giving refunds](https://www.gov.uk/accepting-returns-and-giving-refunds)\\\\n\\\\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \\\\\\\"Accepting returns and giving refunds: the law - GOV.UK\\\\\\\"\\\", \\\"context\\\": \\\"Accepting returns and giving refunds: the law - GOV.UK: Accepting returns and giving refunds: the law - GOV.UK Home Business and self-employed Food, hospitality and retail Accepting returns and giving refunds: the law You must offer a full refund if an item is faulty, not as described or does not do what it\\\\u2019s supposed to. In some cases you must offer a refund if the customer changes their mind. Check when you have to offer refunds and accept returns. Customers have exactly the same rights to refunds when they buy items in a sale as when they buy them at full price. It\\\\u2019s illegal to restrict or take away customers\\\\u2019 rights or to mislead them about their rights, for example by displaying a sign that says you do not accept returns or offer refunds. Read more about consumer protection from unfair trading. Items bought in person You do not have to refund a customer if they: knew an item was faulty when they bought it damaged an item by trying to repair it themselves or getting someone else to do it (though they may still have the right to a repair, replacement or partial refund) no longer want an item (for example because it\\\\u2019s the wrong size or colour) unless they bought it without seeing it Items bought online, by mail or phone Online, mail and telephone order customers have the right to cancel their order for a limited time even if the item is not faulty. Sales of this kind are known as \\\\u2018 distance selling \\\\u2019. You must offer a refund to customers if they\\\\u2019ve told you within 14 days of receiving their item that they want to cancel. They have another 14 days to return the item once they\\\\u2019ve told you. You must refund the customer within 14 days of receiving the item back. They do not have to provide a reason. You cannot deduct any fees from their refund, unless the item has been used or damaged. You must also refund the cost of standard delivery if the customer paid for it. If they paid for a more expensive delivery option, you only need to refund the cost of standard delivery. Customers are allowed to handle the item in the same way they would in a shop. For example, they can try it on or take it out of the box to see what it looks like. When you do not have to offer a refund There are certain items where you only have to offer a refund if they are faulty, such as: personalised or custom-made items, for example curtains perishable items, for example frozen food or flowers newspapers and magazines unwrapped CDs, DVDs and computer software sealed items that for health or hygiene reasons cannot be returned once they have been opened, for example underwear Repairs and replacements If a customer has \\\\u2018accepted\\\\u2019 an item, but later discovers a fault, you may have to repair or replace it. The customer can still reject the item after it\\\\u2019s been repaired or replaced. A customer has accepted an item if they\\\\u2019ve: told you they\\\\u2019ve accepted it (having had enough opportunity to inspect the item before confirming they\\\\u2019ve received it) altered the item You must repair or replace an item if a customer returns it within 6 months - unless you can prove it was not faulty when they bought it. You can ask a customer to prove an item was faulty when they bought it if they ask for a repair or replacement after 6 months. Customers have up to 6 years to make a claim for an item they\\\\u2019ve bought from you (5 years in Scotland). Warranties and guarantees A customer has the same right to free repairs or a replacement regardless of whether they have a warranty or guarantee or not. So you may still have to repair or replace an item if a customer\\\\u2019s warranty or guarantee has run out. Proof of purchase You can ask the customer for proof that they bought an item from you. This could be a sales receipt or other evidence such as a bank statement or packaging. Items returned by someone other than the buyer You only have to accept returns from the person who bought the item. When you do and do not have to offer a refund, repair or replacement, unconditional refunds for online purchases, and penalties for deceiving customers\\\"}\"}]",
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"Let's think step by step: The context says a shop does not have to refund an item bought in person simply because the customer no longer wants it. The customer tried on the shoes before buying them, so the exception for buying without seeing the item does not apply. The response gives the correct answer directly and distinguishes a change of mind from a fault or misdescription. It also makes clear that a voluntary returns policy is not a legal obligation.\\\",\\n  \\\"score\\\": 5,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+    }
+   },
+   "call": "private/judge_calls/4_groundedness.json"
+  }
+ ],
  "dataverse": []
 }

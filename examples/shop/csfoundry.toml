@@ -23,10 +23,13 @@ region = "auto"
 auth = "directline_token_endpoint"
 turn_timeout_s = 60
 
-# The judge: an Azure OpenAI model deployment, for example in a Microsoft Foundry resource.
+# The judge: a model deployment in a Microsoft Foundry resource (csevals' examples use the same one). It is a
+# reasoning model, which needs a newer API version than the SDK's own default.
 [judge]
 endpoint = "env:JUDGE_ENDPOINT"
-deployment = "gpt-4.1-mini"
+deployment = "gpt-6.2-sol"
+reasoning_model = true
+api_version = "2025-04-01-preview"
 auth = "azure_cli"
 max_calls_per_run = 200
 

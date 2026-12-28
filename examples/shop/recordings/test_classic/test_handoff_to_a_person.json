@@ -3,7 +3,7 @@
  "chats": [
   {
    "agent": "classic",
-   "seed": 0,
+   "seed": 373041,
    "turns": [
     {
      "note": "open a new chat",
@@ -12,7 +12,7 @@
       {
        "type": "message",
        "id": "<conversation>|0000001",
-       "timestamp": "2026-12-24T14:15:10.623139Z",
+       "timestamp": "2026-12-28T08:59:30.3931692Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -62,7 +62,7 @@
        "replyToId": "<conversation>|0000000",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2745
+       "received_ms": 2513
       }
      ]
     },
@@ -76,7 +76,7 @@
       {
        "type": "message",
        "id": "<conversation>|0000003",
-       "timestamp": "2026-12-24T14:15:16.6079014Z",
+       "timestamp": "2026-12-28T08:59:36.3648757Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -103,12 +103,12 @@
        "replyToId": "<conversation>|0000002",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2622
+       "received_ms": 2500
       },
       {
        "type": "event",
        "id": "<conversation>|0000004",
-       "timestamp": "2026-12-24T14:15:16.6708419Z",
+       "timestamp": "2026-12-28T08:59:36.3867176Z",
        "channelId": "directline",
        "from": {
         "id": "<id-1>",
@@ -129,7 +129,7 @@
           {
            "type": "event",
            "id": "<conversation>|0000000",
-           "timestamp": "2026-12-24T14:15:10.1684572+00:00",
+           "timestamp": "2026-12-28T08:59:30.2979451+00:00",
            "serviceUrl": "https://unitedstates.directline.botframework.com/",
            "channelId": "directline",
            "from": {
@@ -159,7 +159,7 @@
           {
            "type": "message",
            "id": "<id-3>",
-           "timestamp": "2026-12-24T14:15:10.5092517+00:00",
+           "timestamp": "2026-12-28T08:59:30.3436864+00:00",
            "serviceUrl": "https://unitedstates.directline.botframework.com/",
            "channelId": "directline",
            "from": {
@@ -217,7 +217,7 @@
           {
            "type": "message",
            "id": "<conversation>|0000002",
-           "timestamp": "2026-12-24T14:15:16.4049811+00:00",
+           "timestamp": "2026-12-28T08:59:36.2365709+00:00",
            "serviceUrl": "https://unitedstates.directline.botframework.com/",
            "channelId": "directline",
            "from": {
@@ -244,7 +244,7 @@
           {
            "type": "message",
            "id": "<id-4>",
-           "timestamp": "2026-12-24T14:15:16.4758598+00:00",
+           "timestamp": "2026-12-28T08:59:36.2911637+00:00",
            "serviceUrl": "https://unitedstates.directline.botframework.com/",
            "channelId": "directline",
            "from": {
@@ -301,7 +301,7 @@
        "name": "handoff.initiate",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2622
+       "received_ms": 2500
       }
      ]
     }

@@ -112,6 +112,16 @@ def test_label_judges_pass_when_nothing_is_found(monkeypatch, tmp_path):
         cf.judge(chat, "protected_material", threshold=2)
 
 
+def test_task_adherence_is_a_yes_or_no_score(monkeypatch, tmp_path):
+    # With a chat model the SDK passes task adherence at 1 and fails it at 0, whatever threshold its result shows.
+    fake_judges(monkeypatch, [scored("task_adherence", 1.0, "pass", "Stays in scope.")])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    cf.judge(chat, "task_adherence")
+    assert run.current()["checks"][-1]["reason"] == "Score 1.0 (1 is a pass, 0 a fail). Stays in scope."
+    with pytest.raises(RuntimeError, match="^setup: judge task_adherence answers yes or no, so it takes no threshold"):
+        cf.judge(chat, "task_adherence", threshold=2)
+
+
 def test_judge_problems_have_kinds(monkeypatch, tmp_path):
     refused = ClientAuthenticationError("AADSTS700016: made-up app not found.\nTrace ID: made-up")
     skipped = {"relevance": None, "relevance_result": "not_applicable", "relevance_reason": "Not applicable: no reply"}

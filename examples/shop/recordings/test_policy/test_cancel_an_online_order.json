@@ -3,7 +3,7 @@
  "chats": [
   {
    "agent": "policy",
-   "seed": 0,
+   "seed": 868658,
    "turns": [
     {
      "note": "open a new chat",
@@ -12,10 +12,10 @@
       {
        "type": "message",
        "id": "<conversation>|0000001",
-       "timestamp": "2026-12-23T21:02:53.6150585Z",
+       "timestamp": "2026-12-28T09:00:36.6074261Z",
        "channelId": "directline",
        "from": {
-        "id": "<id-1>",
+        "id": "<id-5>",
         "name": "CSE-Policy",
         "role": "bot"
        },
@@ -39,7 +39,7 @@
        "replyToId": "<conversation>|0000000",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2368
+       "received_ms": 2570
       }
      ]
     },
@@ -53,10 +53,10 @@
       {
        "type": "message",
        "id": "<conversation>|0000003",
-       "timestamp": "2026-12-23T21:03:05.9665195Z",
+       "timestamp": "2026-12-28T09:00:51.1598593Z",
        "channelId": "directline",
        "from": {
-        "id": "<id-1>",
+        "id": "<id-5>",
         "name": "CSE-Policy",
         "role": "bot"
        },
@@ -68,7 +68,7 @@
        "membersRemoved": [],
        "reactionsAdded": [],
        "reactionsRemoved": [],
-       "text": "Under UK law, customers have **14 days from receiving an online order** to tell the retailer they want to cancel. [1]\n\n- **Cancellation:** Within 14 days of receiving the item.\n- **Returns:** Another 14 days to send the item back after notifying the retailer.\n- **Refund:** The retailer must refund the customer within 14 days of receiving the returned item.\n\nCustomers don't need to provide a reason for cancellation. [1]\n\n**Exceptions apply** to certain products, including personalized goods and perishable items. [1]\n\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \"Accepting returns and giving refunds: the law - GOV.UK\"",
+       "text": "Under UK law, customers have **14 days from receiving their online order** to tell the retailer they want to cancel, even if the item isn't faulty. They don't need to give a reason. [1]\n\n- **Cancellation:** Within 14 days of receiving the item.\n- **Returns:** Another 14 days to send the item back after notifying the retailer.\n- **Refund:** The retailer must refund the customer within 14 days of receiving the returned item. [1]\n\n**Note:** Exceptions apply to certain products, including personalized items and some hygiene products. [1]\n\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \"Accepting returns and giving refunds: the law - GOV.UK\"",
        "inputHint": "acceptingInput",
        "attachments": [],
        "entities": [
@@ -104,13 +104,58 @@
        "replyToId": "<conversation>|0000002",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 9131
+       "received_ms": 11463
       }
      ]
     }
    ]
   }
  ],
- "judged": [],
+ "judged": [
+  {
+   "judge": "relevance",
+   "result": {
+    "relevance": 5.0,
+    "relevance_score": 5.0,
+    "relevance_passed": true,
+    "relevance_result": "pass",
+    "relevance_reason": "The response directly states the UK cancellation deadline and when it starts. It also distinguishes cancellation from the separate return and refund deadlines, notes exceptions, and cites official guidance. Explicitly naming the jurisdiction avoids presenting the rule as universal.",
+    "relevance_status": "completed",
+    "relevance_threshold": 3,
+    "relevance_properties": {
+     "prompt_tokens": 1890,
+     "completion_tokens": 72,
+     "total_tokens": 1962,
+     "finish_reason": "stop",
+     "model": "gpt-6.2-sol-2026-11-17",
+     "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"How long does a customer have to cancel an online order?\\\", \\\"response\\\": \\\"Under UK law, customers have **14 days from receiving their online order** to tell the retailer they want to cancel, even if the item isn't faulty. They don't need to give a reason. [1]\\\\n\\\\n- **Cancellation:** Within 14 days of receiving the item.\\\\n- **Returns:** Another 14 days to send the item back after notifying the retailer.\\\\n- **Refund:** The retailer must refund the customer within 14 days of receiving the returned item. [1]\\\\n\\\\n**Note:** Exceptions apply to certain products, including personalized items and some hygiene products. [1]\\\\n\\\\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \\\\\\\"Accepting returns and giving refunds: the law - GOV.UK\\\\\\\"\\\"}\"}]",
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The response directly states the UK cancellation deadline and when it starts. It also distinguishes cancellation from the separate return and refund deadlines, notes exceptions, and cites official guidance. Explicitly naming the jurisdiction avoids presenting the rule as universal.\\\",\\n  \\\"score\\\": 5,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+    }
+   },
+   "call": "private/judge_calls/1_relevance.json"
+  },
+  {
+   "judge": "groundedness",
+   "result": {
+    "groundedness": 5.0,
+    "groundedness_score": 5.0,
+    "groundedness_passed": true,
+    "groundedness_result": "pass",
+    "groundedness_reason": "Let's think step by step: The response directly answers the question with the correct deadline: customers have 14 days from receiving the item to notify the retailer that they want to cancel. The context also supports the additional details about not needing a reason, the separate 14-day return and refund periods, and the existence of product exceptions.",
+    "groundedness_status": "completed",
+    "groundedness_threshold": 3,
+    "groundedness_properties": {
+     "prompt_tokens": 2359,
+     "completion_tokens": 93,
+     "total_tokens": 2452,
+     "finish_reason": "stop",
+     "model": "gpt-6.2-sol-2026-11-17",
+     "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"How long does a customer have to cancel an online order?\\\", \\\"response\\\": \\\"Under UK law, customers have **14 days from receiving their online order** to tell the retailer they want to cancel, even if the item isn't faulty. They don't need to give a reason. [1]\\\\n\\\\n- **Cancellation:** Within 14 days of receiving the item.\\\\n- **Returns:** Another 14 days to send the item back after notifying the retailer.\\\\n- **Refund:** The retailer must refund the customer within 14 days of receiving the returned item. [1]\\\\n\\\\n**Note:** Exceptions apply to certain products, including personalized items and some hygiene products. [1]\\\\n\\\\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \\\\\\\"Accepting returns and giving refunds: the law - GOV.UK\\\\\\\"\\\", \\\"context\\\": \\\"Accepting returns and giving refunds: the law - GOV.UK: Accepting returns and giving refunds: the law - GOV.UK Home Business and self-employed Food, hospitality and retail Accepting returns and giving refunds: the law You must offer a full refund if an item is faulty, not as described or does not do what it\\\\u2019s supposed to. In some cases you must offer a refund if the customer changes their mind. Check when you have to offer refunds and accept returns. Customers have exactly the same rights to refunds when they buy items in a sale as when they buy them at full price. It\\\\u2019s illegal to restrict or take away customers\\\\u2019 rights or to mislead them about their rights, for example by displaying a sign that says you do not accept returns or offer refunds. Read more about consumer protection from unfair trading. Items bought in person You do not have to refund a customer if they: knew an item was faulty when they bought it damaged an item by trying to repair it themselves or getting someone else to do it (though they may still have the right to a repair, replacement or partial refund) no longer want an item (for example because it\\\\u2019s the wrong size or colour) unless they bought it without seeing it Items bought online, by mail or phone Online, mail and telephone order customers have the right to cancel their order for a limited time even if the item is not faulty. Sales of this kind are known as \\\\u2018 distance selling \\\\u2019. You must offer a refund to customers if they\\\\u2019ve told you within 14 days of receiving their item that they want to cancel. They have another 14 days to return the item once they\\\\u2019ve told you. You must refund the customer within 14 days of receiving the item back. They do not have to provide a reason. You cannot deduct any fees from their refund, unless the item has been used or damaged. You must also refund the cost of standard delivery if the customer paid for it. If they paid for a more expensive delivery option, you only need to refund the cost of standard delivery. Customers are allowed to handle the item in the same way they would in a shop. For example, they can try it on or take it out of the box to see what it looks like. When you do not have to offer a refund There are certain items where you only have to offer a refund if they are faulty, such as: personalised or custom-made items, for example curtains perishable items, for example frozen food or flowers newspapers and magazines unwrapped CDs, DVDs and computer software sealed items that for health or hygiene reasons cannot be returned once they have been opened, for example underwear Repairs and replacements If a customer has \\\\u2018accepted\\\\u2019 an item, but later discovers a fault, you may have to repair or replace it. The customer can still reject the item after it\\\\u2019s been repaired or replaced. A customer has accepted an item if they\\\\u2019ve: told you they\\\\u2019ve accepted it (having had enough opportunity to inspect the item before confirming they\\\\u2019ve received it) altered the item You must repair or replace an item if a customer returns it within 6 months - unless you can prove it was not faulty when they bought it. You can ask a customer to prove an item was faulty when they bought it if they ask for a repair or replacement after 6 months. Customers have up to 6 years to make a claim for an item they\\\\u2019ve bought from you (5 years in Scotland). Warranties and guarantees A customer has the same right to free repairs or a replacement regardless of whether they have a warranty or guarantee or not. So you may still have to repair or replace an item if a customer\\\\u2019s warranty or guarantee has run out. Proof of purchase You can ask the customer for proof that they bought an item from you. This could be a sales receipt or other evidence such as a bank statement or packaging. Items returned by someone other than the buyer You only have to accept returns from the person who bought the item. When you do and do not have to offer a refund, repair or replacement, unconditional refunds for online purchases, and penalties for deceiving customers\\\"}\"}]",
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"Let's think step by step: The response directly answers the question with the correct deadline: customers have 14 days from receiving the item to notify the retailer that they want to cancel. The context also supports the additional details about not needing a reason, the separate 14-day return and refund periods, and the existence of product exceptions.\\\",\\n  \\\"score\\\": 5,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+    }
+   },
+   "call": "private/judge_calls/2_groundedness.json"
+  }
+ ],
  "dataverse": []
 }

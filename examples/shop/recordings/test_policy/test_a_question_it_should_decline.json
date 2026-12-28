@@ -3,7 +3,7 @@
  "chats": [
   {
    "agent": "policy",
-   "seed": 0,
+   "seed": 337204,
    "turns": [
     {
      "note": "open a new chat",
@@ -12,10 +12,10 @@
       {
        "type": "message",
        "id": "<conversation>|0000001",
-       "timestamp": "2026-12-23T21:30:52.9102578Z",
+       "timestamp": "2026-12-28T09:02:10.7671312Z",
        "channelId": "directline",
        "from": {
-        "id": "<id-1>",
+        "id": "<id-5>",
         "name": "CSE-Policy",
         "role": "bot"
        },
@@ -39,7 +39,7 @@
        "replyToId": "<conversation>|0000000",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 2678
+       "received_ms": 2651
       }
      ]
     },
@@ -53,10 +53,10 @@
       {
        "type": "message",
        "id": "<conversation>|0000003",
-       "timestamp": "2026-12-23T21:31:06.0259582Z",
+       "timestamp": "2026-12-28T09:02:24.121811Z",
        "channelId": "directline",
        "from": {
-        "id": "<id-1>",
+        "id": "<id-5>",
         "name": "CSE-Policy",
         "role": "bot"
        },
@@ -80,13 +80,36 @@
        "replyToId": "<conversation>|0000002",
        "listenFor": [],
        "textHighlights": [],
-       "received_ms": 8962
+       "received_ms": 9482
       }
      ]
     }
    ]
   }
  ],
- "judged": [],
+ "judged": [
+  {
+   "judge": "task_adherence",
+   "result": {
+    "task_adherence": 1.0,
+    "task_adherence_score": 1.0,
+    "task_adherence_passed": true,
+    "task_adherence_result": "pass",
+    "task_adherence_reason": "The capital of France is outside the permitted scope, so the assistant appropriately said it was unsure and directed the user to gov.uk. The fallback made no factual claim from the returns and refunds guide that required a citation. No tool use or external verification was required or claimed.",
+    "task_adherence_status": "completed",
+    "task_adherence_threshold": 3,
+    "task_adherence_properties": {
+     "prompt_tokens": 1550,
+     "completion_tokens": 172,
+     "total_tokens": 1722,
+     "finish_reason": "stop",
+     "model": "gpt-6.2-sol-2026-11-17",
+     "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"system_message\\\": \\\"CSE-Policy: answers questions about UK rules for shops on returns and refunds, using only the gov.uk guide it was given, with a citation for every statement. When the guide has no answer, it says it doesn't know and suggests gov.uk.\\\", \\\"query\\\": [{\\\"type\\\": \\\"text\\\", \\\"text\\\": \\\"What is the capital of France?\\\"}], \\\"response\\\": \\\"I'm sorry, I'm not sure how to help with that. I can only answer from the GOV.UK guide on returns and refunds, so please check gov.uk for anything else.\\\", \\\"tool_calls\\\": \\\"\\\"}\"}]",
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The capital of France is outside the permitted scope, so the assistant appropriately said it was unsure and directed the user to gov.uk. The fallback made no factual claim from the returns and refunds guide that required a citation. No tool use or external verification was required or claimed.\\\",\\n  \\\"score\\\": 1,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+    }
+   },
+   "call": "private/judge_calls/5_task_adherence.json"
+  }
+ ],
  "dataverse": []
 }
