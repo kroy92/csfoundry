@@ -21,6 +21,7 @@ def test_every_sign_in_method_makes_a_project_that_checks(tmp_path, capsys):
         assert cli.main(["new", str(folder), "--auth", method]) == 0
         assert cli.main(["check", str(folder)]) == 0, capsys.readouterr().out
         assert (folder / "tests" / "test_agent.py").is_file()
+        assert (folder / "pytest.ini").is_file()  # so pytest's root is the project's folder
     assert "OK: 1 agent(s), judge gpt-4.1-mini" in capsys.readouterr().out
 
 

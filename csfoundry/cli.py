@@ -13,6 +13,8 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
+import pytest
+
 import csfoundry
 from csfoundry import agents_sdk, check_project, exit_codes, masking, preflight, project, sign_in_user
 from csfoundry.check_project import AUTH_METHODS, SIGN_IN
@@ -37,6 +39,9 @@ Commands:
       --preflight                also check the variables, sign-ins and judge a live run needs
   csfoundry doctor <folder>      show the versions, each sign-in, and which variables are set
   csfoundry signin <folder>      sign in once as each agent's test user (--agent NAME for one agent)
+  csfoundry run <folder>         run the project's tests with pytest: replays of their recordings
+      --live                     talk to the real agents and judges (needs CSFOUNDRY_LIVE=1)
+      --record                   with --live: save each test's chats as its recording
 """
 
 
@@ -63,6 +68,7 @@ def main(words=None):
         "check": check_command,
         "doctor": doctor_command,
         "signin": signin_command,
+        "run": run_command,
     }
     if command in commands:
         return commands[command](words[1:])
@@ -206,6 +212,20 @@ def user_scopes(agent):
     if agent.get("sign_in") == "sso":
         scopes.append(project.get_value(agent["sso_scope"]))
     return scopes
+
+
+def run_command(words):
+    """csfoundry run <folder> [--live] [--record]: run the project's tests with pytest. Gives back pytest's exit
+    code, which csfoundry's pytest plugin sets (exit_codes.py)."""
+    if len(words) == 0 or words[0].startswith("--"):
+        print("Usage: csfoundry run <project folder> [--live] [--record]")
+        return exit_codes.CONFIG
+    for word in words[1:]:
+        if word not in ["--live", "--record"]:
+            print("Unknown option " + word + ". csfoundry run knows --live and --record.")
+            return exit_codes.CONFIG
+    # The folder's pytest.ini makes it pytest's root, where the plugin finds csfoundry.toml.
+    return int(pytest.main(words))
 
 
 def judge_about(settings):
