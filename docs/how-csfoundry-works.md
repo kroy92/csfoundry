@@ -25,8 +25,9 @@ This page follows one run from start to end, and names the file that does each p
 | `side_effects.py` | `cf.writes` and the limits on tests that change data, and the checks of what a chat saved: `expect_rows`, `expect_no_rows`, `expect_balanced`. |
 | `recordings.py` | Save and load each test's recording. |
 | `pytest_plugin.py` | Connects all of this to pytest: options, preflight, recordings, exit code and reports. |
-| `report.py`, `timeline.py` | `summary.md` and `report.html`, and in a rejudge each judge's old and new verdict side by side. |
-| `cli.py` | The `csfoundry` command. |
+| `report.py`, `report_summary.py`, `report_html.py`, `timeline.py` | The run's files in `share/` and `private/`: `summary.md`, `report.html` (the private one with each chat as a timeline), `run.json`, `results.json` and `chats.json`. In a rejudge, each judge's old and new verdict side by side. |
+| `history.py`, `junit.py`, `calibration.py` | The project's history (`runs/history.jsonl` and `runs/trend.csv`), `junit.xml`, and how often each judge agrees with a person's `grades.csv`. |
+| `cli.py`, `cli_run.py`, `cli_doctor.py` | The `csfoundry` command: `cli_run.py` runs the tests and writes or compares reports, `cli_doctor.py` shows what a project would use. |
 
 ## A run, step by step
 
@@ -63,11 +64,12 @@ This page follows one run from start to end, and names the file that does each p
 7. **After each test.** The plugin notes how the test ended. In a recording run it saves the test's recording,
    masked, unless a problem (not the agent) stopped the test: then the old recording stays. A rejudge with
    `--record` saves only the new judge results: the recorded chats stay exactly as they were.
-8. **At the end.** With `--repeat`, the tests whose repeats disagree are flaky. The exit code comes from how the tests ended (the first problem to fix wins); pytest's own
-   codes for its own problems become 2. The plugin writes `summary.md`, `report.html` and `run.json` in
-   `runs/<when it started>/`, also after Ctrl+C, and deletes the private folders of runs
-   older than `[privacy] keep_private_days`. A rejudge's reports also show each judge call's verdict in the
-   recording and in this run, side by side.
+8. **At the end.** With `--repeat`, the tests whose repeats disagree are flaky. The exit code comes from how the
+   tests ended (the first problem to fix wins); pytest's own codes for its own problems become 2. Each test's
+   result is added to the project's history, and the plugin writes the reports in `runs/<when it started>/share/`
+   (no chat text, unless the project shares it) and `private/` (with the chats), also after Ctrl+C. It deletes the
+   private folders of runs older than `[privacy] keep_private_days`. A rejudge's reports also show each judge
+   call's verdict in the recording and in this run, side by side.
 
 ## Why it works this way
 
@@ -80,3 +82,5 @@ This page follows one run from start to end, and names the file that does each p
   version. Asking the new judge about the very chats the old one saw shows what changed, at the cost of the judge
   calls only.
 - **Masked everywhere.** Recordings, reports, judge calls and printed reasons go through `masking.py`.
+- **Shared and private apart.** A pipeline publishes `share/`, which has the checks and the reasons but not the
+  chats; the chats and the judge calls stay in `private/`, on the computer that ran the tests, for a while.

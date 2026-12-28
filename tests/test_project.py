@@ -75,6 +75,10 @@ def test_test_users_are_hidden(monkeypatch):
     monkeypatch.setenv("TEST_USER", "Test User One")
     project.hide_test_users({"agents": {"quiz": {"user": "env:TEST_USER"}, "other": {}}})
     assert masking.mask_text("hello Test User One") == "hello <test user>"
+    # [privacy] hide_names: other names to hide, like the test user's display name, which a reply may say.
+    monkeypatch.setenv("TEST_USER_NAME", "Megan Example")
+    project.hide_test_users({"agents": {}, "privacy": {"hide_names": ["TEST_USER_NAME", "NOT_SET"]}})
+    assert masking.mask_text("Hi Megan Example!") == "Hi <test user>!"
 
 
 def test_the_env_file_is_read_but_set_variables_win(tmp_path, monkeypatch):

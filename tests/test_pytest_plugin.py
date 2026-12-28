@@ -5,7 +5,7 @@ live chats and judge calls, so nothing is called."""
 import json
 import sys
 
-from plugin_fakes import FAKES_TEXT, SETTINGS_TEXT, TEST_TEXT, make_project
+from plugin_fakes import FAKES_TEXT, SETTINGS_TEXT, TEST_TEXT, make_project, run_folder_of
 
 from csfoundry import cli
 
@@ -44,9 +44,13 @@ def test_a_project_replays_its_recordings_by_default(pytester):
     result.assert_outcomes(passed=1)
     result.stdout.fnmatch_lines(["csfoundry: replay run, exit code 0: everything passed", "Report: *report.html"])
     # The run's folder has its reports.
-    run_folder = list((pytester.path / "runs").iterdir())[0]
-    assert "- passed: tests/test_helper.py::test_opening_hours" in (run_folder / "summary.md").read_text("utf-8")
-    assert "We open at 9." in (run_folder / "report.html").read_text("utf-8")
+    run_folder = run_folder_of(pytester.path)
+    assert "| tests/test_helper.py::test_opening_hours | passed |" in (run_folder / "share" / "summary.md").read_text(
+        "utf-8"
+    )
+    # The chats are in the private report only: the shared one has no chat text.
+    assert "We open at 9." in (run_folder / "private" / "report.html").read_text("utf-8")
+    assert "We open at 9." not in (run_folder / "share" / "report.html").read_text("utf-8")
 
 
 def test_live_and_rejudge_need_the_switch_and_record_needs_one_of_them(pytester, monkeypatch):
@@ -192,9 +196,11 @@ def test_a_rejudge_calls_only_the_judges_and_can_save_their_new_results(pytester
     assert result.ret == 1
     result.stdout.fnmatch_lines(["*judge relevance: Score 2.0 (threshold 3). Off topic.*"])
     result.stdout.fnmatch_lines(["csfoundry: rejudge run, exit code 1: the agent failed a check"])
-    run_folder = list((folder / "runs").iterdir())[0]
+    run_folder = run_folder_of(folder)
     row = "| relevance | pass, score 4.0 (threshold 3) | fail, score 2.0 (threshold 3) |"
-    assert "| tests/test_helper.py::test_opening_hours " + row in (run_folder / "summary.md").read_text("utf-8")
+    assert "| tests/test_helper.py::test_opening_hours " + row in (run_folder / "share" / "summary.md").read_text(
+        "utf-8"
+    )
     assert (run_folder / "private" / "judge_calls" / "1_relevance.json").is_file()
     assert json.loads(path.read_text("utf-8")) == recording  # without --record the recording stays
 

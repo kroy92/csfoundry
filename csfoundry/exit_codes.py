@@ -79,3 +79,13 @@ def problem_of_status(status):
     if status >= 500:
         return "service: the service failed" + code
     return "refused: the service refused the request" + code
+
+
+def code_of_error(error):
+    """The exit code of what a test raised: 1 for a failed check (the agent's failure), the kind's code for a
+    problem (like "sign-in: ..."), and 2 for anything else, which is a mistake in the test."""
+    if isinstance(error, AssertionError):
+        return FAILED
+    if isinstance(error, RuntimeError) and kind_of(str(error)) != "":
+        return code_of(str(error))
+    return CONFIG

@@ -117,8 +117,10 @@ def test_each_kind_of_judge_model_is_made_and_signed_in(monkeypatch):
         {"prompt_tokens": 10, "completion_tokens": 5},
     )
     keyed = dict(JUDGE, auth="api_key", api_key="env:JUDGE_KEY", provider="foundry_gpt", reasoning_effort="low")
+    # timeout_s: how long one call may take.
+    keyed["timeout_s"] = 30
     judge_models.ask(keyed, "Judge it.", "The chat.")
-    claude = {"provider": "foundry_claude", "endpoint": "env:JUDGE_ENDPOINT", "deployment": "claude"}
+    claude = {"provider": "foundry_claude", "endpoint": "env:JUDGE_ENDPOINT", "deployment": "claude", "timeout_s": 45}
     assert judge_models.ask(claude, "Judge it.", "The chat.")[0] == '{"answer": "English", "reason": "Fine."}'
     cognitive = "tokens for https://cognitiveservices.azure.com/.default"
     asked = [{"role": "system", "content": "Judge it."}, {"role": "user", "content": "The chat."}]
@@ -135,10 +137,11 @@ def test_each_kind_of_judge_model_is_made_and_signed_in(monkeypatch):
             "response_format": {"type": "json_object"},
             "messages": asked,
             "reasoning_effort": "low",
+            "timeout": 30,
         },
         {
             "base_url": "https://judge.example.com/anthropic",
             "azure_ad_token_provider": "tokens for https://ai.azure.com/.default",
         },
-        {"model": "claude", "max_tokens": 4000, "system": "Judge it.", "messages": [asked[1]]},
+        {"model": "claude", "max_tokens": 4000, "system": "Judge it.", "messages": [asked[1]], "timeout": 45},
     ]

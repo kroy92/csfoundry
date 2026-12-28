@@ -158,6 +158,18 @@ def short_verdict(name, result):
     return "turns: " + ", ".join(turns) + pass_mark
 
 
+def tokens_of(name, result):
+    """How many tokens a judge call used, as its result says: a rubric's usage, the SDK's properties of a model
+    judge, or a safety judge's total. 0 when the result doesn't say, like a plain maths judge's."""
+    usage = result.get(name + "_tokens")
+    if isinstance(usage, dict):
+        return usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0)
+    properties = result.get(name + "_properties")
+    if isinstance(properties, dict):
+        return properties.get("total_tokens", 0)
+    return result.get(name + "_total_tokens", 0)
+
+
 def yes_or_no(answer):
     """True as "yes", False as "no"."""
     if answer:

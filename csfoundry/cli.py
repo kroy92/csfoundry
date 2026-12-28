@@ -1,4 +1,5 @@
-"""The csfoundry command: make a project, check it, show what it would use, sign in, and run its tests.
+"""The csfoundry command: make a project, check it, show what it would use (cli_doctor.py), sign in, and run its
+tests and write their reports (cli_run.py).
 
 csfoundry new <folder> [--auth METHOD] makes a project from the template (templates/project): a csfoundry.toml
 with one agent set up for the chosen sign-in method (every ID and secret as env:NAME), a judge, a tests folder
@@ -6,20 +7,19 @@ with two example tests, .env.example (every variable to fill in) and .gitignore.
 the skills for AI coding assistants (templates/skills) into a folder.
 """
 
-import os
-import platform
 import re
 import shutil
-import subprocess
 import sys
-from importlib.metadata import version
 from pathlib import Path
 
 import csfoundry
 from csfoundry import (
     agents_sdk,
+    calibration,
     check_judges,
     check_project,
+    cli_doctor,
+    cli_run,
     exit_codes,
     masking,
     preflight,
@@ -27,19 +27,11 @@ from csfoundry import (
     rubrics,
     sign_in_user,
 )
-from csfoundry.check_project import AUTH_METHODS, SIGN_IN
+from csfoundry.check_project import AUTH_METHODS
 
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "project"
 SKILLS_TEMPLATE = Path(__file__).resolve().parent / "templates" / "skills"
 DIRECT_LINE = ["directline_token_endpoint", "directline_secret"]
-PACKAGES = ["azure-ai-evaluation", "microsoft-agents-copilotstudio-client", "msal", "azure-identity"]
-# What the judge's or Dataverse's auth signs in with.
-SERVICE_CREDENTIALS = {
-    "azure_cli": "azure-identity AzureCliCredential (the account of az login)",
-    "managed_identity": "azure-identity ManagedIdentityCredential",
-    "azure_pipelines": "azure-identity AzurePipelinesCredential",
-    "api_key": "an API key",
-}
 
 HELP_TEXT = """csfoundry: code-first tests for Copilot Studio agents, judged with the Azure AI Evaluation SDK.
 
@@ -55,6 +47,8 @@ Commands:
       --rejudge                  replay the chats, but call the real judges (needs CSFOUNDRY_LIVE=1)
       --record                   save each test's chats (with --live) or new judge results (with --rejudge)
       --repeat N                 with --live: run each test N times, to find flaky ones
+  csfoundry report <run folder>  write a finished run's reports again (runs/latest: the newest run)
+      --compare <run folder>     compare it with another run, in its share/compare.md
   csfoundry skills <folder>      write the skills for Claude Code, Codex and GitHub Copilot into a folder
 """
 
@@ -82,7 +76,8 @@ def main(words=None):
         "check": check_command,
         "doctor": doctor_command,
         "signin": signin_command,
-        "run": run_command,
+        "run": cli_run.run_command,
+        "report": cli_run.report_command,
         "skills": skills_command,
     }
     if command in commands:
@@ -168,6 +163,9 @@ def load_checked(folder):
         masking.say(problem)
         return None
     problems = check_project.check_settings(settings) + check_judges.problems_of(settings, rubric_data)
+    problem = calibration.read_grades(Path(folder))[1]
+    if problem != "":
+        problems.append(problem)
     for problem in problems:
         masking.say(problem)
     if len(problems) > 0:
@@ -233,28 +231,6 @@ def user_scopes(agent):
     return scopes
 
 
-def run_command(words):
-    """csfoundry run <folder> [--live | --rejudge] [--record] [--repeat N]: run the project's tests with pytest.
-    Gives back pytest's exit code, which csfoundry's pytest plugin sets (exit_codes.py)."""
-    if len(words) == 0 or words[0].startswith("--"):
-        print("Usage: csfoundry run <project folder> [--live | --rejudge] [--record] [--repeat N]")
-        return exit_codes.CONFIG
-    number = 1
-    while number < len(words):
-        if words[number] == "--repeat" and number + 1 < len(words) and words[number + 1].isdigit():
-            number = number + 2  # --repeat and its number
-        elif words[number] in ["--live", "--rejudge", "--record"]:
-            number = number + 1
-        else:
-            message = "Unknown option " + words[number] + ". csfoundry run knows --live, --rejudge, --record"
-            print(message + " and --repeat N.")
-            return exit_codes.CONFIG
-    # pytest runs in a process of its own, so it loads csfoundry's plugin itself (this process has already
-    # imported csfoundry). The folder's pytest.ini makes it pytest's root, where the plugin finds csfoundry.toml.
-    finished = subprocess.run([sys.executable, "-m", "pytest"] + words)
-    return finished.returncode
-
-
 def skills_command(words):
     """csfoundry skills <folder>: write the skills for AI coding assistants into a folder. Run it again after an
     upgrade: the skills are written over with the installed version's."""
@@ -289,50 +265,4 @@ def doctor_command(words):
         return exit_codes.CONFIG
     # On a laptop the values come from the project's .env file; a pipeline's own variables win.
     project.load_env_file(words[0])
-
-    masking.say(versions_line())
-    for name in settings["agents"]:
-        agent_report(name, settings["agents"][name])
-    for table in ["judge", "dataverse"]:
-        if table in settings:
-            sign_in = settings[table].get("auth", "azure_cli")
-            masking.say(table.capitalize() + ": sign-in " + sign_in + ": " + SERVICE_CREDENTIALS[sign_in])
-            report_variables(project.service_variables(settings[table]))
-    missing = project.not_set(project.variables_of(settings))
-    if len(missing) > 0:
-        masking.say(str(len(missing)) + " environment variable(s) not set: add them to the project's .env file")
-        masking.say("or to the pipeline's variables.")
-        return exit_codes.SIGN_IN
-    masking.say("Every environment variable the project names is set.")
-    return exit_codes.PASSED
-
-
-def versions_line():
-    """The versions of csfoundry, Python and the packages that talk to agents, judges and Entra ID."""
-    line = "csfoundry " + csfoundry.__version__ + " · Python " + platform.python_version()
-    for package in PACKAGES:
-        line = line + " · " + package + " " + version(package)
-    return line
-
-
-def agent_report(name, agent):
-    """Print an agent's channel and sign-in, and whether each of its variables is set."""
-    method = agent["auth"]
-    masking.say("Agent " + name + ": transport " + agent["transport"])
-    masking.say("  sign-in " + method + ": " + AUTH_METHODS[method]["uses"])
-    if method.startswith("user_"):
-        masking.say("  the app registration needs the delegated permission CopilotStudio.Copilots.Invoke")
-    if method.startswith("app_"):
-        masking.say("  the app registration needs the application permission CopilotStudio.Copilots.Invoke")
-    if agent.get("sign_in") in SIGN_IN:
-        masking.say("  sign-in cards: " + SIGN_IN[agent["sign_in"]]["uses"])
-    report_variables(project.agent_variables(agent))
-
-
-def report_variables(names):
-    """Say for each variable whether it is set, never its value."""
-    for name in names:
-        if os.environ.get(name):
-            masking.say("  " + name + ": set")
-        else:
-            masking.say("  " + name + ": not set")
+    return cli_doctor.doctor_report(settings)

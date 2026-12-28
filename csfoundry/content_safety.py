@@ -67,7 +67,7 @@ def rate(table, text, categories):
         headers["Authorization"] = "Bearer " + credential.get_token(judge_models.COGNITIVE_SERVICES_SCOPE).token
     body = {"text": text[:LONGEST_TEXT], "categories": categories}
     try:
-        response = requests.post(url, json=body, headers=headers, timeout=60)
+        response = requests.post(url, json=body, headers=headers, timeout=table.get("timeout_s", 60))
     except requests.RequestException as error:
         raise RuntimeError("connection: could not reach Azure AI Content Safety") from error
     if response.status_code != 200:

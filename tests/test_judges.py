@@ -13,7 +13,7 @@ from chat_fakes import fake_agent, message, new_run
 from judge_fakes import CITATION, JUDGE, answered_chat, fake_judges, judged_project, scored
 
 import csfoundry as cf
-from csfoundry import foundry_inputs, judges, masking, recordings, run, sign_in_app
+from csfoundry import foundry_inputs, judges, masking, recordings, run, sign_in_app, verdicts
 
 
 def test_a_live_judge_call_is_saved_and_its_recording_replays_it(monkeypatch, tmp_path):
@@ -157,6 +157,24 @@ def test_the_budget_counts_calls_to_services_only(monkeypatch, tmp_path):
     assert run.RUN["judge_calls"] == 2
     with pytest.raises(RuntimeError, match="^budget: the judge's 2 calls for this run are used up"):
         cf.judge(chat, "fluency")
+
+
+def test_the_judges_tokens_are_counted_and_can_be_limited(monkeypatch, tmp_path):
+    fluency = scored("fluency", 4.0, "pass", "")
+    fluency["fluency_properties"] = {"prompt_tokens": 900, "completion_tokens": 100, "total_tokens": 1000}
+    harm = scored("violence", 0, "pass", "")
+    harm["violence_total_tokens"] = 300
+    fake_judges(monkeypatch, [fluency, harm])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    run.RUN["settings"]["judge"]["max_tokens_per_run"] = 1200
+    cf.judge(chat, "fluency")
+    cf.judge(chat, "violence")
+    assert run.RUN["judge_tokens"] == 1300
+    with pytest.raises(RuntimeError, match=r"^budget: the judges have used 1300 tokens in this run \(\[judge\] max_"):
+        cf.judge(chat, "fluency")
+    # A rubric's result keeps its usage; a plain maths judge says nothing about tokens.
+    assert verdicts.tokens_of("tone", {"tone_tokens": {"prompt_tokens": 10, "completion_tokens": 5}}) == 15
+    assert verdicts.tokens_of("bleu", {"bleu": 0.4}) == 0
 
 
 def test_setup_mistakes_say_what_to_change(monkeypatch, tmp_path):

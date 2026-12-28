@@ -100,6 +100,22 @@ def test_the_judge_and_dataverse_need_their_address():
     assert any("[dataverse]: 'url' must be written as env:NAME" in p for p in problems)
 
 
+def test_limits_and_privacy_settings_need_the_right_kind_of_value():
+    settings = good_settings()
+    settings["judge"]["max_tokens_per_run"] = 0
+    settings["judge"]["timeout_s"] = "soon"
+    settings["privacy"] = {"share_chat_text": "yes", "hide_names": "TEST_USER_NAME"}
+    problems = check_settings(settings)
+    assert "csfoundry.toml [judge]: max_tokens_per_run must be a whole number, 1 or more" in problems
+    assert "csfoundry.toml [judge]: timeout_s must be a number of seconds above 0, like timeout_s = 120" in problems
+    assert "csfoundry.toml [privacy]: share_chat_text must be true or false" in problems
+    assert 'csfoundry.toml [privacy]: hide_names must be a list of variable names, like ["TEST_USER_NAME"]' in problems
+    settings["judge"]["max_tokens_per_run"] = 50000
+    settings["judge"]["timeout_s"] = 120
+    settings["privacy"] = {"share_chat_text": True, "hide_names": ["TEST_USER_NAME"]}
+    assert check_settings(settings) == []
+
+
 def test_tests_that_write_need_a_whole_number_and_a_yes_or_no():
     settings = good_settings()
     settings["agents"]["policy"]["writes_allowed"] = "yes"

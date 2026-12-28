@@ -15,8 +15,9 @@ from csfoundry.check_project import (
 )
 
 SIGN_IN_KEYS = ["auth", "api_key", "tenant_id", "client_id", "service_connection_id"]
-NAMED_JUDGE_KEYS = ["provider", "endpoint", "deployment", "api_version", "reasoning_effort"] + SIGN_IN_KEYS
-CONTENT_SAFETY_KEYS = ["endpoint"] + SIGN_IN_KEYS
+NAMED_JUDGE_KEYS = ["provider", "endpoint", "deployment", "api_version", "reasoning_effort", "timeout_s"]
+NAMED_JUDGE_KEYS = NAMED_JUDGE_KEYS + SIGN_IN_KEYS
+CONTENT_SAFETY_KEYS = ["endpoint", "timeout_s"] + SIGN_IN_KEYS
 RUBRICS_KEYS = ["schema", "pass_mark", "metric"]
 
 
@@ -56,6 +57,14 @@ def check_service(where, table, known_keys, problems):
     check_choice(where + " auth", table.get("auth", "azure_cli"), JUDGE_SIGN_IN, problems)
     check_env(where, table, problems)
     check_service_sign_in(where, table, problems)
+    check_timeout(where, table, problems)
+
+
+def check_timeout(where, table, problems):
+    """timeout_s, if it is there, is a number of seconds above 0."""
+    timeout = table.get("timeout_s", 1)
+    if not isinstance(timeout, (int, float)) or timeout <= 0:
+        problems.append(where + ": timeout_s must be a number of seconds above 0, like timeout_s = 120")
 
 
 def check_rubrics(data, settings, problems):

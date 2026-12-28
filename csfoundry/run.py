@@ -15,6 +15,8 @@ from csfoundry import project, recordings
 
 RUN = {"mode": "replay", "folder": None, "settings": {}, "run_folder": None, "judge_calls": 0, "keep_going": False}
 RUN["rubrics"] = {}
+# The tokens the judges have used in this run ([judge] max_tokens_per_run).
+RUN["judge_tokens"] = 0
 # The least time between two messages ([limits] max_messages_per_minute), and when the last one was sent.
 RUN["gap_s"] = 0
 RUN["last_sent"] = None
@@ -32,6 +34,7 @@ def setup(mode, folder, settings, run_folder):
     RUN["settings"] = settings
     RUN["run_folder"] = run_folder
     RUN["judge_calls"] = 0
+    RUN["judge_tokens"] = 0
     RUN["gap_s"] = 0
     RUN["last_sent"] = None
     # Whether a failed check lets the test go on (the plugin turns this on for a project's run).

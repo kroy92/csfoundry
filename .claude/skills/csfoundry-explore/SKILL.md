@@ -51,8 +51,8 @@ chat is recorded once; after that, every run replays it for free.
    Each test's chat is saved, masked, in `recordings\test_explore\<test>.json`. Messages are paced to
    `[limits] max_messages_per_minute`.
 
-4. **Read what came back.** Open `report.html` in the newest folder in `runs\`: each test shows its chat as a
-   timeline. In `test-plan.md`, under a heading What the agent does, note for each chat:
+4. **Read what came back.** Open `private\report.html` in the newest folder in `runs\`: each test shows its chat
+   as a timeline. In `test-plan.md`, under a heading What the agent does, note for each chat:
    - its words, and the sources it cited;
    - cards: their heading, their input boxes and their buttons;
    - quick replies (the buttons it suggests);

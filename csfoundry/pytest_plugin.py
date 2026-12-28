@@ -11,8 +11,9 @@ point pytest11), and it acts only when pytest's root folder, or one above it, ha
 - Each test: its checks and judges keep going after a failure ([run] keep_going), and at its end outcomes.py
   decides how it ends: a failed check, a likely defect in a critical test, or a known defect.
 - After each test: how it ended, and in a recording run, its recording.
-- At the end: the flaky tests, csfoundry's exit code (exit_codes.py) in place of pytest's own, the run's reports
-  (report.py) and run.json, also when the run was stopped with Ctrl+C.
+- At the end: the flaky tests, csfoundry's exit code (exit_codes.py) in place of pytest's own, the project's
+  history (history.py), and the run's reports in share/ and private/ (report.py), also when the run was stopped
+  with Ctrl+C.
 """
 
 import os
@@ -22,10 +23,12 @@ import time
 import pytest
 
 from csfoundry import (
+    calibration,
     check_judges,
     check_project,
     checks,
     exit_codes,
+    history,
     masking,
     outcomes,
     preflight,
@@ -83,6 +86,9 @@ def pytest_configure(config):
     if problem != "":
         pytest.exit(problem, returncode=exit_codes.CONFIG)
     problems = check_project.check_settings(settings) + check_judges.problems_of(settings, rubric_data)
+    problem = calibration.read_grades(folder)[1]
+    if problem != "":
+        problems.append(problem)
     if len(problems) > 0:
         pytest.exit("The settings have problems:\n" + "\n".join(problems), returncode=exit_codes.CONFIG)
     # On a laptop the values come from the project's .env file; a pipeline's own variables win.
@@ -92,6 +98,7 @@ def pytest_configure(config):
     run.RUN["keep_going"] = settings.get("run", {}).get("keep_going", True)
     run.RUN["rubrics"] = rubric_data
     PLUGIN["active"] = True
+    PLUGIN["started"] = time.monotonic()
 
 
 def choose_mode(config):
@@ -193,17 +200,10 @@ def pytest_runtest_makereport(item, call):
             earlier = checks.failed_checks(record)
             if earlier != "" and earlier != reason:
                 reason = earlier + "\n" + reason
-        ERRORS[item.nodeid + " " + call.when] = {"code": code_of_error(error), "reason": masking.mask_text(reason)}
-
-
-def code_of_error(error):
-    """The exit code of what a test raised: 1 for a failed check (the agent's failure), the kind's code for a
-    problem (like "sign-in: ..."), and 2 for anything else, which is a mistake in the test."""
-    if isinstance(error, AssertionError):
-        return exit_codes.FAILED
-    if isinstance(error, RuntimeError) and exit_codes.kind_of(str(error)) != "":
-        return exit_codes.code_of(str(error))
-    return exit_codes.CONFIG
+        ERRORS[item.nodeid + " " + call.when] = {
+            "code": exit_codes.code_of_error(error),
+            "reason": masking.mask_text(reason),
+        }
 
 
 def pytest_runtest_logreport(report):
@@ -212,6 +212,7 @@ def pytest_runtest_logreport(report):
         return
     if report.when == "call" or report.failed or report.skipped:
         ending = {"outcome": report.outcome, "code": exit_codes.PASSED, "reason": ""}
+        ending["seconds"] = round(report.duration, 1)
         # pytest marks an expected failure (outcomes.py, a known defect) with wasxfail.
         if hasattr(report, "wasxfail"):
             ending["outcome"] = "known defect"
@@ -259,11 +260,12 @@ def pytest_sessionfinish(session, exitstatus):
         code_line = "Exit code 2: the run was stopped before its end, so only the tests that finished are here."
     if session.config.getoption("repeat") > 1:
         PLUGIN["flaky"] = outcomes.flaky_tests(run.TESTS)
-    report.write_run_json(run.RUN["run_folder"], run.RUN["mode"], PLUGIN["code"], code_line, ENDINGS, PLUGIN["flaky"])
-    reports = report.write_reports(
-        run.RUN["run_folder"], run.RUN["mode"], code_line, ENDINGS, run.TESTS, PLUGIN["flaky"]
-    )
-    PLUGIN["report"] = reports
+    minutes = round((time.monotonic() - PLUGIN["started"]) / 60, 1)
+    info = report.run_info(run.RUN["run_folder"].name, run.RUN["mode"], PLUGIN["code"], code_line)
+    info = report.add_run_details(info, run.RUN["settings"], minutes, run.RUN["judge_calls"])
+    results = report.test_results(ENDINGS, run.TESTS, PLUGIN["flaky"], run.RUN["mode"])
+    history.add_run(run.RUN["folder"] / "runs", info, results)
+    PLUGIN["report"] = report.write_reports(run.RUN["run_folder"], info, results, report.chats_of(run.TESTS))
     days = run.RUN["settings"].get("privacy", {}).get("keep_private_days")
     PLUGIN["removed"] = report.remove_old_private_folders(run.RUN["folder"] / "runs", days)
 
@@ -278,6 +280,8 @@ def pytest_terminal_summary(terminalreporter):
         "csfoundry: " + run.RUN["mode"] + " run, exit code " + str(code) + ": " + exit_codes.MEANINGS[code]
     )
     terminalreporter.write_line("Report: " + str(PLUGIN["report"]))
+    share = PLUGIN["report"].parent.parent / "share"
+    terminalreporter.write_line("To share (no chat text unless [privacy] share_chat_text): " + str(share))
     if len(PLUGIN["flaky"]) > 0:
         terminalreporter.write_line("Flaky (some repeats passed and some failed): " + ", ".join(PLUGIN["flaky"]))
     if run.RUN["mode"] in RECORDING_MODES:

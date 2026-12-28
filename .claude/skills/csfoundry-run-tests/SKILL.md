@@ -53,9 +53,11 @@ This is the last one.
 
 5. **Look at each failing test.** The run's folder is the newest one in `runs\`. Read:
    - the test's lines in pytest's output: which check failed, what was expected, what was found;
-   - `summary.md`, the tests that did not pass, with their reasons, and what a person should look at: flaky
-     tests, known defects, likely defects and judged scores that need review;
-   - `report.html`, each test's checks and judges, and its chat as a timeline.
+   - `share\summary.md`, the tests that did not pass, with their reasons, and what a person should look at:
+     flaky tests, known defects, likely defects and judged scores that need review;
+   - `private\report.html`, each test's checks and judges, and its chat as a timeline. Share only the `share\`
+     folder: it has no chat text unless the project says `[privacy] share_chat_text = true`.
+   To see what changed since an earlier run: `csfoundry report <run folder> --compare <earlier run folder>`.
 
 6. **Decide what it is, then act:**
    - The test is wrong: fix it (csfoundry-write-tests), then replay.
@@ -77,6 +79,10 @@ This is the last one.
    `csfoundry run <folder> --rejudge`. The chats come from the recordings, so the agent is not called; only the
    judge is. `summary.md` shows each judge's verdict in the recording and in this run, side by side. If the new
    verdicts are better, keep them: add `--record`, and only the judge results in the recordings change.
+
+   To know how far to trust a judge, ask the person to grade some of its verdicts in the project's `grades.csv`
+   (columns `test`, `judge`, `grade`, where grade is pass or fail). The reports then show how often each judge
+   agrees with them.
 
 8. **Before a release:** run live once more on the version that will be published. Compare the results with
    the Must pass list in `test-plan.md`, then write the decision, go or no-go and why, in `signoff.md`, with the

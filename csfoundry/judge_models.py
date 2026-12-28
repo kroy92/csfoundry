@@ -72,6 +72,9 @@ def ask_gpt(table, system, user):
     options["messages"] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     if table.get("reasoning_effort"):
         options["reasoning_effort"] = table["reasoning_effort"]
+    # timeout_s: how long one call may take (the client's own default is 10 minutes).
+    if table.get("timeout_s"):
+        options["timeout"] = table["timeout_s"]
     response = gpt_client(table).chat.completions.create(**options)
     usage = {"prompt_tokens": response.usage.prompt_tokens, "completion_tokens": response.usage.completion_tokens}
     answer = response.choices[0].message.content
@@ -90,10 +93,11 @@ def ask_claude(table, system, user):
         client = anthropic.AnthropicFoundry(base_url=url, api_key=project.get_secret(table["api_key"]))
     else:
         client = anthropic.AnthropicFoundry(base_url=url, azure_ad_token_provider=token_provider(table, FOUNDRY_SCOPE))
-    messages = [{"role": "user", "content": user}]
-    response = client.messages.create(
-        model=table["deployment"], max_tokens=MAX_ANSWER_TOKENS, system=system, messages=messages
-    )
+    options = {"model": table["deployment"], "max_tokens": MAX_ANSWER_TOKENS, "system": system}
+    options["messages"] = [{"role": "user", "content": user}]
+    if table.get("timeout_s"):
+        options["timeout"] = table["timeout_s"]
+    response = client.messages.create(**options)
     text = ""
     for part in response.content:
         if part.type == "text":

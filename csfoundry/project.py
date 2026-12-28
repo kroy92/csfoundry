@@ -88,11 +88,15 @@ def get_secret(text):
 
 
 def hide_test_users(settings):
-    """Hide each agent's test user (its user setting) from everything printed or saved."""
+    """Hide each agent's test user (its user setting), and the values of the variables in [privacy] hide_names
+    (like a test user's display name), from everything printed or saved."""
     for name in settings.get("agents", {}):
         user = settings["agents"][name].get("user", "")
         if user.startswith("env:") and os.environ.get(user[4:]):
             masking.hide(os.environ[user[4:]], "<test user>")
+    for variable in settings.get("privacy", {}).get("hide_names", []):
+        if os.environ.get(variable):
+            masking.hide(os.environ[variable], "<test user>")
 
 
 def env_names(table):

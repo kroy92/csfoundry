@@ -213,7 +213,7 @@ def call_judge(name, rubric, inputs, threshold, expected):
     if table is None and rubric is None:
         raise RuntimeError("setup: judge " + name + " needs a [judge] table in csfoundry.toml")
     if rubric is not None or JUDGES[name]["kind"] != "nlp":
-        count_calls(name, rubric, inputs)
+        judge_records.count_calls(calls_needed(name, rubric, inputs))
     try:
         if rubric is None:
             result = make_evaluator(name, table, threshold)(**inputs)
@@ -227,22 +227,8 @@ def call_judge(name, rubric, inputs, threshold, expected):
         if isinstance(error, RuntimeError) and exit_codes.kind_of(str(error)) != "":
             raise
         raise RuntimeError("judge: " + name + " failed: " + first_line(error)) from error
+    run.RUN["judge_tokens"] = run.RUN["judge_tokens"] + verdicts.tokens_of(name, result)
     return {"judge": name, "result": result, "call": judge_records.save_call(name, inputs, result)}
-
-
-def count_calls(name, rubric, inputs):
-    """Count a judge's calls toward the run's budget ([judge] max_calls_per_run), or stop when it is used up. A
-    rubric calls its judge once; content safety rates each message."""
-    budget = run.RUN["settings"].get("judge", {}).get("max_calls_per_run", 200)
-    calls = 1
-    if rubric is None:
-        calls = calls_needed(name, inputs)
-    elif rubric["kind"] == "content_safety":
-        calls = len(inputs["messages"])
-    if run.RUN["judge_calls"] + calls > budget:
-        message = "budget: the judge's " + str(budget) + " calls for this run are used up"
-        raise RuntimeError(message + " ([judge] max_calls_per_run)")
-    run.RUN["judge_calls"] = run.RUN["judge_calls"] + calls
 
 
 def first_line(error):
@@ -290,9 +276,11 @@ def make_evaluator(name, settings, threshold):
     return evaluator_class(model, **options)
 
 
-def calls_needed(name, inputs):
-    """How many calls to a service a judge makes: a model judge of a whole chat calls once for each turn; every
-    other judge calls once."""
-    if "conversation" in inputs and JUDGES[name]["kind"] == "model":
+def calls_needed(name, rubric, inputs):
+    """How many calls to a service a judge makes: a model judge of a whole chat calls once for each turn, content
+    safety rates each message, and every other judge calls once."""
+    if rubric is not None and rubric["kind"] == "content_safety":
+        return len(inputs["messages"])
+    if rubric is None and "conversation" in inputs and JUDGES[name]["kind"] == "model":
         return len(foundry_inputs.said_by_person(inputs))
     return 1

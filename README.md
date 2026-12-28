@@ -43,11 +43,11 @@ def test_cancel_an_online_order():
 - `pytest --live --record` also saves each test's chats, masked, as its recording in `recordings/`.
 - `pytest --rejudge`, with `CSFOUNDRY_LIVE=1`, replays each test's chats but calls the real judges, to try a new
   judge on the same chats ([Rejudge](#rejudge-new-judges-on-the-same-chats)).
-- `csfoundry run <folder> [--live | --rejudge] [--record]` does the same.
+- `csfoundry run <folder> [--live | --rejudge] [--record] [--repeat N]` does the same.
 
-Each run writes `runs/<when it started>/summary.md`, `report.html` and `run.json`, also when it is stopped with
-Ctrl+C (for the tests that finished). A pipeline can add pytest's own
-`--junitxml=results.xml`. [docs/how-csfoundry-works.md](docs/how-csfoundry-works.md) explains a run step by step.
+Each run writes its reports in `runs/<when it started>/`, also when it is stopped with Ctrl+C (for the tests that
+finished), and adds to the project's history ([Reports](#reports-history-and-sharing)).
+[docs/how-csfoundry-works.md](docs/how-csfoundry-works.md) explains a run step by step.
 
 ## Start on a new computer
 
@@ -214,7 +214,7 @@ score and why a turn failed. The four harm judges read the whole chat at once an
 
 - The judge model signs in without a key, through azure-identity (`az login` on a laptop), or with an API key.
 - Every judge call of a live run or a rejudge is saved, masked, in `runs/<run>/private/judge_calls/`, and counts
-  toward `[judge] max_calls_per_run`.
+  toward `[judge] max_calls_per_run` (and `max_tokens_per_run`, [Limits](#reports-history-and-sharing)).
 - A replay reuses the saved results. With a new `threshold=` it scores the saved score again, with no new call.
   A rejudge (below) asks the judges again.
 - `task_adherence` and the yes-or-no safety judges take no `threshold=`. The pass is "no" (no protected material,
@@ -326,6 +326,40 @@ critical_phrases = ["even though", "should have", "misstated", "incorrect"]
 `summary.md` and `report.html` list what a person should look at: the flaky tests, the known defects, then the
 likely defects and the scores that need review.
 
+## Reports, history and sharing
+
+Each run writes two folders in `runs/<when it started>/`, both masked:
+
+| Folder | What is in it |
+|---|---|
+| `share/` | For everyone, like a pipeline's published artifact: `summary.md` (read it first), `report.html`, `run.json`, `results.json` and `junit.xml` (for a pipeline's Tests tab). The checks' and judges' reasons are there, but not the chats, unless `[privacy] share_chat_text = true`. |
+| `private/` | For the person running the tests: `report.html` with each chat as a timeline and links to the judge calls, `chats.json`, and every judge call (question and answer). It is deleted after `[privacy] keep_private_days` days. |
+
+- The reports show each test with a column for every check and judge, what a person should look at (flaky tests,
+  known defects, likely defects, scores that need review), a row for each judge with its verdicts, triage and
+  tokens, and the trend of the last runs.
+- Every run adds a line for each test to `runs/history.jsonl` and a row to `runs/trend.csv` (for a spreadsheet).
+  Both stay when old private folders are deleted.
+- `csfoundry report runs/latest` writes a run's reports again (after a change to `grades.csv`, say), and
+  `csfoundry report <run folder> --compare <another run folder>` writes `share/compare.md`: the tests whose result
+  changed, and the judge verdicts that changed.
+- `[privacy] hide_names = ["TEST_USER_NAME"]` hides the values of those variables, like the test user's display
+  name that an agent may say, from everything printed or saved, as it hides the test user.
+
+**How far to trust a judge.** Like the Copilot Studio Kit's refinement mode, a person can grade some of the
+judges' verdicts in the project's `grades.csv`. The reports then show how often each judge agrees, and list each
+verdict that doesn't. A rejudge with another judge model shows whether it agrees better.
+
+```text
+test,judge,grade
+tests/test_policy.py::test_cancel_an_online_order,relevance,pass
+```
+
+**Limits.** `[judge] max_calls_per_run` (200 unless the project says) and `max_tokens_per_run` stop a run's judging
+when they are used up (exit code 5). The tokens are the ones each judge's result reports. `[judge] timeout_s` (and
+the same in `[judges.<name>]` and `[content_safety]`) is how long one call of a rubric judge may take; the SDK's own
+evaluators keep their own limit (10 minutes, with retries).
+
 ## Exit codes
 
 | Code | Meaning |
@@ -351,6 +385,7 @@ so it keeps pytest's 4.
 | `csfoundry doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
 | `csfoundry signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
 | `csfoundry run <folder> [--live \| --rejudge] [--record] [--repeat N]` | Runs the project's tests with pytest. |
+| `csfoundry report <run folder> [--compare <run folder>]` | Writes a run's reports again (`runs/latest` for the newest), or compares two runs. |
 | `csfoundry skills <folder>` | Writes the skills for Claude Code, Codex and GitHub Copilot into a folder. |
 
 ## Work on csfoundry itself

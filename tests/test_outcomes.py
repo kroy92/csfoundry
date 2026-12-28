@@ -6,7 +6,7 @@ import json
 
 import pytest
 from chat_fakes import new_run
-from plugin_fakes import FAKES_TEXT, make_project
+from plugin_fakes import FAKES_TEXT, make_project, run_folder_of
 
 import csfoundry as cf
 from csfoundry import outcomes, run
@@ -116,10 +116,10 @@ def test_a_known_defect_is_expected_and_its_pass_fails_the_run(pytester, monkeyp
     result.assert_outcomes(failed=1, xfailed=1)
     assert result.ret == 1
     result.stdout.fnmatch_lines(["*the known defect (BUG-13: says nothing about opening) did not show, so it may*"])
-    run_folder = list((folder / "runs").iterdir())[0]
-    tests = json.loads((run_folder / "run.json").read_text(encoding="utf-8"))["tests"]
+    run_folder = run_folder_of(folder)
+    tests = json.loads((run_folder / "share" / "run.json").read_text(encoding="utf-8"))["tests"]
     assert tests["tests/test_helper.py::test_a_known_defect_that_shows"] == {"result": "known defect", "code": 0}
-    summary = (run_folder / "summary.md").read_text(encoding="utf-8")
+    summary = (run_folder / "share" / "summary.md").read_text(encoding="utf-8")
     assert "1 known defect(s), which don't fail the run." in summary
     line = "- known defect: tests/test_helper.py::test_a_known_defect_that_shows: known defect (BUG-12: says 9,"
     assert line + " not 10): expect_text_any: Expected one of: 10. Found none of them." in summary
@@ -133,8 +133,8 @@ def test_repeats_run_live_and_find_flaky_tests(pytester, monkeypatch):
     # The repeat that says 9 shows the known defect; the one that says 10 passes, so it fails the run.
     result.assert_outcomes(failed=1, xfailed=1)
     result.stdout.fnmatch_lines(["*test_a_known_defect_that_is_fixed?r1?*", "Flaky (some repeats passed*"])
-    run_folder = list((folder / "runs").iterdir())[0]
-    run_data = json.loads((run_folder / "run.json").read_text(encoding="utf-8"))
+    run_folder = run_folder_of(folder)
+    run_data = json.loads((run_folder / "share" / "run.json").read_text(encoding="utf-8"))
     assert run_data["flaky"] == ["tests/test_helper.py::test_a_known_defect_that_is_fixed"]
     # Repeats are live only, and not with --record: a test has one recording.
     result = pytester.runpytest_subprocess("--repeat", "2")

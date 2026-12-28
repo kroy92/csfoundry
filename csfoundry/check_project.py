@@ -10,40 +10,17 @@ TOP_KEYS = ["schema", "agents", "judge", "dataverse", "limits", "privacy", "run"
 TOP_KEYS = TOP_KEYS + ["defaults", "triage"]
 # [run] keep_going = false stops a test at its first failed check (every check and judge runs by default).
 RUN_KEYS = ["keep_going"]
-AGENT_KEYS = [
-    "role",
-    "transport",
-    "cloud",
-    "agent_type",
-    "environment_id",
-    "schema_name",
-    "connection_url",
-    "custom_cloud",
-    "token_endpoint",
-    "region",
-    "locale",
-    "turn_timeout_s",
-    "quiet_s",
-    "auth",
-    "tenant_id",
-    "client_id",
-    "user",
-    "authority_host",
-    "secret",
-    "certificate",
-    "service_connection_id",
-    "sign_in",
-    "sso_tenant_id",
-    "sso_client_id",
-    "sso_scope",
-    "sso_token",
-    "writes_allowed",
-]
+AGENT_KEYS = ["role", "transport", "cloud", "agent_type", "environment_id", "schema_name", "connection_url"]
+AGENT_KEYS = AGENT_KEYS + ["custom_cloud", "token_endpoint", "region", "locale", "turn_timeout_s", "quiet_s", "auth"]
+AGENT_KEYS = AGENT_KEYS + ["tenant_id", "client_id", "user", "authority_host", "secret", "certificate"]
+AGENT_KEYS = AGENT_KEYS + ["service_connection_id", "sign_in", "sso_tenant_id", "sso_client_id", "sso_scope"]
+AGENT_KEYS = AGENT_KEYS + ["sso_token", "writes_allowed"]
 JUDGE_KEYS = ["endpoint", "deployment", "api_version", "reasoning_model", "auth", "api_key", "tenant_id"]
 JUDGE_KEYS = JUDGE_KEYS + ["client_id", "service_connection_id", "project", "max_calls_per_run", "reasoning_effort"]
+JUDGE_KEYS = JUDGE_KEYS + ["max_tokens_per_run", "timeout_s"]
 DATAVERSE_KEYS = ["url", "auth", "tenant_id", "client_id", "service_connection_id"]
 LIMIT_KEYS = ["max_messages_per_minute", "max_write_tests_per_run"]
-PRIVACY_KEYS = ["keep_private_days"]
+PRIVACY_KEYS = ["keep_private_days", "share_chat_text", "hide_names"]
 
 TRANSPORTS = ["agents_sdk", "directline"]
 USER_NEEDS = ["tenant_id", "client_id", "user"]
@@ -179,13 +156,24 @@ def check_settings(settings):
     most = limits.get("max_write_tests_per_run", 0)
     if not isinstance(most, int) or most < 0:
         problems.append(where + " [limits]: max_write_tests_per_run must be a whole number, 0 or more")
-    check_keys(where + " [privacy]", table_at(where, settings, "privacy", problems), PRIVACY_KEYS, problems)
+    check_privacy(where + " [privacy]", table_at(where, settings, "privacy", problems), problems)
     check_outcomes(where, settings, problems)
     run_table = table_at(where, settings, "run", problems)
     check_keys(where + " [run]", run_table, RUN_KEYS, problems)
     if not isinstance(run_table.get("keep_going", True), bool):
         problems.append(where + " [run]: keep_going must be true or false")
     return problems
+
+
+def check_privacy(where, privacy, problems):
+    """[privacy]: share_chat_text is true or false, and hide_names lists the environment variables whose values
+    (like a test user's display name) are hidden from everything printed or saved."""
+    check_keys(where, privacy, PRIVACY_KEYS, problems)
+    if not isinstance(privacy.get("share_chat_text", False), bool):
+        problems.append(where + ": share_chat_text must be true or false")
+    names = privacy.get("hide_names", [])
+    if not isinstance(names, list):
+        problems.append(where + ': hide_names must be a list of variable names, like ["TEST_USER_NAME"]')
 
 
 def check_outcomes(where, settings, problems):
@@ -267,9 +255,13 @@ def check_judge(where, judge, problems):
     check_choice(where + " auth", judge.get("auth", "azure_cli"), JUDGE_SIGN_IN, problems)
     check_env(where, judge, problems)
     check_service_sign_in(where, judge, problems)
-    calls = judge.get("max_calls_per_run", 200)
-    if not isinstance(calls, int) or calls < 1:
-        problems.append(where + ": max_calls_per_run must be a whole number, 1 or more")
+    for key in ["max_calls_per_run", "max_tokens_per_run"]:
+        most = judge.get(key, 1)
+        if not isinstance(most, int) or most < 1:
+            problems.append(where + ": " + key + " must be a whole number, 1 or more")
+    timeout = judge.get("timeout_s", 1)
+    if not isinstance(timeout, (int, float)) or timeout <= 0:
+        problems.append(where + ": timeout_s must be a number of seconds above 0, like timeout_s = 120")
 
 
 def check_dataverse(where, dataverse, problems):

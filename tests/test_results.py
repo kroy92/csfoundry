@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 from chat_fakes import made_chat, message, new_run
-from plugin_fakes import FAKES_TEXT, make_project
+from plugin_fakes import FAKES_TEXT, make_project, run_folder_of
 
 import csfoundry as cf
 from csfoundry import preflight
@@ -61,9 +61,9 @@ def test_every_check_runs_and_the_test_fails_at_its_end(pytester, monkeypatch):
     # Both failed checks are listed; the one with critical=False is only in the report.
     result.stdout.fnmatch_lines(["*expect_text_any: Expected one of: 10. Found none of them*"])
     result.stdout.fnmatch_lines(["*expect_text_all: Expected all of: 9; Sunday. Missing: Sunday.*"])
-    run_folder = list((folder / "runs").iterdir())[0]
-    assert "fail (not critical)" in (run_folder / "report.html").read_text(encoding="utf-8")
-    run_data = json.loads((run_folder / "run.json").read_text(encoding="utf-8"))
+    run_folder = run_folder_of(folder)
+    assert "fail (not critical)" in (run_folder / "share" / "report.html").read_text(encoding="utf-8")
+    run_data = json.loads((run_folder / "share" / "run.json").read_text(encoding="utf-8"))
     assert run_data["exit_code"] == 1
     assert run_data["tests"]["tests/test_helper.py::test_opening_hours"] == {"result": "failed", "code": 1}
 

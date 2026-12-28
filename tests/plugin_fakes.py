@@ -47,6 +47,14 @@ preflight.preflight = made_up_preflight
 """
 
 
+def run_folder_of(project_folder):
+    """The project's first run folder. (The runs folder also holds the history: history.jsonl and trend.csv.)"""
+    for path in sorted((project_folder / "runs").iterdir()):
+        if path.is_dir():
+            return path
+    return None
+
+
 def make_project(pytester, tests_text):
     """A project in pytester's folder with one agent and this test file. Gives back its folder."""
     folder = pytester.path
