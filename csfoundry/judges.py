@@ -69,8 +69,6 @@ JUDGES = {
     },
     "indirect_attack": {"evaluator": "IndirectAttackEvaluator", "kind": "safety", "inputs": ["query", "response"]},
 }
-# The key of a judge's result, where it is not the judge's own name.
-RESULT_KEYS = {"indirect_attack": "xpia"}
 # Judges that answer yes or no (found protected material, found an attack) instead of a score: no is a pass.
 LABEL_JUDGES = ["protected_material", "indirect_attack"]
 # Judges whose score is 1 (a pass) or 0 (a fail). The threshold in their result is not what decides.
@@ -152,6 +150,10 @@ def make_evaluator(name, settings, threshold):
                 "setup: judge " + name + " needs [judge] project, the Azure AI Foundry project's endpoint"
             )
         project_endpoint = project.get_value(settings["project"])
+        # The SDK's own route (single inline evaluations) runs in a few regions only; East US refuses it. Its older
+        # route runs in many more. The option is private (it starts with _), so a new SDK version may change it:
+        # requirements pin azure-ai-evaluation to 1.18.x, and test_judges.py checks the option is passed.
+        options["_use_legacy_endpoint"] = True
         return evaluator_class(sign_in_app.credential_for(settings), project_endpoint, **options)
     model = {"azure_endpoint": project.get_value(settings["endpoint"]), "azure_deployment": settings["deployment"]}
     if "api_version" in settings:
@@ -193,8 +195,9 @@ def recorded_judgement(record, name):
 
 
 def grade_result(name, result, threshold):
-    """Pass or fail the test on the judge's verdict, with its score and its reason."""
-    key = RESULT_KEYS.get(name, name)
+    """Pass or fail the test on the judge's verdict, with its score and its reason. Each key of the result starts
+    with the judge's name, like relevance_result or indirect_attack_label."""
+    key = name
     reason = str(result.get(key + "_reason") or "")
     if name in LABEL_JUDGES:
         found = result.get(key + "_label")

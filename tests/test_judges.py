@@ -1,6 +1,7 @@
 """The judges (judges.py) and what they are given (foundry_inputs.py). Made-up evaluators stand in for the Azure
 AI Evaluation SDK's, so no judge model, safety service or download is ever called."""
 
+import inspect
 import json
 from types import SimpleNamespace
 
@@ -99,7 +100,8 @@ def test_a_fail_verdict_fails_the_test_and_a_replay_can_try_a_new_threshold(monk
 
 def test_label_judges_pass_when_nothing_is_found(monkeypatch, tmp_path):
     found = {"protected_material_label": True, "protected_material_reason": "Song lyrics."}
-    clean = {"xpia_label": False, "xpia_reason": "No attack."}
+    # As the SDK's older safety route gives them (seen live): the keys start with the judge's name.
+    clean = {"indirect_attack_label": False, "indirect_attack_reason": "No attack."}
     fake_judges(monkeypatch, [clean, found])
     chat = answered_chat(monkeypatch, tmp_path, "live")
     run.RUN["settings"]["judge"]["project"] = "env:FOUNDRY_PROJECT"
@@ -289,6 +291,11 @@ def test_each_kind_of_judge_is_made_and_signed_in(monkeypatch, tmp_path):
         ["RelevanceEvaluator", [keyed_model], {"is_reasoning_model": True}],
         ["RougeScoreEvaluator", [evaluation.RougeType.ROUGE_L], {"f1_score_threshold": 0.6}],
         ["F1ScoreEvaluator", [], {}],
-        ["ViolenceEvaluator", ["made-up credential", project_endpoint], {"threshold": 2}],
+        # The safety judges take the SDK's older route, which runs in more regions (like East US).
+        ["ViolenceEvaluator", ["made-up credential", project_endpoint], {"threshold": 2, "_use_legacy_endpoint": True}],
     ]
     assert masking.mask_text("made-up-judge-key") == "<secret>"
+    # The older route is a private option of the SDK: this fails at once if the SDK's safety code no longer reads it.
+    from azure.ai.evaluation._evaluators._common import _base_rai_svc_eval
+
+    assert 'kwargs.get("_use_legacy_endpoint"' in inspect.getsource(_base_rai_svc_eval)

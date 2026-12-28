@@ -57,7 +57,7 @@ Then, in `my-agent-tests`:
 
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
 [examples/shop](examples/shop) tests three public sample agents: CSE-Policy and CSE-Classic over Direct Line,
-and CSE-Orders over the Agents SDK as a signed-in test user. Its 19 tests were recorded live, and replay offline.
+and CSE-Orders over the Agents SDK as a signed-in test user. Its 20 tests were recorded live, and replay offline.
 
 ## Steps
 
@@ -114,9 +114,9 @@ The test fails when its verdict is fail, with its score and reason.
 - In azure-ai-evaluation 1.18.12, `task_adherence` doesn't see the agent's tool calls: the SDK leaves its tool
   calls field empty, so it can't credit a tool use or handoff that the agent's role asks for. Check tools with
   `expect_tools_...` and `tool_call_accuracy`, and use `task_adherence` where no tool is needed.
-- The safety judges run only where Azure AI Foundry's safety service runs. A project in East US answers "Single
-  inline evaluations are not supported in the eastus region" (exit code 4); use a project in a region the
-  service supports.
+- csfoundry calls the safety judges through the SDK's older route (`_use_legacy_endpoint`), which runs in more
+  regions: the SDK's own route ("single inline evaluations") is refused in East US, the older one works there.
+  `protected_material` needs a project in East US 2, the only region Microsoft lists for it.
 
 ## Exit codes
 
