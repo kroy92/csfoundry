@@ -94,7 +94,11 @@ def test_a_project_replays_its_recordings_by_default(pytester):
     result = pytester.runpytest_subprocess()
     assert result.ret == 0
     result.assert_outcomes(passed=1)
-    result.stdout.fnmatch_lines(["csfoundry: replay run, exit code 0: everything passed"])
+    result.stdout.fnmatch_lines(["csfoundry: replay run, exit code 0: everything passed", "Report: *report.html"])
+    # The run's folder has its reports.
+    run_folder = list((pytester.path / "runs").iterdir())[0]
+    assert "- passed: tests/test_helper.py::test_opening_hours" in (run_folder / "summary.md").read_text("utf-8")
+    assert "We open at 9." in (run_folder / "report.html").read_text("utf-8")
 
 
 def test_live_needs_the_switch_and_record_needs_live(pytester, monkeypatch):

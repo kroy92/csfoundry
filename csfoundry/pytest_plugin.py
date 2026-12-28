@@ -7,7 +7,7 @@ point pytest11), and it acts only when pytest's root folder, or one above it, ha
 - At the start: csfoundry.toml is read and checked, and a live run's preflight checks every sign-in. A problem
   stops the run at once, with its exit code.
 - After each test: how it ended, and in a recording run, its recording.
-- At the end: csfoundry's exit code (exit_codes.py) in place of pytest's own.
+- At the end: csfoundry's exit code (exit_codes.py) in place of pytest's own, and the run's reports (report.py).
 """
 
 import os
@@ -16,10 +16,11 @@ import time
 
 import pytest
 
-from csfoundry import check_project, exit_codes, masking, preflight, project, recordings, run
+from csfoundry import check_project, exit_codes, masking, preflight, project, recordings, report, run
 
-# Whether the plugin acts in this pytest run (a project was found), and the run's exit code at the end.
-PLUGIN = {"active": False, "code": 0}
+# Whether the plugin acts in this pytest run (a project was found). At the end: the run's exit code, its report,
+# and how many old private folders were deleted.
+PLUGIN = {"active": False, "code": 0, "removed": 0}
 # The problem each failed test phase raised, by "<test> <phase>": its exit code and its words.
 ERRORS = {}
 # How each test ended, by its name: {"outcome": "passed", "failed" or "skipped", "code": ..., "reason": ...}.
@@ -130,8 +131,8 @@ def save_recording(name):
 
 
 def pytest_sessionfinish(session, exitstatus):
-    """At the end: csfoundry's exit code, from how each test ended. pytest's own codes for an interrupted run, a
-    usage mistake or no tests at all are kept."""
+    """At the end: csfoundry's exit code from how each test ended, and the reports. pytest's own codes for an
+    interrupted run, a usage mistake or no tests at all are kept, and then there are no reports."""
     if not PLUGIN["active"] or exitstatus not in [pytest.ExitCode.OK, pytest.ExitCode.TESTS_FAILED]:
         return
     codes = []
@@ -139,19 +140,28 @@ def pytest_sessionfinish(session, exitstatus):
         codes.append(ENDINGS[name]["code"])
     PLUGIN["code"] = exit_codes.first_to_fix(codes)
     session.exitstatus = PLUGIN["code"]
+    code_line = "Exit code " + str(PLUGIN["code"]) + ": " + meaning(PLUGIN["code"]) + "."
+    PLUGIN["report"] = report.write_reports(run.RUN["run_folder"], run.RUN["mode"], code_line, ENDINGS, run.TESTS)
+    days = run.RUN["settings"].get("privacy", {}).get("keep_private_days")
+    PLUGIN["removed"] = report.remove_old_private_folders(run.RUN["folder"] / "runs", days)
 
 
 def pytest_terminal_summary(terminalreporter):
-    """A few lines at the end of pytest's output: the mode, what was recorded, and the exit code's meaning."""
-    if not PLUGIN["active"]:
+    """A few lines at the end of pytest's output: the mode, the exit code's meaning, the reports, and what was
+    recorded."""
+    if not PLUGIN["active"] or "report" not in PLUGIN:
         return
     code = PLUGIN["code"]
     terminalreporter.write_line("csfoundry: " + run.RUN["mode"] + " run, exit code " + str(code) + ": " + meaning(code))
+    terminalreporter.write_line("Report: " + str(PLUGIN["report"]))
     if run.RUN["mode"] == "record":
         saved = str(len(RECORDED["saved"]))
         terminalreporter.write_line("Recorded " + saved + " test(s) in " + str(run.RUN["folder"] / "recordings"))
         for name in RECORDED["kept"]:
             terminalreporter.write_line("Not recorded, because a problem stopped it (its old recording stays): " + name)
+    if PLUGIN["removed"] > 0:
+        message = "Deleted the private folders of " + str(PLUGIN["removed"]) + " old run(s)"
+        terminalreporter.write_line(message + " ([privacy] keep_private_days).")
 
 
 def meaning(code):
