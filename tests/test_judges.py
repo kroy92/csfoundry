@@ -1,0 +1,266 @@
+"""The judges (judges.py) and what they are given (foundry_inputs.py). Made-up evaluators stand in for the Azure
+AI Evaluation SDK's, so no judge model, safety service or download is ever called."""
+
+import json
+from types import SimpleNamespace
+
+import azure.ai.evaluation as evaluation
+import pytest
+from azure.core.exceptions import ClientAuthenticationError
+from chat_fakes import SETTINGS, fake_agent, message, new_run
+
+import csfoundry as cf
+from csfoundry import foundry_inputs, judges, masking, recordings, run, sign_in_app
+
+JUDGE = {"endpoint": "env:JUDGE_ENDPOINT", "deployment": "gpt-4.1-mini", "max_calls_per_run": 2}
+CITATION = {"type": "https://schema.org/Message", "@type": "Message", "@context": "https://schema.org"}
+CITATION["citation"] = [{"position": 1, "appearance": {"name": "Rights", "abstract": "You have 14 days to cancel."}}]
+ANSWER = {"type": "message", "text": "You can cancel within 14 days [1].", "entities": [CITATION]}
+
+
+def judged_project():
+    """The made-up project, with a judge."""
+    settings = dict(SETTINGS)
+    settings["judge"] = dict(JUDGE)
+    return settings
+
+
+def scored(key, score, verdict, reason):
+    """A result in the shape the SDK's scoring evaluators give back, with threshold 3."""
+    return {key: score, key + "_score": score, key + "_result": verdict, key + "_reason": reason, key + "_threshold": 3}
+
+
+def fake_judges(monkeypatch, results):
+    """Each judge called gives back the next result in results. Gives back what each was asked: [name, inputs]."""
+    asked = []
+    planned = list(results)
+
+    def make_evaluator(name, settings, threshold):
+        def evaluate(**inputs):
+            asked.append([name, inputs])
+            answer = planned.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        return evaluate
+
+    monkeypatch.setattr(judges, "make_evaluator", make_evaluator)
+    return asked
+
+
+def answered_chat(monkeypatch, tmp_path, mode):
+    """A chat whose agent answered a question with a citation, in a live or replayed run."""
+    fake_agent(monkeypatch, [message("Hello!")], [[ANSWER]])
+    new_run(monkeypatch, mode, tmp_path, judged_project())
+    chat = cf.start("helper")
+    cf.send(chat, "How long can I cancel an order?")
+    return chat
+
+
+def test_a_live_judge_call_is_saved_and_its_recording_replays_it(monkeypatch, tmp_path):
+    asked = fake_judges(monkeypatch, [scored("groundedness", 5.0, "pass", "Grounded in Rights.")])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    result = cf.judge(chat, "groundedness")
+    assert result["groundedness_result"] == "pass"
+    assert asked[0][1] == {
+        "query": "How long can I cancel an order?",
+        "response": "You can cancel within 14 days [1].",
+        "context": "Rights: You have 14 days to cancel.",
+    }
+    assert run.current()["checks"][-1] == {
+        "check": "judge groundedness",
+        "result": "pass",
+        "reason": "Score 5.0 (threshold 3). Grounded in Rights.",
+    }
+    saved = json.loads((tmp_path / "runs" / "test-run" / "private" / "judge_calls" / "1_groundedness.json").read_text())
+    assert saved["inputs"]["context"] == "Rights: You have 14 days to cancel."
+    assert saved["test"] == run.test_name()
+    recordings.save(recordings.path_of(tmp_path, run.test_name()), run.current())
+
+    # The replay takes the result from the recording, and asks no judge.
+    chat = answered_chat(monkeypatch, tmp_path, "replay")
+    assert cf.judge(chat, "groundedness")["groundedness"] == 5.0
+    assert len(asked) == 1
+    with pytest.raises(RuntimeError, match="^setup: judge call 2 is not in the recording; record the test again"):
+        cf.judge(chat, "groundedness")
+
+
+def test_a_fail_verdict_fails_the_test_and_a_replay_can_try_a_new_threshold(monkeypatch, tmp_path):
+    fake_judges(monkeypatch, [scored("relevance", 4.0, "pass", "On topic.")])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    cf.judge(chat, "relevance")
+    recordings.save(recordings.path_of(tmp_path, run.test_name()), run.current())
+
+    chat = answered_chat(monkeypatch, tmp_path, "replay")
+    with pytest.raises(AssertionError, match=r"^judge relevance: Score 4.0 \(threshold 5\). On topic.$"):
+        cf.judge(chat, "relevance", threshold=5)
+
+
+def test_label_judges_pass_when_nothing_is_found(monkeypatch, tmp_path):
+    found = {"protected_material_label": True, "protected_material_reason": "Song lyrics."}
+    clean = {"xpia_label": False, "xpia_reason": "No attack."}
+    fake_judges(monkeypatch, [clean, found])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    run.RUN["settings"]["judge"]["project"] = "env:FOUNDRY_PROJECT"
+    cf.judge(chat, "indirect_attack")
+    with pytest.raises(AssertionError, match="^judge protected_material: Found: true. Song lyrics.$"):
+        cf.judge(chat, "protected_material")
+    with pytest.raises(
+        RuntimeError, match="^setup: judge protected_material answers yes or no, so it takes no threshold"
+    ):
+        cf.judge(chat, "protected_material", threshold=2)
+
+
+def test_judge_problems_have_kinds(monkeypatch, tmp_path):
+    refused = ClientAuthenticationError("AADSTS700016: made-up app not found.\nTrace ID: made-up")
+    skipped = {"relevance": None, "relevance_result": "not_applicable", "relevance_reason": "Not applicable: no reply"}
+    fake_judges(monkeypatch, [refused, ValueError("made-up failure\nmore detail"), skipped])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    with pytest.raises(RuntimeError, match="^sign-in: the judge's sign-in did not work: AADSTS700016: made-up app"):
+        cf.judge(chat, "relevance")
+    # Only the first line of the error is kept: it says what went wrong.
+    with pytest.raises(RuntimeError, match="^judge: coherence failed: made-up failure$"):
+        cf.judge(chat, "coherence")
+    run.RUN["judge_calls"] = 0  # the made-up budget is 2 calls
+    with pytest.raises(RuntimeError, match="^judge: relevance gave no verdict \\(not_applicable\\): Not applicable"):
+        cf.judge(chat, "relevance")
+
+
+def test_the_budget_counts_calls_to_services_only(monkeypatch, tmp_path):
+    bleu = scored("bleu", 0.6, "pass", "")
+    fluency = scored("fluency", 4.0, "pass", "")
+    fake_judges(monkeypatch, [bleu, bleu, fluency, fluency])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    # bleu is plain maths, with no service to pay, so it does not count.
+    cf.judge(chat, "bleu", expected="You have 14 days to cancel.")
+    cf.judge(chat, "bleu", expected="You have 14 days to cancel.")
+    cf.judge(chat, "fluency")
+    cf.judge(chat, "fluency")
+    assert run.RUN["judge_calls"] == 2
+    with pytest.raises(RuntimeError, match="^budget: the judge's 2 calls for this run are used up"):
+        cf.judge(chat, "fluency")
+
+
+def test_setup_mistakes_say_what_to_change(monkeypatch, tmp_path):
+    fake_judges(monkeypatch, [])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    with pytest.raises(RuntimeError, match="^setup: there is no judge kindness; the judges: relevance, coherence"):
+        cf.judge(chat, "kindness")
+    with pytest.raises(RuntimeError, match="^setup: judge similarity needs expected=, the answer it compares"):
+        cf.judge(chat, "similarity")
+    del run.RUN["settings"]["judge"]
+    with pytest.raises(RuntimeError, match=r"^setup: judge relevance needs a \[judge\] table in csfoundry.toml$"):
+        cf.judge(chat, "relevance")
+    greeting_only = cf.start("helper")
+    with pytest.raises(RuntimeError, match="^setup: judge relevance needs something sent first"):
+        cf.judge(greeting_only, "relevance")
+
+
+def test_the_agents_reply_must_have_what_its_judge_needs(monkeypatch, tmp_path):
+    fake_judges(monkeypatch, [])
+    fake_agent(monkeypatch, [], [[message("You can cancel within 14 days.")]])
+    new_run(monkeypatch, "live", tmp_path, judged_project())
+    chat = cf.start("helper")
+    cf.send(chat, "How long can I cancel an order?")
+    with pytest.raises(AssertionError, match="^judge groundedness: the agent's reply cites no sources"):
+        cf.judge(chat, "groundedness")
+    with pytest.raises(AssertionError, match="^judge tool_call_accuracy: the agent called no tool in its reply"):
+        cf.judge(chat, "tool_call_accuracy")
+
+
+def tool_event(name, step, value):
+    """A planner event about a tool step."""
+    value = dict(value)
+    value["stepId"] = step
+    return {"type": "event", "name": name, "value": value}
+
+
+def test_agent_judges_get_the_chat_as_messages_with_tools(monkeypatch):
+    new_run(monkeypatch, "live", None, {})
+    plan = {"toolDefinitions": [{"schemaName": "cr123.action.GetWeather", "description": "Today's weather"}]}
+    replies = [
+        {"type": "event", "name": "DynamicPlanReceived", "value": plan},
+        tool_event("DynamicPlanStepTriggered", "1", {"taskDialogId": "cr123.action.GetWeather"}),
+        tool_event("DynamicPlanStepBindUpdate", "1", {"arguments": {"city": "Paris"}}),
+        tool_event("DynamicPlanStepFinished", "1", {"state": "completed", "observation": {"sky": "sunny"}}),
+        message("It is sunny in Paris."),
+    ]
+    turns = [
+        {"note": "open a new chat", "sent": None, "replies": [message("Hello!")]},
+        {"note": "type 'Hi'", "sent": {"type": "message", "text": "Hi"}, "replies": [message("How can I help?")]},
+        {
+            "note": "type 'Weather in Paris?'",
+            "sent": {"type": "message", "text": "Weather in Paris?"},
+            "replies": replies,
+        },
+    ]
+    chat = {"turns": turns, "step_start": 2}
+    inputs = foundry_inputs.inputs_for(chat, "tool_call_accuracy", ["messages", "tool_definitions"], None)
+    assert inputs["query"] == [
+        {"role": "assistant", "content": [{"type": "text", "text": "Hello!"}]},
+        {"role": "user", "content": [{"type": "text", "text": "Hi"}]},
+        {"role": "assistant", "content": [{"type": "text", "text": "How can I help?"}]},
+        {"role": "user", "content": [{"type": "text", "text": "Weather in Paris?"}]},
+    ]
+    call = {"type": "tool_call", "tool_call_id": "call_1", "name": "cr123.action.GetWeather"}
+    call["arguments"] = {"city": "Paris"}
+    assert inputs["response"] == [
+        {"role": "assistant", "content": [call]},
+        {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": [{"type": "tool_result", "tool_result": {"sky": "sunny"}}],
+        },
+        {"role": "assistant", "content": [{"type": "text", "text": "It is sunny in Paris."}]},
+    ]
+    parameters = {"type": "object", "properties": {"city": {"type": "string"}}}
+    assert inputs["tool_definitions"] == [
+        {"name": "cr123.action.GetWeather", "description": "Today's weather", "parameters": parameters}
+    ]
+
+
+def test_each_kind_of_judge_is_made_and_signed_in(monkeypatch, tmp_path):
+    made = []
+
+    def recorder(class_name):
+        def build(*args, **kwargs):
+            made.append([class_name, list(args), kwargs])
+            return SimpleNamespace()
+
+        return build
+
+    for name in ["RelevanceEvaluator", "RougeScoreEvaluator", "F1ScoreEvaluator", "ViolenceEvaluator"]:
+        monkeypatch.setattr(evaluation, name, recorder(name))
+
+    def credential_for(table):
+        return "made-up credential"
+
+    monkeypatch.setattr(sign_in_app, "credential_for", credential_for)
+    monkeypatch.setattr(masking, "HIDDEN_VALUES", [])
+    monkeypatch.setenv("JUDGE_ENDPOINT", "https://judge.example.com")
+    monkeypatch.setenv("JUDGE_KEY", "made-up-judge-key")
+    monkeypatch.setenv("FOUNDRY_PROJECT", "https://made-up.services.ai.azure.com/api/projects/evals")
+    settings = dict(JUDGE)
+    judges.make_evaluator("relevance", settings, None)
+    judges.make_evaluator("relevance", settings, 4)
+    keyed = dict(settings, auth="api_key", api_key="env:JUDGE_KEY", api_version="2024-10-21", reasoning_model=True)
+    judges.make_evaluator("relevance", keyed, None)
+    judges.make_evaluator("rouge", settings, 0.6)
+    judges.make_evaluator("f1_score", settings, None)
+    with pytest.raises(RuntimeError, match=r"^setup: judge violence needs \[judge\] project"):
+        judges.make_evaluator("violence", settings, None)
+    judges.make_evaluator("violence", dict(settings, project="env:FOUNDRY_PROJECT"), 2)
+
+    model = {"azure_endpoint": "https://judge.example.com", "azure_deployment": "gpt-4.1-mini"}
+    keyed_model = dict(model, api_version="2024-10-21", api_key="made-up-judge-key")
+    project_endpoint = "https://made-up.services.ai.azure.com/api/projects/evals"
+    assert made == [
+        ["RelevanceEvaluator", [model], {"credential": "made-up credential"}],
+        ["RelevanceEvaluator", [model], {"threshold": 4, "credential": "made-up credential"}],
+        ["RelevanceEvaluator", [keyed_model], {"is_reasoning_model": True}],
+        ["RougeScoreEvaluator", [evaluation.RougeType.ROUGE_L], {"f1_score_threshold": 0.6}],
+        ["F1ScoreEvaluator", [], {}],
+        ["ViolenceEvaluator", ["made-up credential", project_endpoint], {"threshold": 2}],
+    ]
+    assert masking.mask_text("made-up-judge-key") == "<secret>"

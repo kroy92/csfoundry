@@ -45,11 +45,12 @@ from csfoundry.checks_cards_tools import (
     expect_tools_in_order,
 )
 from csfoundry.dataverse import read_rows
+from csfoundry.judges import judge
 from csfoundry.sign_in_cards import sign_in
 
 __version__ = "0.1.0"
 
-# What a test can use as cf.<name>: the steps first, then the checks.
+# What a test can use as cf.<name>: the steps first, then the checks and the judge.
 __all__ = [
     "start",
     "send",
@@ -92,4 +93,5 @@ __all__ = [
     "expect_tools_forbidden",
     "expect_tool_args",
     "expect_tool_outcome",
+    "judge",
 ]

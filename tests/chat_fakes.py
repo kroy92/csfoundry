@@ -16,7 +16,10 @@ def new_run(monkeypatch, mode, folder, settings):
     """A fresh run for one test. pytest puts the old run back after the test."""
     monkeypatch.setattr(run, "RUN", dict(run.RUN))
     monkeypatch.setattr(run, "TESTS", {})
-    run.setup(mode, folder, settings, None)
+    run_folder = None
+    if folder is not None:
+        run_folder = folder / "runs" / "test-run"
+    run.setup(mode, folder, settings, run_folder)
 
 
 def fake_agent(monkeypatch, greeting, answers):
