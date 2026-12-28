@@ -217,6 +217,20 @@ def test_a_judge_service_that_refuses_the_sign_in_gives_3(monkeypatch, tmp_path)
     assert preflight.preflight(settings, tmp_path, False) == [[4, unreached]]
 
 
+def test_a_rejudge_checks_only_the_judge(monkeypatch, tmp_path):
+    settings, happened = ready_project(monkeypatch, tmp_path)
+    # A rejudge replays the chats, so the agent's variables and sign-in are not needed.
+    monkeypatch.delenv("AGENT_TENANT_ID")
+    assert preflight.judge_preflight(settings) == []
+    assert happened["silent"] == [] and happened["device_flows"] == 0
+    assert happened["judge_asked"] == [[MODELS, {"Authorization": "Bearer token-1"}]]
+    monkeypatch.delenv("JUDGE_ENDPOINT")
+    assert preflight.judge_preflight(settings) == [[3, "The environment variable JUDGE_ENDPOINT is not set."]]
+    del settings["judge"]
+    message = "A rejudge calls the judge, but csfoundry.toml has no [judge] table."
+    assert preflight.judge_preflight(settings) == [[2, message]]
+
+
 def test_the_judge_and_dataverse_sign_in_for_their_own_service(monkeypatch, tmp_path):
     settings, happened = ready_project(monkeypatch, tmp_path)
     scopes = []

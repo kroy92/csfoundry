@@ -40,7 +40,8 @@ def test_a_live_judge_call_is_saved_and_its_recording_replays_it(monkeypatch, tm
     chat = answered_chat(monkeypatch, tmp_path, "replay")
     assert cf.judge(chat, "groundedness")["groundedness"] == 5.0
     assert len(asked) == 1
-    with pytest.raises(RuntimeError, match="^setup: judge call 2 is not in the recording; record the test again"):
+    # The chats are as recorded, so only the judges need calling again.
+    with pytest.raises(RuntimeError, match="^setup: judge call 2 is not in the recording; judge the test again with"):
         cf.judge(chat, "groundedness")
 
 

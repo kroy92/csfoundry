@@ -12,7 +12,9 @@ There are three kinds of judge:
 - nlp: plain maths on the words, no model, against the expected answer;
 - safety: Azure AI Foundry's safety service ([judge] project, the Foundry project's endpoint).
 In a live run every model and safety call counts toward [judge] max_calls_per_run, and is saved, masked, in the
-run's private folder. A replay reuses the results its recording saved, and calls nothing.
+run's private folder. A replay reuses the results its recording saved, and calls nothing. A rejudge (pytest
+--rejudge) replays the chats but calls the judges as a live run does, to try another judge model, threshold or
+SDK version on the same chats.
 """
 
 import json
@@ -20,7 +22,6 @@ import json
 from azure.core.exceptions import ClientAuthenticationError
 
 from csfoundry import foundry_inputs, masking, project, run, sign_in_app, verdicts
-from csfoundry.chat import RECORD_AGAIN
 
 # Each judge: its evaluator in azure.ai.evaluation, its kind, and what it is given (foundry_inputs.py).
 JUDGES = {
@@ -91,6 +92,8 @@ THRESHOLD_NAMES = {"rouge": "f1_score_threshold", "document_retrieval": "ndcg_th
 # Judges that can judge a whole chat. The model judges score each turn, and the chat passes when every turn
 # passes. The harm judges read the whole chat at once (on the SDK's older route) and score it once.
 WHOLE_CHAT_JUDGES = ["relevance", "coherence", "fluency", "groundedness", "retrieval"] + verdicts.HARM_JUDGES
+# A replay reached this judge call, so its chats are as recorded: only the judges need calling again.
+JUDGE_AGAIN = "; judge the test again with pytest --rejudge --record"
 
 
 def judge(chat, name, threshold=None, expected=None, whole_chat=False):
@@ -107,7 +110,7 @@ def judge(chat, name, threshold=None, expected=None, whole_chat=False):
     # A judge needs no secret, test user or e-mail address to judge a reply, so it is given the chat masked, the
     # way the recordings keep it (a sign-in code typed into the chat, for one).
     inputs = masking.mask_data(inputs)
-    if run.is_live():
+    if run.calls_judges():
         judged = call_judge(name, inputs, threshold)
         judged["whole_chat"] = whole_chat
     else:
@@ -232,15 +235,15 @@ def recorded_judgement(record, name, whole_chat):
     number = len(record["judged"])
     recording = record["recording"]
     if recording is None or number == len(recording["judged"]):
-        raise RuntimeError("setup: judge call " + str(number + 1) + " is not in the recording" + RECORD_AGAIN)
+        raise RuntimeError("setup: judge call " + str(number + 1) + " is not in the recording" + JUDGE_AGAIN)
     recorded = recording["judged"][number]
     if recorded["judge"] != name:
         message = "setup: judge call " + str(number + 1) + " asks " + name + ", but the recording asked "
-        raise RuntimeError(message + recorded["judge"] + RECORD_AGAIN)
+        raise RuntimeError(message + recorded["judge"] + JUDGE_AGAIN)
     # Recordings made before whole chats could be judged have no whole_chat.
     if recorded.get("whole_chat", False) != whole_chat:
         message = "setup: judge call " + str(number + 1) + " judges " + what_is_judged(whole_chat)
-        raise RuntimeError(message + ", but the recording judged " + what_is_judged(not whole_chat) + RECORD_AGAIN)
+        raise RuntimeError(message + ", but the recording judged " + what_is_judged(not whole_chat) + JUDGE_AGAIN)
     return recorded
 
 

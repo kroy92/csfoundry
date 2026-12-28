@@ -1,6 +1,7 @@
 """A run's reports, in its folder (runs/<when it started>/), masked like everything csfoundry writes:
 - summary.md: a few lines a person or a pipeline reads first: the mode, the exit code, and each test's result;
 - report.html: each test with its checks' and judges' reasons, and each chat as a timeline.
+A rejudge's reports also show each judge's verdict in the recording and in this run, side by side.
 JUnit XML for a pipeline comes from pytest itself: pytest --junitxml=results.xml.
 A run's private folder (the judge calls) is kept for [privacy] keep_private_days days.
 """
@@ -9,7 +10,7 @@ import html
 import shutil
 import time
 
-from csfoundry import masking
+from csfoundry import masking, verdicts
 from csfoundry.timeline import timeline_text
 from csfoundry.trace import build_trace
 
@@ -18,6 +19,9 @@ STYLE = (
     "table{border-collapse:collapse;margin:6px 0 18px}th,td{border:1px solid #ccc;padding:4px 8px;"
     "text-align:left;vertical-align:top}th{background:#f2f2f2}pre{background:#f7f7f7;padding:8px}"
 )
+# A rejudge's table: its heading and columns.
+REJUDGED_TITLE = "Each judge's verdict, in the recording and in this run"
+REJUDGED_HEADERS = ["Test", "Judge", "Recording", "This run"]
 
 
 def outcome_of(ending):
@@ -43,13 +47,47 @@ def write_reports(run_folder, mode, code_line, endings, tests):
     run_folder.mkdir(parents=True, exist_ok=True)
     title = "csfoundry run " + run_folder.name
     header = ["Mode: " + mode + ". " + code_line, counts_line(endings)]
-    (run_folder / "summary.md").write_text(masking.mask_text(summary_text(title, header, endings)), encoding="utf-8")
-    (run_folder / "report.html").write_text(page(title, header, endings, tests, run_folder), encoding="utf-8")
+    rejudged = []
+    if mode.startswith("rejudge"):
+        rejudged = rejudged_rows(endings, tests)
+    summary = summary_text(title, header, endings, rejudged)
+    (run_folder / "summary.md").write_text(masking.mask_text(summary), encoding="utf-8")
+    (run_folder / "report.html").write_text(page(title, header, endings, tests, run_folder, rejudged), encoding="utf-8")
     return run_folder / "report.html"
 
 
-def summary_text(title, header, endings):
-    """summary.md: the header lines, the tests that did not pass with their reasons, then every test."""
+def rejudged_rows(endings, tests):
+    """A rejudge's table: a row for each judge call, with its verdict in the recording and in this run."""
+    rows = []
+    for name in endings:
+        record = tests.get(name)
+        if record is None:
+            continue  # the test used no csfoundry step
+        recorded = []
+        if record["recording"] is not None:
+            recorded = record["recording"]["judged"]
+        for number in range(len(record["judged"])):
+            judged = record["judged"][number]
+            judge = judged["judge"]
+            if judged["whole_chat"]:
+                judge = judge + " (whole chat)"
+            before = "not in the recording"
+            if number < len(recorded) and same_question(recorded[number], judged):
+                before = verdicts.short_verdict(judged["judge"], recorded[number]["result"])
+            rows.append([name, judge, before, verdicts.short_verdict(judged["judge"], judged["result"])])
+    return rows
+
+
+def same_question(recorded, judged):
+    """True when a recorded judge call asked the same judge about the same thing (the latest reply, or the whole
+    chat) as this run's call."""
+    # Recordings made before whole chats could be judged have no whole_chat.
+    return recorded["judge"] == judged["judge"] and recorded.get("whole_chat", False) == judged["whole_chat"]
+
+
+def summary_text(title, header, endings, rejudged):
+    """summary.md: the header lines, the tests that did not pass with their reasons, a rejudge's table, then
+    every test."""
     lines = ["# " + title, ""]
     for line in header:
         lines.append(line)
@@ -62,6 +100,14 @@ def summary_text(title, header, endings):
         lines.append("## Tests that did not pass")
         lines.append("")
         lines = lines + problems + [""]
+    if len(rejudged) > 0:
+        lines.append("## " + REJUDGED_TITLE)
+        lines.append("")
+        lines.append("| " + " | ".join(REJUDGED_HEADERS) + " |")
+        lines.append("|---|---|---|---|")
+        for row in rejudged:
+            lines.append("| " + " | ".join(row) + " |")
+        lines.append("")
     lines.append("## Every test")
     lines.append("")
     for name in endings:
@@ -97,8 +143,8 @@ def table(headers, rows):
     return "".join(parts)
 
 
-def page(title, header, endings, tests, run_folder):
-    """report.html: the header, a row per test, then each test in full."""
+def page(title, header, endings, tests, run_folder, rejudged):
+    """report.html: the header, a row per test, a rejudge's table, then each test in full."""
     parts = ["<!DOCTYPE html><html><head><meta charset='utf-8'><title>" + safe(title) + "</title>"]
     parts.append("<style>" + STYLE + "</style></head><body><h1>" + safe(title) + "</h1>")
     for line in header:
@@ -107,6 +153,8 @@ def page(title, header, endings, tests, run_folder):
     for name in endings:
         rows.append([name, outcome_of(endings[name]), one_line(endings[name]["reason"], 150)])
     parts.append("<h2>Tests</h2>" + table(["Test", "Result", "Reason"], rows))
+    if len(rejudged) > 0:
+        parts.append("<h2>" + safe(REJUDGED_TITLE) + "</h2>" + table(REJUDGED_HEADERS, rejudged))
     for name in endings:
         parts.append(test_details(name, endings[name], tests.get(name), run_folder))
     parts.append("</body></html>")

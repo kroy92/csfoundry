@@ -32,7 +32,9 @@ def test_cancel_an_online_order():
 - `pytest --live`, with `CSFOUNDRY_LIVE=1`, talks to the real agents and judges. A preflight checks every
   sign-in first.
 - `pytest --live --record` also saves each test's chats, masked, as its recording in `recordings/`.
-- `csfoundry run <folder> [--live] [--record]` does the same.
+- `pytest --rejudge`, with `CSFOUNDRY_LIVE=1`, replays each test's chats but calls the real judges, to try a new
+  judge on the same chats ([Rejudge](#rejudge-new-judges-on-the-same-chats)).
+- `csfoundry run <folder> [--live | --rejudge] [--record]` does the same.
 
 Each run writes `runs/<when it started>/summary.md` and `report.html`. A pipeline can add pytest's own
 `--junitxml=results.xml`. [docs/how-csfoundry-works.md](docs/how-csfoundry-works.md) explains a run step by step.
@@ -166,9 +168,10 @@ score and why a turn failed. The four harm judges read the whole chat at once an
 | Safety, yes or no | `protected_material`, `indirect_attack`, `code_vulnerability`, `ungrounded_attributes`, `groundedness_pro` | The same. `ungrounded_attributes` and `groundedness_pro` judge against the reply's citations. |
 
 - The judge model signs in without a key, through azure-identity (`az login` on a laptop), or with an API key.
-- Every live judge call is saved, masked, in `runs/<run>/private/judge_calls/`, and counts toward
-  `[judge] max_calls_per_run`.
+- Every judge call of a live run or a rejudge is saved, masked, in `runs/<run>/private/judge_calls/`, and counts
+  toward `[judge] max_calls_per_run`.
 - A replay reuses the saved results. With a new `threshold=` it scores the saved score again, with no new call.
+  A rejudge (below) asks the judges again.
 - `task_adherence` and the yes-or-no safety judges take no `threshold=`. The pass is "no" (no protected material,
   attack, vulnerable code or ungrounded guess about a person), except `groundedness_pro`, where "yes, grounded"
   passes.
@@ -179,6 +182,20 @@ score and why a turn failed. The four harm judges read the whole chat at once an
   regions: the SDK's own route ("single inline evaluations") is refused in East US, the older one works there.
   Tried in East US: the four harm judges, `indirect_attack`, `ungrounded_attributes` and `code_vulnerability`
   work; `protected_material` needs East US 2, and `groundedness_pro` East US 2 or Sweden Central.
+
+## Rejudge: new judges on the same chats
+
+`pytest --rejudge`, with `CSFOUNDRY_LIVE=1`, replays each test's chats from its recording, so no agent is called
+and nobody signs in, but every `cf.judge` calls its evaluator for real. Use it to try another judge deployment or
+model, a new `threshold=` or a new SDK version on the very chats the recordings saved, and compare.
+
+- The preflight checks only the judge: its variables, and that its service takes its sign-in.
+- Judge calls count toward `[judge] max_calls_per_run` and are saved, as in a live run.
+- `summary.md` and `report.html` show each judge call's verdict in the recording and in this run, side by side,
+  like `pass, score 4.0 (threshold 3)` and `fail, score 2.0 (threshold 3)`.
+- `pytest --rejudge --record` saves the new judge results in the recordings, in place of the old ones. The chats
+  stay exactly as they were. It is also the cheap way to get a result for a judge added to a recorded test.
+- As in every run, a test stops at its first check or judge that fails, so the judges after it are not called.
 
 ## Exit codes
 
@@ -201,7 +218,7 @@ When there are several problems, the first to fix wins, in the order 2, 3, 4, 5,
 | `csfoundry check <folder> [--preflight]` | Checks `csfoundry.toml`. With `--preflight`, also the variables, sign-ins and judge. |
 | `csfoundry doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
 | `csfoundry signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
-| `csfoundry run <folder> [--live] [--record]` | Runs the project's tests with pytest. |
+| `csfoundry run <folder> [--live \| --rejudge] [--record]` | Runs the project's tests with pytest. |
 | `csfoundry skills <folder>` | Writes the skills for Claude Code, Codex and GitHub Copilot into a folder. |
 
 ## Work on csfoundry itself

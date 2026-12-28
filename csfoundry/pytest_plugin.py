@@ -2,10 +2,11 @@
 point pytest11), and it acts only when pytest's root folder, or one above it, has a csfoundry.toml.
 
 - Options: --live talks to the real agents and judges, and only with CSFOUNDRY_LIVE=1, so nobody calls them by
-  accident. --record (with --live) also saves each test's chats as its recording. Without them, every test
-  replays its recording: free, offline and quick.
-- At the start: csfoundry.toml is read and checked, and a live run's preflight checks every sign-in. A problem
-  stops the run at once, with its exit code.
+  accident. --rejudge replays the chats but calls the real judges, also only with CSFOUNDRY_LIVE=1. --record
+  saves each test's chats as its recording (with --live), or its new judge results (with --rejudge). Without
+  them, every test replays its recording: free, offline and quick.
+- At the start: csfoundry.toml is read and checked, and the preflight checks every sign-in of a live run, or only
+  the judge of a rejudge. A problem stops the run at once, with its exit code.
 - After each test: how it ended, and in a recording run, its recording.
 - At the end: csfoundry's exit code (exit_codes.py) in place of pytest's own, and the run's reports (report.py).
 """
@@ -27,13 +28,22 @@ ERRORS = {}
 ENDINGS = {}
 # The tests a recording run saved, and the ones a problem stopped (their old recordings stay).
 RECORDED = {"saved": [], "kept": []}
+# The modes that save each test's recording when it is over.
+RECORDING_MODES = ["record", "rejudge and record"]
 
 
 def pytest_addoption(parser):
     """Add csfoundry's options to pytest."""
     group = parser.getgroup("csfoundry")
     group.addoption("--live", action="store_true", help="chat with the real agents and judges (needs CSFOUNDRY_LIVE=1)")
-    group.addoption("--record", action="store_true", help="with --live: save each test's chats for later replays")
+    group.addoption(
+        "--rejudge", action="store_true", help="replay the chats, but call the real judges (needs CSFOUNDRY_LIVE=1)"
+    )
+    group.addoption(
+        "--record",
+        action="store_true",
+        help="with --live: save each test's chats for later replays; with --rejudge: save the new judge results",
+    )
 
 
 def pytest_configure(config):
@@ -56,30 +66,47 @@ def pytest_configure(config):
 
 
 def choose_mode(config):
-    """replay, live or record, from pytest's options. A live run needs CSFOUNDRY_LIVE=1 too."""
+    """replay, live, record, rejudge or "rejudge and record", from pytest's options. A run that calls the real
+    agents or judges needs CSFOUNDRY_LIVE=1 too."""
     live = config.getoption("live")
     record = config.getoption("record")
-    if record and not live:
-        pytest.exit("--record saves what a live run did, so it needs --live too", returncode=exit_codes.CONFIG)
-    if not live:
+    rejudge = config.getoption("rejudge")
+    if live and rejudge:
+        message = "--live talks to the real agents and --rejudge replays their chats, so use only one of them"
+        pytest.exit(message, returncode=exit_codes.CONFIG)
+    if record and not live and not rejudge:
+        message = "--record saves what a live run or a rejudge did, so it needs --live or --rejudge too"
+        pytest.exit(message, returncode=exit_codes.CONFIG)
+    if not live and not rejudge:
         return "replay"
     if os.environ.get("CSFOUNDRY_LIVE") != "1":
         message = "A live run calls the real agents and judges, so it needs CSFOUNDRY_LIVE=1 as well as --live"
+        if rejudge:
+            message = "A rejudge calls the real judges, so it needs CSFOUNDRY_LIVE=1 as well as --rejudge"
         pytest.exit(message, returncode=exit_codes.CONFIG)
+    if rejudge and record:
+        return "rejudge and record"
+    if rejudge:
+        return "rejudge"
     if record:
         return "record"
     return "live"
 
 
 def pytest_sessionstart(session):
-    """Before a live run's first chat: the preflight. A problem stops the run with its exit code."""
-    if not PLUGIN["active"] or not run.is_live():
+    """Before a run calls anything real: the preflight. A problem stops the run with its exit code."""
+    if not PLUGIN["active"] or run.RUN["mode"] == "replay":
         return
-    # Someone can answer a sign-in only when pytest leaves the keyboard alone (pytest -s) in a terminal.
-    attended = session.config.getoption("capture") == "no" and sys.__stdin__.isatty()
+    if run.is_live():
+        # Someone can answer a sign-in only when pytest leaves the keyboard alone (pytest -s) in a terminal.
+        attended = session.config.getoption("capture") == "no" and sys.__stdin__.isatty()
+        problems = preflight.preflight(run.RUN["settings"], run.RUN["folder"], attended)
+    else:
+        # A rejudge replays the chats, so only the judge needs checking.
+        problems = preflight.judge_preflight(run.RUN["settings"])
     codes = []
     lines = []
-    for code, words in preflight.preflight(run.RUN["settings"], run.RUN["folder"], attended):
+    for code, words in problems:
         codes.append(code)
         lines.append(masking.mask_text(words))
     if len(codes) > 0:
@@ -114,13 +141,13 @@ def pytest_runtest_logreport(report):
             ending["code"] = error["code"]
             ending["reason"] = error["reason"]
         ENDINGS[report.nodeid] = ending
-    if report.when == "teardown" and run.RUN["mode"] == "record":
+    if report.when == "teardown" and run.RUN["mode"] in RECORDING_MODES:
         save_recording(report.nodeid)
 
 
 def save_recording(name):
-    """Save a test's chats as its recording, unless a problem (not the agent) stopped it: then its old
-    recording stays, so its replays keep working."""
+    """Save a test's recording (in a rejudge, its new judge results), unless a problem (not the agent) stopped
+    it: then its old recording stays, so its replays keep working."""
     if name not in run.TESTS:
         return  # the test opened no chat
     if ENDINGS[name]["code"] > exit_codes.FAILED:
@@ -154,9 +181,11 @@ def pytest_terminal_summary(terminalreporter):
     code = PLUGIN["code"]
     terminalreporter.write_line("csfoundry: " + run.RUN["mode"] + " run, exit code " + str(code) + ": " + meaning(code))
     terminalreporter.write_line("Report: " + str(PLUGIN["report"]))
-    if run.RUN["mode"] == "record":
-        saved = str(len(RECORDED["saved"]))
-        terminalreporter.write_line("Recorded " + saved + " test(s) in " + str(run.RUN["folder"] / "recordings"))
+    if run.RUN["mode"] in RECORDING_MODES:
+        what = "Recorded " + str(len(RECORDED["saved"])) + " test(s)"
+        if run.RUN["mode"] == "rejudge and record":
+            what = "Saved the new judge results of " + str(len(RECORDED["saved"])) + " test(s)"
+        terminalreporter.write_line(what + " in " + str(run.RUN["folder"] / "recordings"))
         for name in RECORDED["kept"]:
             terminalreporter.write_line(
                 "Not recorded, because a problem stopped it (an old recording, if any, stays): " + name

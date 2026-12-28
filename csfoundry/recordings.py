@@ -32,12 +32,19 @@ def load(path):
 
 
 def save(path, record):
-    """Save a test's chats, judge results and Dataverse reads as its recording, masked."""
-    chats = []
-    for chat in record["chats"]:
-        chats.append({"agent": chat["agent"]["name"], "seed": chat["seed"], "turns": chat["turns"]})
-    saved = {"test": record["name"], "chats": chats, "judged": record["judged"], "dataverse": record["dataverse"]}
+    """Save a test's chats, judge results and Dataverse reads as its recording, masked. In a rejudge the record
+    holds the test's old recording: then only the judge results are new, and the chats and Dataverse reads are
+    saved exactly as they were."""
+    if record["recording"] is None:
+        chats = []
+        for chat in record["chats"]:
+            chats.append({"agent": chat["agent"]["name"], "seed": chat["seed"], "turns": chat["turns"]})
+        saved = {"test": record["name"], "chats": chats, "judged": record["judged"], "dataverse": record["dataverse"]}
+        saved = masking.mask_data(saved)
+    else:
+        saved = dict(record["recording"])
+        saved["judged"] = masking.mask_data(record["judged"])
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as file:
-        json.dump(masking.mask_data(saved), file, indent=1, ensure_ascii=False)
+        json.dump(saved, file, indent=1, ensure_ascii=False)
         file.write("\n")

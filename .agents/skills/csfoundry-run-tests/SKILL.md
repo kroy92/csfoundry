@@ -1,6 +1,6 @@
 ---
 name: csfoundry-run-tests
-description: Runs csfoundry tests on a Copilot Studio agent - free replays first, live runs when asked - reads the exit code and the report, and fixes or logs each failure; before a release, writes the go or no-go. Use when tests are written, after a change to the agent, or when a run has failed.
+description: Runs csfoundry tests on a Copilot Studio agent - free replays first, live runs or rejudges (new judges on the recorded chats) when asked - reads the exit code and the report, and fixes or logs each failure; before a release, writes the go or no-go. Use when tests are written, after a change to the agent or the judge, or when a run has failed.
 ---
 
 # Run csfoundry tests
@@ -15,7 +15,8 @@ This is the last one.
   [Start on a new computer](https://github.com/kroy92/csfoundry#start-on-a-new-computer).
 - Never open, print or copy a `.env` file. Tell the person which names to fill in.
 - Ask the person before any live run (`--live`). It talks to the real agent and judge, uses the agent's
-  message limit, and costs money. It also needs `CSFOUNDRY_LIVE=1`.
+  message limit, and costs money. Ask before a rejudge (`--rejudge`) too: it calls only the judge, which also
+  costs money. Both need `CSFOUNDRY_LIVE=1`.
 - In `csfoundry.toml`, write IDs, addresses and secrets as `env:NAME`, never as values.
 - Some steps only a person can do: publish or share the agent, make app registrations, give consent, sign in.
   List them for the person, then wait.
@@ -64,6 +65,11 @@ This is the last one.
 7. **If a judge looks wrong:** read its whole question and answer in `private\judge_calls\` in the run's
    folder. Try another `threshold=` on the replay, which reuses the saved score and calls nothing. Remember
    that `task_adherence` can't see tool calls.
+
+   To try another judge deployment, judge model or SDK version on the same chats, ask first, then rejudge:
+   `csfoundry run <folder> --rejudge`. The chats come from the recordings, so the agent is not called; only the
+   judge is. `summary.md` shows each judge's verdict in the recording and in this run, side by side. If the new
+   verdicts are better, keep them: add `--record`, and only the judge results in the recordings change.
 
 8. **Before a release:** run live once more on the version that will be published. Compare the results with
    the Must pass list in `test-plan.md`, then write the decision, go or no-go and why, in `signoff.md`, with the

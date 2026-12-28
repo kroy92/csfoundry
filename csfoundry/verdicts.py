@@ -88,6 +88,31 @@ def turn_verdict(name, per_turn, number, threshold):
     return verdict_of(name, score, threshold, verdict), threshold
 
 
+def short_verdict(name, result):
+    """A judge's verdict in a few words, from its result alone, like "pass, score 4.0 (threshold 3)"; for a whole
+    chat, each turn's verdict and score. A rejudge's report shows the recording's and the new one side by side."""
+    if name in LABEL_JUDGES:
+        answer = result.get(name + "_label")
+        if answer is not True and answer is not False:
+            return "no yes or no"
+        verdict = "fail"
+        if answer == LABEL_JUDGES[name]:
+            verdict = "pass"
+        return verdict + ", answered " + yes_or_no(answer)
+    pass_mark = " (threshold " + str(result.get(name + "_threshold")) + ")"
+    if name in YES_NO_SCORES:
+        pass_mark = " (1 is a pass, 0 a fail)"
+    per_turn = result.get("evaluation_per_turn")
+    if per_turn is None or name in HARM_JUDGES:
+        score = result.get(name + "_score", result.get(name))
+        return str(result.get(name + "_result")) + ", score " + str(score) + pass_mark
+    scores = per_turn.get(name + "_score", per_turn.get(name))
+    turns = []
+    for number in range(len(scores)):
+        turns.append(str(per_turn[name + "_result"][number]) + " " + str(scores[number]))
+    return "turns: " + ", ".join(turns) + pass_mark
+
+
 def yes_or_no(answer):
     """True as "yes", False as "no"."""
     if answer:

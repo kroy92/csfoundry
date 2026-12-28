@@ -10,8 +10,8 @@ This page follows one run from start to end, and names the file that does each p
 | `masking.py` | Hide secrets, tokens, IDs, e-mail addresses and test users in everything printed or saved. |
 | `directline.py`, `agents_sdk.py` | The two channels to an agent: Direct Line 3.0, and the Agents SDK's `CopilotClient`. |
 | `sign_in_user.py`, `sign_in_app.py` | Sign in as the agent's test user (MSAL), or as an app, the judge or Dataverse (azure-identity). |
-| `preflight.py` | Before a live run: every variable is set, every sign-in gives a token, and the judge answers. |
-| `run.py` | The run's state: replay, live or record, the project, and what each test did. |
+| `preflight.py` | Before a live run: every variable is set, every sign-in gives a token, and the judge answers. Before a rejudge: only the judge. |
+| `run.py` | The run's state: replay, live, record or rejudge, the project, and what each test did. |
 | `chat.py`, `card_steps.py`, `sign_in_cards.py` | The steps a test calls: `cf.start`, `cf.send`, `cf.press`, `cf.sign_in` and the rest. |
 | `card_presses.py` | What a chat window sends when a card's button is pressed or a rich card's button is clicked, with the boxes' values and rules. |
 | `trace.py`, `trace_tools.py`, `cards.py` | Read a chat's turns: messages, cards, quick replies, citations, tool calls, events and timings. |
@@ -20,7 +20,7 @@ This page follows one run from start to end, and names the file that does each p
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
 | `recordings.py` | Save and load each test's recording. |
 | `pytest_plugin.py` | Connects all of this to pytest: options, preflight, recordings, exit code and reports. |
-| `report.py`, `timeline.py` | `summary.md` and `report.html`. |
+| `report.py`, `timeline.py` | `summary.md` and `report.html`, and in a rejudge each judge's old and new verdict side by side. |
 | `cli.py` | The `csfoundry` command. |
 
 ## A run, step by step
@@ -29,27 +29,31 @@ This page follows one run from start to end, and names the file that does each p
    point in `pyproject.toml`). The plugin acts only when pytest's root folder has a `csfoundry.toml`. A project
    made with `csfoundry new` has a `pytest.ini`, so its folder is pytest's root.
 2. **The mode.** With no options, the run is a replay. `--live` needs `CSFOUNDRY_LIVE=1` as well, so nobody calls
-   an agent by accident. `--record` needs `--live`.
+   an agent by accident. `--rejudge` (replay the chats, but call the judges) needs it too, because judge calls
+   cost money. `--record` needs `--live` or `--rejudge`.
 3. **The settings.** `csfoundry.toml` is read and checked. A mistake stops the run with exit code 2. The
    project's `.env` file is read, but variables that are already set (in a pipeline) win.
-4. **The preflight** (live runs only). Every sign-in is tried without opening a chat. A problem stops the run
-   with its exit code, before any test runs. A device-code sign-in is asked for only with `pytest -s` in a
-   terminal; otherwise the test user's sign-in must be saved first, with `csfoundry signin`.
+4. **The preflight** (live runs and rejudges). Every sign-in is tried without opening a chat; a rejudge tries only
+   the judge's. A problem stops the run with its exit code, before any test runs. A device-code sign-in is asked
+   for only with `pytest -s` in a terminal; otherwise the test user's sign-in must be saved first, with
+   `csfoundry signin`.
 5. **Each test runs.** `cf.start` opens a chat:
    - live: through the agent's channel, signed in as its settings say;
-   - replay: from the test's recording, `recordings/<test file>/<test>.json`.
+   - replay and rejudge: from the test's recording, `recordings/<test file>/<test>.json`.
    Each step keeps a turn: what was sent and what the agent answered. In a replay, what the test sends must be
    what was recorded, else the test has changed and must be recorded again.
 6. **Checks and judges.** Each check grades the reply and keeps its result. A failed check raises
-   `AssertionError`, so pytest shows the reason. A judge is called in a live run; a replay reuses its saved
-   result. A judge gets the reply's messages, each card in full as its JSON and the quick replies, masked.
-   With `whole_chat=True` it scores every turn, and the chat passes only when every turn passes. A problem that
-   is not the agent's fault raises `RuntimeError` with a kind, like `sign-in: ...`.
+   `AssertionError`, so pytest shows the reason. A judge is called in a live run and in a rejudge; a replay
+   reuses its saved result. A judge gets the reply's messages, each card in full as its JSON and the quick
+   replies, masked. With `whole_chat=True` it scores every turn, and the chat passes only when every turn passes.
+   A problem that is not the agent's fault raises `RuntimeError` with a kind, like `sign-in: ...`.
 7. **After each test.** The plugin notes how the test ended. In a recording run it saves the test's recording,
-   masked, unless a problem (not the agent) stopped the test: then the old recording stays.
+   masked, unless a problem (not the agent) stopped the test: then the old recording stays. A rejudge with
+   `--record` saves only the new judge results: the recorded chats stay exactly as they were.
 8. **At the end.** The exit code comes from how the tests ended (the first problem to fix wins). The plugin
    writes `summary.md` and `report.html` in `runs/<when it started>/`, and deletes the private folders of runs
-   older than `[privacy] keep_private_days`.
+   older than `[privacy] keep_private_days`. A rejudge's reports also show each judge call's verdict in the
+   recording and in this run, side by side.
 
 ## Why it works this way
 
@@ -58,4 +62,7 @@ This page follows one run from start to end, and names the file that does each p
 - **One recording per test.** A test's chats, judge results and Dataverse reads are saved together, so the replay
   of a test needs nothing else.
 - **Plain checks first, judges where a rule can't decide.** Plain checks are free, exact and easy to explain.
+- **Rejudge on the same chats.** A judge's verdict can change with its model, deployment, threshold or SDK
+  version. Asking the new judge about the very chats the old one saw shows what changed, at the cost of the judge
+  calls only.
 - **Masked everywhere.** Recordings, reports, judge calls and printed reasons go through `masking.py`.

@@ -42,7 +42,8 @@ Commands:
   csfoundry signin <folder>      sign in once as each agent's test user (--agent NAME for one agent)
   csfoundry run <folder>         run the project's tests with pytest: replays of their recordings
       --live                     talk to the real agents and judges (needs CSFOUNDRY_LIVE=1)
-      --record                   with --live: save each test's chats as its recording
+      --rejudge                  replay the chats, but call the real judges (needs CSFOUNDRY_LIVE=1)
+      --record                   save each test's chats (with --live) or new judge results (with --rejudge)
   csfoundry skills <folder>      write the skills for Claude Code, Codex and GitHub Copilot into a folder
 """
 
@@ -218,14 +219,14 @@ def user_scopes(agent):
 
 
 def run_command(words):
-    """csfoundry run <folder> [--live] [--record]: run the project's tests with pytest. Gives back pytest's exit
-    code, which csfoundry's pytest plugin sets (exit_codes.py)."""
+    """csfoundry run <folder> [--live | --rejudge] [--record]: run the project's tests with pytest. Gives back
+    pytest's exit code, which csfoundry's pytest plugin sets (exit_codes.py)."""
     if len(words) == 0 or words[0].startswith("--"):
-        print("Usage: csfoundry run <project folder> [--live] [--record]")
+        print("Usage: csfoundry run <project folder> [--live | --rejudge] [--record]")
         return exit_codes.CONFIG
     for word in words[1:]:
-        if word not in ["--live", "--record"]:
-            print("Unknown option " + word + ". csfoundry run knows --live and --record.")
+        if word not in ["--live", "--rejudge", "--record"]:
+            print("Unknown option " + word + ". csfoundry run knows --live, --rejudge and --record.")
             return exit_codes.CONFIG
     # pytest runs in a process of its own, so it loads csfoundry's plugin itself (this process has already
     # imported csfoundry). The folder's pytest.ini makes it pytest's root, where the plugin finds csfoundry.toml.

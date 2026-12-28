@@ -12,6 +12,7 @@ student wrote it by hand, and that student must be able to explain every line.
 - Never open, print or copy a `.env` file. Code reads only the variable names it needs.
 - Never print or save tokens, secrets, IDs or e-mail addresses: everything goes through `masking.py`.
 - No live calls (agents, judges, Dataverse) except in a live run, and only with `--live` and `CSFOUNDRY_LIVE=1`.
+  A rejudge (`--rejudge` and `CSFOUNDRY_LIVE=1`) calls the judges only.
 - New packages only with the owner's OK, from the approved feed (`https://packagefeedproxy.microsoft.io/pypi/simple/`),
   pinned in `requirements.lock.txt` or `requirements-dev.lock.txt`.
 - Commit or push only when the owner asks.

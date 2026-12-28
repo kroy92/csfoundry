@@ -31,7 +31,7 @@ dev = ["coverage", "ruff"]
 [project.scripts]
 csfoundry = "csfoundry.cli:main"
 
-# pytest loads csfoundry's options (--live, --record) and its reports in every project that installs it.
+# pytest loads csfoundry's options (--live, --rejudge, --record) and its reports in every project that installs it.
 [project.entry-points.pytest11]
 csfoundry = "csfoundry.pytest_plugin"
 

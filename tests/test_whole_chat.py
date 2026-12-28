@@ -146,7 +146,7 @@ def test_a_whole_chat_passes_only_when_every_turn_passes(monkeypatch, tmp_path):
     assert run.current()["checks"][-1]["reason"] == turns + " (threshold 2)."
     chat = two_questions(monkeypatch, tmp_path, "replay")
     message_start = "^setup: judge call 1 judges the latest reply, but the recording judged the whole chat"
-    with pytest.raises(RuntimeError, match=message_start + "; record the test again"):
+    with pytest.raises(RuntimeError, match=message_start + "; judge the test again with pytest --rejudge --record"):
         cf.judge(chat, "relevance")
 
 

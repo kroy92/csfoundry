@@ -1,8 +1,10 @@
-"""The run's state: replay or live, the project, and what each test did.
+"""The run's state: replay, live or rejudge, the project, and what each test did.
 
 The pytest plugin (pytest_plugin.py) sets it up when pytest starts, and the test API reads it:
 - mode: "replay" (the default: each chat comes from the test's recording, and nothing is called), "live" (the
-  real agents and judges) or "record" (live, and then each test's chats are saved as its recording);
+  real agents and judges), "record" (live, and then each test's chats are saved as its recording), "rejudge"
+  (the chats come from the recordings, but the real judges are called) or "rejudge and record" (a rejudge, and
+  then each test's new judge results replace the old ones in its recording);
 - the project's folder and settings, and the run's own folder for its reports and private files;
 - the pacing of messages, and how many judge calls the run has made.
 """
@@ -35,7 +37,12 @@ def setup(mode, folder, settings, run_folder):
 
 
 def is_live():
-    """True when the run talks to the real agents and judges."""
+    """True when the run talks to the real agents: a live or recording run. A rejudge replays the chats."""
+    return RUN["mode"] == "live" or RUN["mode"] == "record"
+
+
+def calls_judges():
+    """True when the run calls the real judges: every run but a replay."""
     return RUN["mode"] != "replay"
 
 
@@ -46,14 +53,14 @@ def test_name():
 
 
 def current():
-    """What the running test has done so far. Its first step makes its record, which in a replay holds its
-    recording (None when it has none yet)."""
+    """What the running test has done so far. Its first step makes its record, which in a replay or a rejudge
+    holds its recording (None when it has none yet)."""
     name = test_name()
     if name == "":
         raise RuntimeError("setup: csfoundry's steps and checks work inside a test that pytest runs")
     if name not in TESTS:
         record = {"name": name, "chats": [], "checks": [], "judged": [], "dataverse": [], "recording": None}
-        if RUN["mode"] == "replay" and RUN["folder"] is not None:
+        if not is_live() and RUN["folder"] is not None:
             record["recording"] = recordings.load(recordings.path_of(RUN["folder"], name))
         TESTS[name] = record
     return TESTS[name]

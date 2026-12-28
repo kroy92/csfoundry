@@ -5,6 +5,8 @@ own exit code (exit_codes.py). Nothing here opens a chat or asks the judge to sc
   reached). Its sign-in cards can be answered: an SSO sign-in is saved, a manual one has a person there (3).
 - The judge's service takes its sign-in: it lists its models, which costs nothing (3, or 4).
 - Dataverse's sign-in gives a token (3).
+A rejudge (pytest --rejudge) replays the chats and calls only the judges, so its preflight checks only the judge:
+its variables and its sign-in.
 """
 
 import requests
@@ -28,9 +30,7 @@ def run_preflight(settings, folder, attended):
 
 def preflight(settings, folder, attended):
     """Check a project before its first chat. Gives back the problems, each as [exit code, words]."""
-    problems = []
-    for name in project.not_set(project.variables_of(settings)):
-        problems.append([exit_codes.SIGN_IN, "The environment variable " + name + " is not set."])
+    problems = variables_not_set(project.variables_of(settings))
     # Without its variables no sign-in can work, so the rest waits until they are set.
     if len(problems) > 0:
         return problems
@@ -46,6 +46,28 @@ def preflight(settings, folder, attended):
             dataverse_token(settings["dataverse"])
         except RuntimeError as error:
             problems.append([exit_codes.code_of(str(error)), "Dataverse: " + str(error)])
+    return problems
+
+
+def judge_preflight(settings):
+    """Check only the judge, before a rejudge's first judge call. Gives back the problems, each as [exit code,
+    words]."""
+    if "judge" not in settings:
+        return [[exit_codes.CONFIG, "A rejudge calls the judge, but csfoundry.toml has no [judge] table."]]
+    problems = variables_not_set(project.service_variables(settings["judge"]))
+    if len(problems) > 0:
+        return problems
+    problem = judge_problem(settings["judge"])
+    if problem != "":
+        problems.append([exit_codes.code_of(problem), "Judge: " + problem])
+    return problems
+
+
+def variables_not_set(names):
+    """A problem for each of these environment variables that is not set."""
+    problems = []
+    for name in project.not_set(names):
+        problems.append([exit_codes.SIGN_IN, "The environment variable " + name + " is not set."])
     return problems
 
 

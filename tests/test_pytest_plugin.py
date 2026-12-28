@@ -1,6 +1,6 @@
 """csfoundry's pytest plugin (pytest_plugin.py): each test runs pytest in its own process on a made-up project,
-so the plugin's state never mixes with this run's. A made-up agent (the project's conftest.py) answers live
-chats, so nothing is called."""
+so the plugin's state never mixes with this run's. A made-up agent and judge (the project's conftest.py) answer
+live chats and judge calls, so nothing is called."""
 
 import json
 import sys
@@ -82,15 +82,15 @@ def make_project(pytester, tests_text):
     return folder
 
 
-def add_recording(folder):
-    """The recording of test_opening_hours."""
+def add_recording(folder, recording):
+    """A recording of test_opening_hours."""
     (folder / "recordings" / "test_helper").mkdir(parents=True)
     path = folder / "recordings" / "test_helper" / "test_opening_hours.json"
-    path.write_text(json.dumps(RECORDING), encoding="utf-8")
+    path.write_text(json.dumps(recording), encoding="utf-8")
 
 
 def test_a_project_replays_its_recordings_by_default(pytester):
-    add_recording(make_project(pytester, TEST_TEXT))
+    add_recording(make_project(pytester, TEST_TEXT), RECORDING)
     result = pytester.runpytest_subprocess()
     assert result.ret == 0
     result.assert_outcomes(passed=1)
@@ -101,15 +101,21 @@ def test_a_project_replays_its_recordings_by_default(pytester):
     assert "We open at 9." in (run_folder / "report.html").read_text("utf-8")
 
 
-def test_live_needs_the_switch_and_record_needs_live(pytester, monkeypatch):
+def test_live_and_rejudge_need_the_switch_and_record_needs_one_of_them(pytester, monkeypatch):
     make_project(pytester, TEST_TEXT)
     monkeypatch.delenv("CSFOUNDRY_LIVE", raising=False)
     result = pytester.runpytest_subprocess("--live")
     assert result.ret == 2
     result.stderr.fnmatch_lines(["*it needs CSFOUNDRY_LIVE=1 as well as --live*"])
+    result = pytester.runpytest_subprocess("--rejudge")
+    assert result.ret == 2
+    result.stderr.fnmatch_lines(["*A rejudge calls the real judges, so it needs CSFOUNDRY_LIVE=1 as well*"])
     result = pytester.runpytest_subprocess("--record")
     assert result.ret == 2
-    result.stderr.fnmatch_lines(["*--record saves what a live run did, so it needs --live too*"])
+    result.stderr.fnmatch_lines(["*--record saves what a live run or a rejudge did, so it needs --live or --rejudge*"])
+    result = pytester.runpytest_subprocess("--live", "--rejudge")
+    assert result.ret == 2
+    result.stderr.fnmatch_lines(["*--live talks to the real agents and --rejudge replays their chats*"])
 
 
 def test_a_recording_run_saves_each_test_and_its_replay_passes(pytester, monkeypatch):
@@ -176,7 +182,7 @@ def test_the_exit_code_is_the_first_problem_to_fix(pytester):
 def test_a_test_stopped_by_a_problem_keeps_its_old_recording(pytester, monkeypatch):
     stopped = TEST_TEXT.replace('cf.send(chat, "When do you open?")', 'raise RuntimeError("timeout: made-up")')
     folder = make_project(pytester, stopped)
-    add_recording(folder)
+    add_recording(folder, RECORDING)
     (folder / "conftest.py").write_text(FAKES_TEXT, encoding="utf-8")
     monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
     result = pytester.runpytest_subprocess("--live", "--record")
@@ -184,6 +190,77 @@ def test_a_test_stopped_by_a_problem_keeps_its_old_recording(pytester, monkeypat
     result.stdout.fnmatch_lines(["Not recorded, because a problem stopped it (an old recording, if any, stays): *"])
     saved = json.loads((folder / "recordings" / "test_helper" / "test_opening_hours.json").read_text("utf-8"))
     assert saved == RECORDING
+
+
+JUDGE_TEXT = """
+[judge]
+endpoint = "env:JUDGE_ENDPOINT"
+deployment = "gpt-4.1-mini"
+"""
+# The judge's result in the recording: a pass.
+ON_TOPIC = {"relevance": 4.0, "relevance_result": "pass", "relevance_reason": "On topic.", "relevance_threshold": 3}
+# The project's conftest.py for a rejudge: a made-up judge that fails the reply, a preflight that finds nothing,
+# and an agent that must never be called.
+REJUDGE_FAKES_TEXT = """from csfoundry import chat, judges, preflight
+
+OFF_TOPIC = {"relevance": 2.0, "relevance_result": "fail", "relevance_reason": "Off topic.", "relevance_threshold": 3}
+
+
+def no_agent(*args):
+    raise AssertionError("a rejudge called the agent")
+
+
+def make_evaluator(name, settings, threshold):
+    def evaluate(**inputs):
+        return OFF_TOPIC
+
+    return evaluate
+
+
+def judge_preflight(settings):
+    return []
+
+
+chat.open_live = no_agent
+chat.channel_of = no_agent
+judges.make_evaluator = make_evaluator
+preflight.judge_preflight = judge_preflight
+"""
+
+
+def test_a_rejudge_calls_only_the_judges_and_can_save_their_new_results(pytester, monkeypatch):
+    folder = make_project(pytester, TEST_TEXT + '    cf.judge(chat, "relevance")\n')
+    (folder / "csfoundry.toml").write_text(SETTINGS_TEXT + JUDGE_TEXT, encoding="utf-8")
+    recording = dict(RECORDING)
+    recording["judged"] = [{"judge": "relevance", "result": ON_TOPIC, "whole_chat": False}]
+    add_recording(folder, recording)
+    (folder / "conftest.py").write_text(REJUDGE_FAKES_TEXT, encoding="utf-8")
+    monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
+    path = folder / "recordings" / "test_helper" / "test_opening_hours.json"
+
+    # The new judge fails the reply that the recording's judge passed. The reports show both verdicts.
+    result = pytester.runpytest_subprocess("--rejudge")
+    assert result.ret == 1
+    result.stdout.fnmatch_lines(["*judge relevance: Score 2.0 (threshold 3). Off topic.*"])
+    result.stdout.fnmatch_lines(["csfoundry: rejudge run, exit code 1: the agent failed a check"])
+    run_folder = list((folder / "runs").iterdir())[0]
+    row = "| relevance | pass, score 4.0 (threshold 3) | fail, score 2.0 (threshold 3) |"
+    assert "| tests/test_helper.py::test_opening_hours " + row in (run_folder / "summary.md").read_text("utf-8")
+    assert (run_folder / "private" / "judge_calls" / "1_relevance.json").is_file()
+    assert json.loads(path.read_text("utf-8")) == recording  # without --record the recording stays
+
+    # With --record the new result replaces the old one, and the chats stay as they were.
+    result = pytester.runpytest_subprocess("--rejudge", "--record")
+    assert result.ret == 1
+    result.stdout.fnmatch_lines(["Saved the new judge results of 1 test(s) in *"])
+    saved = json.loads(path.read_text("utf-8"))
+    assert saved["chats"] == RECORDING["chats"]
+    assert saved["judged"][0]["result"]["relevance_reason"] == "Off topic."
+    # A replay then gives the new verdict, with no judge called.
+    monkeypatch.delenv("CSFOUNDRY_LIVE")
+    result = pytester.runpytest_subprocess()
+    assert result.ret == 1
+    result.stdout.fnmatch_lines(["*judge relevance: Score 2.0 (threshold 3). Off topic.*"])
 
 
 def test_settings_with_mistakes_stop_the_run(pytester):
@@ -194,7 +271,7 @@ def test_settings_with_mistakes_stop_the_run(pytester):
     result.stderr.fnmatch_lines(["*csfoundry.toml has problems:*", "*transport: 'web' must be one of*"])
 
 
-def test_a_new_projects_first_run_says_how_to_record(pytester):
+def test_a_new_projects_first_run_says_how_to_record(pytester, monkeypatch):
     folder = pytester.path / "faq"
     assert cli.main(["new", str(folder)]) == 0
     result = pytester.runpytest_subprocess(str(folder))
@@ -204,6 +281,11 @@ def test_a_new_projects_first_run_says_how_to_record(pytester):
     result = pytester.run(sys.executable, "-m", "csfoundry", "run", str(folder))
     assert result.ret == 2
     result.stdout.fnmatch_lines(["csfoundry: replay run, exit code 2: a mistake in the settings or a test"])
+    # It passes its options on to pytest.
+    monkeypatch.delenv("CSFOUNDRY_LIVE", raising=False)
+    result = pytester.run(sys.executable, "-m", "csfoundry", "run", str(folder), "--rejudge")
+    assert result.ret == 2
+    result.stderr.fnmatch_lines(["*A rejudge calls the real judges, so it needs CSFOUNDRY_LIVE=1*"])
     assert cli.main(["run"]) == 2
     assert cli.main(["run", str(folder), "--fast"]) == 2
 

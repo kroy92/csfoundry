@@ -16,7 +16,8 @@ agent's reply. A check that fails says what was expected and what was found.
   [Start on a new computer](https://github.com/kroy92/csfoundry#start-on-a-new-computer).
 - Never open, print or copy a `.env` file. Tell the person which names to fill in.
 - Ask the person before any live run (`--live`). It talks to the real agent and judge, uses the agent's
-  message limit, and costs money. It also needs `CSFOUNDRY_LIVE=1`.
+  message limit, and costs money. Ask before a rejudge (`--rejudge`) too: it calls only the judge, which also
+  costs money. Both need `CSFOUNDRY_LIVE=1`.
 - In `csfoundry.toml`, write IDs, addresses and secrets as `env:NAME`, never as values.
 - Some steps only a person can do: publish or share the agent, make app registrations, give consent, sign in.
   List them for the person, then wait.
@@ -107,6 +108,10 @@ agent's reply. A check that fails says what was expected and what was found.
    ```
 
    A replay of a test that now sends something else stops with "record the test again".
+
+   If only a test's judges changed (a judge added, or a new `expected=`), its recorded chats are still good, and
+   a replay would reuse the old judge results. Ask first, then call only the judges and save their new results:
+   `pytest tests/test_returns.py --rejudge --record`. The agent is not called.
 
 Done when every main task and every "must never" in the plan has a test, and `pytest` passes on the replay.
 
