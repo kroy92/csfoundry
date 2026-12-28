@@ -42,7 +42,7 @@ This is the first one. It ends when csfoundry can sign in to the agent and to th
    | No authentication, "Require secured access" on | `directline_secret` |
    | Authenticate with Microsoft | `user_device_code` (on a laptop) or `user_cached` (in a pipeline) |
    | Authenticate manually, with a sign-in card in the chat | `directline_secret`, plus `sign_in` (see the [sign-in guide](https://github.com/kroy92/csfoundry/blob/main/docs/sign-in.md)) |
-   | Built on the Microsoft Copilot harness and shared with an app | `app_certificate`, or another `app_` method |
+   | Built on the Microsoft Copilot harness (it has no Direct Line) | `user_device_code`, as a signed-in test user; an `app_` method only where the environment allows app-only access |
 
    Only the Agents SDK (the `user_` and `app_` methods) shows which tools the agent used.
 

@@ -3,7 +3,8 @@
 - checks of your own (cf.check, cf.trace_of);
 - global variables set as a chat opens, on both channels (chat.py, directline.py, agents_sdk.py);
 - one message of a reply, and answers for named card boxes;
-- agent judges that get the tool calls of earlier turns, and rubrics that read every tool call.
+- agent judges that get the tool calls of earlier turns, and rubrics that read every tool call;
+- a Microsoft Copilot harness agent's tool calls, from the toolCall entities on its progress messages.
 Made-up agents and services answer, so nothing is called."""
 
 import pytest
@@ -138,3 +139,50 @@ def test_judges_get_the_tool_calls_of_earlier_turns(monkeypatch, tmp_path):
         '- turn 1: cr1.action.GetOrder, arguments {"order": "1001"}, ended completed\n'
         '- turn 2: cr1.action.OpenTicket, arguments {"order": "1001"}, ended completed'
     )
+
+
+def tool_call_entity(status, more):
+    """A Microsoft Copilot harness agent's toolCall entity, in the shape CSE-Copilot sends it (with made-up
+    values): the harness sends no planner events, only these on its progress (typing) messages."""
+    entity = {"type": "toolCall", "toolCallId": "call-1", "toolName": "GetOrderStatus", "toolKind": "tool"}
+    entity["componentSchemaName"] = "cr1_copilot.tool.GetOrderStatus_x1"
+    entity["toolCategory"] = "Flow"
+    entity["status"] = status
+    entity["filledParameters"] = {"text": "1001"}
+    for key in more:
+        entity[key] = more[key]
+    return {"type": "typing", "entities": [entity]}
+
+
+def test_a_copilot_harness_agents_tool_calls_come_from_its_tool_call_entities(monkeypatch, tmp_path):
+    finished = {"durationMs": 2340, "result": {"status": "Shipped"}}
+    reply = [
+        tool_call_entity("started", {}),
+        tool_call_entity("completed", finished),
+        message("Order 1001 has shipped."),
+    ]
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    run.RUN["keep_going"] = True
+    fake_agent(monkeypatch, [message("Hi")], [reply])
+    chat = cf.start("helper")
+    cf.send(chat, "What's the status of order 1001?")
+    # Checks name a tool by its toolName; the trace keeps its component's whole name too.
+    cf.expect_tools_all(chat, ["GetOrderStatus"])
+    cf.expect_tool_args(chat, "GetOrderStatus", {"text": "1001"})
+    cf.expect_tool_outcome(chat, "GetOrderStatus", "completed")
+    found = []
+    for check in run.current()["checks"]:
+        found.append(check["result"])
+    assert found == ["pass", "pass", "pass"]
+    call = cf.trace_of(chat)["tool_calls"][0]
+    assert call["name"] == "cr1_copilot.tool.GetOrderStatus_x1" and call["short_name"] == "GetOrderStatus"
+    assert call["observation"] == {"status": "Shipped"} and call["execution_s"] == 2.34
+    # No planner lists the tools it could have chosen, so the agent judges see only the tool it called.
+    definitions = foundry_inputs.tool_definitions_of(chat)
+    assert definitions == [
+        {
+            "name": "cr1_copilot.tool.GetOrderStatus_x1",
+            "description": "",
+            "parameters": {"type": "object", "properties": {"text": {"type": "string"}}},
+        }
+    ]

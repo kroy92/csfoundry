@@ -80,8 +80,9 @@ Then, in `my-agent-tests`:
 5. From then on, `csfoundry run .` (or `pytest`) replays them.
 
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
-[examples/shop](examples/shop) tests three public sample agents: CSE-Policy and CSE-Classic over Direct Line,
-and CSE-Orders over the Agents SDK as a signed-in test user. Its 24 tests were recorded live, and replay offline.
+[examples/shop](examples/shop) tests four public sample agents: CSE-Policy and CSE-Classic over Direct Line,
+and CSE-Orders and CSE-Copilot (built on the Microsoft Copilot harness) over the Agents SDK as a signed-in test
+user. Its 27 tests were recorded live, and replay offline.
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 

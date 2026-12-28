@@ -125,7 +125,8 @@ printed or saved.
    **Connection string** (Channels > App) as `connection_url`. Check the agent's other channels: sharing it with the
    app doesn't protect a channel anyone can open.
 4. The environment must allow app-only (S2S) access; where it doesn't, the service answers "App-only S2S access is
-   not enabled for this environment" (405), and the agent can be tested only as a signed-in user.
+   not enabled for this environment" (405), and the agent can be tested only as a signed-in user. A Copilot harness
+   agent set to No authentication takes a signed-in user too: `examples/shop` tests CSE-Copilot that way.
 
 Least access: the app has only the application permission, and only the agents shared with it.
 

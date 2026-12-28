@@ -1,4 +1,4 @@
-# The example project: two public sample agents (csevals' docs/sample-agents.md), tested with short Python
+# The example project: four public sample agents (csevals' docs/sample-agents.md), tested with short Python
 # tests. Plain "pytest" in this folder replays their recordings. To run them against the real agents, fill in
 # .env (see .env.example), then set CSFOUNDRY_LIVE=1 and run "pytest --live".
 schema = 1
@@ -40,6 +40,21 @@ turn_timeout_s = 120
 # Its "Create ticket" tool saves a row in Dataverse. The sample agents' environment is a test one, so the ticket
 # test may write there.
 writes_allowed = true
+
+# CSE-Copilot is built on the Microsoft Copilot harness: the same gov.uk guide as CSE-Policy, and CSE-Orders'
+# order-status workflow as its tool. That harness has no Native app channel (no Direct Line), and its environment
+# refuses app-only sign-ins, so csfoundry talks to it through the Agents SDK as the signed-in test user. Sign in
+# once with "csfoundry signin . --agent copilot". Each message uses the environment's Copilot Credits.
+[agents.copilot]
+role = "CSE-Copilot: answers questions about UK rules for shops on returns and refunds from the gov.uk guide in its knowledge, in the language of the question, with short answers. When asked about an order number, it uses the CSE Get order status workflow."
+transport = "agents_sdk"
+environment_id = "env:COPILOT_ENVIRONMENT_ID"
+schema_name = "env:COPILOT_SCHEMA_NAME"
+auth = "user_device_code"
+tenant_id = "env:COPILOT_TENANT_ID"
+client_id = "env:COPILOT_CLIENT_ID"
+user = "env:COPILOT_TEST_USER"
+turn_timeout_s = 120
 
 # The judge: a model deployment in a Microsoft Foundry resource (csevals' examples use the same one). It is a
 # reasoning model, which needs a newer API version than the SDK's own default.

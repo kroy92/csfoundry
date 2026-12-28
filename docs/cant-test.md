@@ -4,7 +4,12 @@
   SDK. Teams-only card features (cards that refresh themselves, choices the agent loads while the card is open),
   Teams message extensions and Microsoft 365 Copilot's own answers don't come over those channels.
 - **The Customer Conversation harness's own channels**, and voice (telephony, speech).
-- **A Microsoft Copilot harness agent over Direct Line:** it has no Native app channel. Use the Agents SDK.
+- **A Microsoft Copilot harness agent over Direct Line:** it has no Native app channel. Use the Agents SDK, as a
+  signed-in test user (`examples/shop/tests/test_copilot.py`); as an app only where the environment allows app-only
+  access.
+- **The tools a Microsoft Copilot harness agent could have chosen:** it sends no planner events, only a `toolCall`
+  entity for each tool it called. The tool checks work, but the agent judges (`tool_call_accuracy` and the others)
+  see only the tools it called, without their descriptions, and a rubric's `tools` read has no planner reasoning.
 - **A username and password sign-in:** it is blocked by multifactor authentication, and csfoundry never types a
   password. A test user signs in once with a device code or a browser.
 - **Buttons that only work in a chat window:** `Action.ShowCard`, `Action.ToggleVisibility`, `Action.OpenUrl`,
