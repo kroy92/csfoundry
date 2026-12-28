@@ -122,9 +122,11 @@ def variables_of(settings, agent_names=None):
     for name in settings.get("agents", {}):
         if agent_names is None or name in agent_names:
             names = names + agent_variables(settings["agents"][name])
-    for table in ["judge", "dataverse"]:
+    for table in ["judge", "dataverse", "content_safety"]:
         if table in settings:
             names = names + service_variables(settings[table])
+    for name in settings.get("judges", {}):
+        names = names + service_variables(settings["judges"][name])
     unique = []
     for name in names:
         if name not in unique:

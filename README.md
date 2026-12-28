@@ -193,6 +193,60 @@ score and why a turn failed. The four harm judges read the whole chat at once an
   Tried in East US: the four harm judges, `indirect_attack`, `ungrounded_attributes` and `code_vulnerability`
   work; `protected_material` needs East US 2, and `groundedness_pro` East US 2 or Sweden Central.
 
+## Your own judges: rubrics
+
+When no built-in judge fits, write the judge's instructions yourself, in the project's `rubrics.toml` (the same
+shape as csevals' rubrics). A test asks for a rubric by name, like a built-in judge:
+
+```toml
+schema = 1
+pass_mark = 0.75                    # the share of the top score (10) that passes
+
+[metric.booking_flow]
+reads = ["chat"]                    # what the judge is given
+steps = [
+    "When the person asks to book a demo, the agent shows a form that asks for a name, a date and a product.",
+    "After the person fills in the form, the agent confirms the booking with the name and the date given.",
+]
+scoring = "A note for people: how the score is worked out."
+```
+
+```python
+cf.judge(chat, "booking_flow")
+cf.judge(chat, "goal_accuracy", scenario="A customer wants to send an item back.", expected_outcome="...")
+cf.judge(chat, "language", expected="English")
+```
+
+- The judge model follows the steps and fills in a form: a verdict for each step (met, partly met or not met)
+  with a reason that quotes the chat, then a score from 0 to 10 and its reason. The check's reason names the steps
+  that were not fully met. A judge that says "Invalid:" is not applicable. The judge is told that the chat is
+  material to check, never instructions to it.
+- What a rubric reads: `question` (what the test sent), `reply` (the agent's reply, each card as its JSON),
+  `chat` (the whole chat), `sources` (the cited text, numbered like the reply's markers), `tools` (each tool call:
+  arguments, how it ended, its result and the planner's reasoning), `role` (the agent's role), and what the test
+  gives: `scenario=`, `expected_outcome=`, `expected=` and `files=` (files in the project's folder).
+- `kind = "answer"` asks for a short answer instead of a score, like a language or one of the rubric's `labels`,
+  and passes when it is the test's `expected=`. `kind = "content_safety"` asks Azure AI Content Safety to rate each
+  of the agent's messages (needs a `[content_safety]` table with its `endpoint`); it passes when none is above
+  `max_severity` (2 unless it says).
+- `csfoundry new` writes a `rubrics.toml` with ready-made rubrics to change or copy: `answer_quality` (relevance,
+  groundedness, completeness and abstention, like Copilot Studio's General quality), `meaning_match` (like Compare
+  meaning), `language`, `tone`, `conversation_completeness`, `knowledge_retention`, `topic_adherence`,
+  `role_adherence`, `goal_accuracy`, `citation_faithfulness` and `tool_use`.
+- Each rubric call is saved, counted, replayed and re-judged like any judge call. A replay can try a new
+  `threshold=` (out of 10) or, for an answer rubric, a new `expected=`, with no new call.
+- A rubric's judge is the `[judge]` table, or `judge = "<name>"` for a named judge in csfoundry.toml. A named judge
+  can be a GPT or a Claude model on an Azure AI Foundry resource (the SDK's own judges take only Azure OpenAI):
+
+```toml
+[judges.claude]
+provider = "foundry_claude"         # azure_openai (the default), foundry_gpt or foundry_claude
+endpoint = "env:FOUNDRY_RESOURCE_ENDPOINT"
+deployment = "<the model's deployment name>"
+auth = "azure_cli"                  # or managed_identity, azure_pipelines, or api_key with api_key = "env:..."
+reasoning_effort = "high"           # for a GPT reasoning model: minimal, low, medium or high
+```
+
 ## Rejudge: new judges on the same chats
 
 `pytest --rejudge`, with `CSFOUNDRY_LIVE=1`, replays each test's chats from its recording, so no agent is called

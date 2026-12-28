@@ -14,6 +14,7 @@ import os
 from csfoundry import project, recordings
 
 RUN = {"mode": "replay", "folder": None, "settings": {}, "run_folder": None, "judge_calls": 0, "keep_going": False}
+RUN["rubrics"] = {}
 # The least time between two messages ([limits] max_messages_per_minute), and when the last one was sent.
 RUN["gap_s"] = 0
 RUN["last_sent"] = None
@@ -32,6 +33,8 @@ def setup(mode, folder, settings, run_folder):
     RUN["last_sent"] = None
     # Whether a failed check lets the test go on (the plugin turns this on for a project's run).
     RUN["keep_going"] = False
+    # The project's own judges, from its rubrics.toml (rubrics.py); the plugin reads them.
+    RUN["rubrics"] = {}
     per_minute = settings.get("limits", {}).get("max_messages_per_minute")
     if per_minute:
         RUN["gap_s"] = 60 / per_minute

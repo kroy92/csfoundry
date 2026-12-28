@@ -217,7 +217,7 @@ def test_settings_with_mistakes_stop_the_run(pytester):
     (folder / "csfoundry.toml").write_text(SETTINGS_TEXT.replace("directline", "web", 1), encoding="utf-8")
     result = pytester.runpytest_subprocess()
     assert result.ret == 2
-    result.stderr.fnmatch_lines(["*csfoundry.toml has problems:*", "*transport: 'web' must be one of*"])
+    result.stderr.fnmatch_lines(["*The settings have problems:*", "*transport: 'web' must be one of*"])
 
 
 def test_a_new_projects_first_run_says_how_to_record(pytester, monkeypatch):

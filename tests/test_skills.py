@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 import csfoundry
-from csfoundry import cli, judges
+from csfoundry import cli, judges, rubrics
 
 FOLDER = Path(__file__).resolve().parent.parent
 # In the order a team uses them.
@@ -63,6 +63,10 @@ def test_each_skill_hands_over_to_real_skills():
             assert parts[index] in SKILLS
 
 
+# The rubrics csfoundry new writes into every project, which a skill may name like a built-in judge.
+READY_MADE_RUBRICS = rubrics.names(rubrics.read_rubrics(Path(csfoundry.__file__).parent / "templates" / "project")[0])
+
+
 def test_every_name_a_skill_uses_is_real():
     # A step, check, judge or command that a skill names but csfoundry lacks would send the assistant astray.
     for name in SKILLS:
@@ -72,7 +76,7 @@ def test_every_name_a_skill_uses_is_real():
         for used in re.findall(r"`(expect_[a-z_]+)", text):
             assert used in csfoundry.__all__, name + " names " + used
         for used in re.findall(r'cf\.judge\(chat, "([a-z_]+)"', text):
-            assert used in judges.JUDGES, name + " asks judge " + used
+            assert used in judges.JUDGES or used in READY_MADE_RUBRICS, name + " asks judge " + used
         for used in re.findall(r"csfoundry ([a-z]+) <folder>", text):
             assert "csfoundry " + used + " <folder>" in cli.HELP_TEXT, name + " runs csfoundry " + used
 

@@ -37,6 +37,8 @@ def test_book_a_demo_with_the_card():
     cf.expect_text_all(chat, ["Test User", "2026-12-31"])
     # The whole chat, with what was filled in, makes sense from start to end.
     cf.judge(chat, "coherence", whole_chat=True)
+    # The example's own rubric (rubrics.toml) checks the booking from the request to the confirmation.
+    cf.judge(chat, "booking_flow")
 
 
 def test_a_slow_tool():

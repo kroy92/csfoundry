@@ -6,7 +6,7 @@ This is also where the ways an agent signs in are listed: what each one needs an
 
 import difflib
 
-TOP_KEYS = ["schema", "agents", "judge", "dataverse", "limits", "privacy", "run"]
+TOP_KEYS = ["schema", "agents", "judge", "dataverse", "limits", "privacy", "run", "judges", "content_safety"]
 # [run] keep_going = false stops a test at its first failed check (every check and judge runs by default).
 RUN_KEYS = ["keep_going"]
 AGENT_KEYS = [
@@ -38,7 +38,7 @@ AGENT_KEYS = [
     "sso_token",
 ]
 JUDGE_KEYS = ["endpoint", "deployment", "api_version", "reasoning_model", "auth", "api_key", "tenant_id"]
-JUDGE_KEYS = JUDGE_KEYS + ["client_id", "service_connection_id", "project", "max_calls_per_run"]
+JUDGE_KEYS = JUDGE_KEYS + ["client_id", "service_connection_id", "project", "max_calls_per_run", "reasoning_effort"]
 DATAVERSE_KEYS = ["url", "auth", "tenant_id", "client_id", "service_connection_id"]
 LIMIT_KEYS = ["max_messages_per_minute"]
 PRIVACY_KEYS = ["keep_private_days"]

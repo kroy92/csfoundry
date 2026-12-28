@@ -17,6 +17,9 @@ This page follows one run from start to end, and names the file that does each p
 | `trace.py`, `trace_tools.py`, `cards.py` | Read a chat's turns: messages, cards, quick replies, citations, tool calls, events and timings. |
 | `checks.py`, `checks_cards_tools.py`, `similarity.py` | The plain checks, `expect_...`. |
 | `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge`: turn the chat (one reply or the whole chat, with each card as its JSON) into an evaluator's inputs, call it, and grade its verdict. |
+| `rubrics.py`, `rubric_judges.py`, `judge_models.py`, `content_safety.py` | Your own judges: read rubrics.toml, give the judge model what a rubric reads, ask it (Azure OpenAI, or GPT or Claude on Foundry), and read its form. |
+| `judge_records.py` | Save each live judge call, masked, and find each judge's result in a recording for a replay. |
+| `check_judges.py` | Check the named judges, `[content_safety]` and rubrics.toml, beside `check_project.py`. |
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
 | `recordings.py` | Save and load each test's recording. |
 | `pytest_plugin.py` | Connects all of this to pytest: options, preflight, recordings, exit code and reports. |

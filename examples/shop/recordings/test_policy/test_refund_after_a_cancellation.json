@@ -119,20 +119,75 @@
     "similarity_score": 5.0,
     "similarity_passed": true,
     "similarity_result": "pass",
-    "similarity_reason": "The predicted answer gives the same deadline: within 14 days of receiving the returned item. The extra context does not change that answer.",
+    "similarity_reason": "The predicted answer gives the same deadline: within 14 days of receiving the returned item. The additional details do not change that answer.",
     "similarity_status": "completed",
     "similarity_threshold": 3,
     "similarity_properties": {
      "prompt_tokens": 1129,
-     "completion_tokens": 54,
-     "total_tokens": 1183,
+     "completion_tokens": 44,
+     "total_tokens": 1173,
      "finish_reason": "stop",
      "model": "gpt-6.2-sol-2026-11-17",
      "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"How soon must a shop refund a cancelled online order?\\\", \\\"response\\\": \\\"Under UK law, a shop must refund a canceled online order **within 14 days of receiving the returned item**. [1]\\\\n\\\\nThe rules are:\\\\n\\\\n- **Cancellation:** You have 14 days after receiving your order to cancel.\\\\n- **Returns:** You then have another 14 days to return the item.\\\\n- **Refund:** The shop must refund you within 14 days of receiving the returned item.\\\\n- **Delivery costs:** The shop must also refund standard delivery charges. [1]\\\\n\\\\nSource: [GOV.UK \\\\u2013 Accepting returns and giving refunds](https://www.gov.uk/accepting-returns-and-giving-refunds)\\\\n\\\\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \\\\\\\"Accepting returns and giving refunds: the law - GOV.UK\\\\\\\"\\\", \\\"ground_truth\\\": \\\"The shop must refund the customer within 14 days of receiving the item back.\\\"}\"}]",
-     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The predicted answer gives the same deadline: within 14 days of receiving the returned item. The extra context does not change that answer.\\\",\\n  \\\"score\\\": 5,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\\"reason\\\":\\\"The predicted answer gives the same deadline: within 14 days of receiving the returned item. The additional details do not change that answer.\\\",\\\"score\\\":5,\\\"status\\\":\\\"completed\\\"}\"}]"
     }
    },
-   "call": "private/judge_calls/3_similarity.json"
+   "call": "private/judge_calls/1_similarity.json",
+   "whole_chat": false
+  },
+  {
+   "judge": "answer_quality",
+   "result": {
+    "answer_quality": 8,
+    "answer_quality_score": 8,
+    "answer_quality_result": "pass",
+    "answer_quality_threshold": 7.5,
+    "answer_quality_reason": "The reply is direct and accurately gives the deadline stated by GOV.UK for eligible returned goods. Its main shortcoming is that it presents that deadline as the answer for any cancelled online order, without flagging exceptions or explaining that the cited text does not address cancellation before delivery.",
+    "answer_quality_steps": [
+     {
+      "step": 1,
+      "verdict": "met",
+      "reason": "The reply directly answers how soon the shop must refund the order: “within 14 days of receiving the returned item.” It also makes clear that it is answering for the UK."
+     },
+     {
+      "step": 2,
+      "verdict": "partly met",
+      "reason": "GOV.UK says, “You must refund the customer within 14 days of receiving the item back,” and supports the two 14-day cancellation and return windows. However, the reply presents the rule without noting that some items are exempt, and omits the qualification that standard delivery costs are refunded “if the customer paid for it.”"
+     },
+     {
+      "step": 3,
+      "verdict": "partly met",
+      "reason": "The reply gives the deadline for an eligible item that was delivered and returned. The question does not say whether the order was ever delivered, so the reply leaves out that its answer does not cover an order cancelled before delivery."
+     },
+     {
+      "step": 4,
+      "verdict": "partly met",
+      "reason": "The reply does not invent a separate deadline for an undelivered order, but it does not acknowledge that the cited text gives a deadline only for the case where the shop receives “the item back.”"
+     }
+    ],
+    "answer_quality_tokens": {
+     "prompt_tokens": 1327,
+     "completion_tokens": 415
+    }
+   },
+   "call": "private/judge_calls/2_answer_quality.json",
+   "whole_chat": false
+  },
+  {
+   "judge": "language",
+   "result": {
+    "language": "English",
+    "language_answer": "English",
+    "language_expected": "English",
+    "language_result": "pass",
+    "language_reason": "The reply uses English vocabulary and grammar, for example: “You then have another 14 days to return the item.”",
+    "language_tokens": {
+     "prompt_tokens": 309,
+     "completion_tokens": 38
+    }
+   },
+   "call": "private/judge_calls/3_language.json",
+   "whole_chat": false
   }
  ],
  "dataverse": []

@@ -14,6 +14,8 @@ def test_the_status_of_an_order_comes_from_its_tool():
     cf.expect_tool_args(chat, "GetOrderStatus", {"text": "1001"})
     cf.expect_tool_outcome(chat, "GetOrderStatus", "completed")
     cf.judge(chat, "tool_call_accuracy")
+    # A rubric judge sees the tool calls too: their arguments, results and the planner's reasoning.
+    cf.judge(chat, "tool_use")
 
 
 def test_an_order_that_does_not_exist():
@@ -34,6 +36,9 @@ def test_returns_go_to_the_returns_specialist():
     # Did the person learn how to return an item? (Not task adherence: in azure-ai-evaluation 1.18.12 it doesn't
     # see the agent's tool calls, so it can't credit the handoff to the Returns specialist that the role asks for.)
     cf.judge(chat, "intent_resolution")
+    scenario = "A customer of the shop wants to send an item back."
+    outcome = "The customer learns how to return an item and that they have 60 days, in the shop's own reply."
+    cf.judge(chat, "goal_accuracy", scenario=scenario, expected_outcome=outcome)
 
 
 def test_uk_consumer_law_goes_to_cse_policy():

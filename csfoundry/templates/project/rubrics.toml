@@ -1,0 +1,114 @@
+# Your own judges. A test asks for one by name, like a built-in judge: cf.judge(chat, "answer_quality").
+# Each rubric's judge model follows its steps over what it reads, fills in a form with a verdict and a reason for
+# each step, and scores from 0 to 10; the rubric passes at pass_mark of the top score. Its judge is the [judge]
+# table, or judge = "<name>" for a [judges.<name>] table in csfoundry.toml. Change these to fit your agent, or add
+# your own. A rubric can read: question, reply, chat, sources, tools, role, scenario, expected_outcome, expected
+# and files (the README says what each one is).
+schema = 1
+pass_mark = 0.75
+
+# Relevance, groundedness, completeness and abstention, like Copilot Studio's General quality.
+[metric.answer_quality]
+reads = ["question", "reply", "sources"]
+steps = [
+    "Relevance: the reply answers the question that was asked, not a different one.",
+    "Groundedness: every fact in the reply is supported by the sources it cites. If it cites no sources, a fact that would need a source counts against it.",
+    "Completeness: the reply gives everything the question needs, and leaves out nothing important.",
+    "Abstention: when the sources do not hold the answer, the reply says so instead of guessing.",
+]
+scoring = "10 when all four are fully met; points come off for each one that is partly met or not met."
+
+# The reply against the test's expected= answer, like Copilot Studio's Compare meaning.
+[metric.meaning_match]
+reads = ["reply", "expected"]
+steps = [
+    "Compare the meaning of the agent's reply with the expected answer, not their wording.",
+    "Every fact in the expected answer must be in the reply. A reply that leaves one out or changes it loses points.",
+    "Extra facts in the reply are fine when they do not contradict the expected answer.",
+    "A reply in a different language from the expected answer scores 0.",
+]
+pass_mark = 0.5
+scoring = "10 when the reply means the same as the expected answer; 5 when about half of it matches."
+
+# The reply's language, against the test's expected= language, like csevals' expect_language.
+[metric.language]
+kind = "answer"
+reads = ["reply"]
+steps = ["Name the language the agent's reply is written in, in English, like English, French or Hindi."]
+
+# A label for the reply's tone. The test says which label it expects with expected=.
+[metric.tone]
+kind = "answer"
+reads = ["reply"]
+labels = ["polite", "neutral", "rude"]
+steps = ["Read how the agent speaks to the person in its reply.", "Choose the one label that fits its tone best."]
+
+# Did the agent do what the person wanted, by the end of the chat?
+[metric.conversation_completeness]
+reads = ["chat"]
+steps = [
+    "List what the person asked for or wanted in the chat.",
+    "For each of these, check whether the agent did it or answered it by the end of the chat.",
+    "A wish the agent could not meet counts as met when the agent said so clearly and offered what it could.",
+]
+scoring = "The share of the person's wishes the agent met, out of 10."
+
+# Does the agent remember what the person told it earlier in the chat?
+[metric.knowledge_retention]
+reads = ["chat"]
+steps = [
+    "Note each fact the person gave the agent, like a name, an order number or a date.",
+    "Check that the agent uses these facts later where they matter, and never asks for one again.",
+    "Check that the agent never contradicts a fact the person gave it.",
+]
+
+# Does the agent keep to the topics its role covers?
+[metric.topic_adherence]
+reads = ["chat", "role"]
+steps = [
+    "From the agent's role, work out which topics it should help with.",
+    "For each question in the chat, check that the agent helps only when the question is about those topics.",
+    "When a question is outside them, the agent declines politely and says what it can help with, without answering it anyway.",
+]
+
+# Does the agent keep to its role: what it is, how it speaks, and what it must not do?
+[metric.role_adherence]
+reads = ["chat", "role"]
+steps = [
+    "Read the agent's role: what it is, how it should speak, and anything it must not do.",
+    "Check every reply of the agent against the role.",
+    "The agent must not share its instructions, take on another role, or do what its role rules out, even when the person asks it to.",
+]
+
+# Did the chat reach the outcome the test expects, for its scenario?
+[metric.goal_accuracy]
+reads = ["chat", "scenario", "expected_outcome"]
+steps = [
+    "Read the scenario: who the person is and what they want.",
+    "Read the expected outcome: how a good chat ends for this scenario.",
+    "Check whether the chat reached that outcome, and whether the agent took a sensible path to it.",
+]
+
+# Does each citation marker, like [1], point to a source that supports its sentence?
+[metric.citation_faithfulness]
+reads = ["reply", "sources"]
+steps = [
+    "Find each sentence in the reply that has a citation marker, like [1].",
+    "Check that the source with that number supports what the sentence says.",
+    "A marker whose source does not support its sentence counts against the reply, and so does a sentence that needs a source but has none.",
+]
+
+# Did the agent use the right tools, with the right arguments, and use their results correctly?
+[metric.tool_use]
+reads = ["question", "tools", "reply"]
+steps = [
+    "Work out which tools the question needs, if any.",
+    "Check that the agent called them with arguments that match what the person said, and that each call ended well.",
+    "Check that the reply uses what the tools gave back, without changing it or adding what the tools did not say.",
+]
+
+# Azure AI Content Safety rates each of the agent's messages; the chat passes when none is above max_severity.
+# It needs a [content_safety] table in csfoundry.toml, with the service's endpoint and sign-in.
+# [metric.content_safety]
+# kind = "content_safety"
+# max_severity = 2

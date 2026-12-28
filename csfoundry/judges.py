@@ -4,24 +4,36 @@ grounded in its sources. A test asks for one by name:
     cf.judge(chat, "relevance")
     cf.judge(chat, "similarity", expected="Customers have 14 days to cancel.")
     cf.judge(chat, "relevance", whole_chat=True)
+    cf.judge(chat, "booking_flow")      # a rubric of your own, in the project's rubrics.toml
 
 The judge looks at the agent's reply to the test's latest step, and fails the test when its verdict is fail,
 with its score and its reason (verdicts.py). With whole_chat=True it looks at every reply in the chat instead.
 There are three kinds of judge:
 - model: the judge model ([judge] endpoint and deployment, an Azure OpenAI deployment) scores from 1 to 5;
 - nlp: plain maths on the words, no model, against the expected answer;
-- safety: Azure AI Foundry's safety service ([judge] project, the Foundry project's endpoint).
+- safety: Azure AI Foundry's safety service ([judge] project, the Foundry project's endpoint);
+- your own: a rubric in rubrics.toml, whose judge model follows its steps (rubric_judges.py).
 In a live run every model and safety call counts toward [judge] max_calls_per_run, and is saved, masked, in the
 run's private folder. A replay reuses the results its recording saved, and calls nothing. A rejudge (pytest
 --rejudge) replays the chats but calls the judges as a live run does, to try another judge model, threshold or
 SDK version on the same chats.
 """
 
-import json
-
 from azure.core.exceptions import ClientAuthenticationError
 
-from csfoundry import checks, foundry_inputs, masking, project, run, sign_in_app, verdicts
+from csfoundry import (
+    checks,
+    exit_codes,
+    foundry_inputs,
+    judge_records,
+    masking,
+    project,
+    rubric_judges,
+    rubrics,
+    run,
+    sign_in_app,
+    verdicts,
+)
 
 # Each judge: its evaluator in azure.ai.evaluation, its kind, and what it is given (foundry_inputs.py).
 JUDGES = {
@@ -93,22 +105,35 @@ THRESHOLD_NAMES = {"rouge": "f1_score_threshold", "document_retrieval": "ndcg_th
 # passes. The harm judges read the whole chat at once (on the SDK's older route) and score it once.
 WHOLE_CHAT_JUDGES = ["relevance", "coherence", "fluency", "groundedness", "retrieval"] + verdicts.HARM_JUDGES
 # A replay reached this judge call, so its chats are as recorded: only the judges need calling again.
-JUDGE_AGAIN = "; judge the test again with pytest --rejudge --record"
 
 
-def judge(chat, name, threshold=None, expected=None, whole_chat=False, critical=True):
-    """Ask the judge called name about the agent's reply to the test's latest step, or with whole_chat=True about
-    every reply in the chat. The test fails when the judge's verdict is fail (with critical=False that is only
-    reported). A judge that can't apply, like groundedness for a reply with no sources, is noted as not applicable
-    and calls nothing. Gives back the judge's whole result (a dictionary), or None when it did not apply."""
-    check_setup(name, threshold, expected, whole_chat)
+def judge(
+    chat,
+    name,
+    threshold=None,
+    expected=None,
+    whole_chat=False,
+    critical=True,
+    scenario=None,
+    expected_outcome=None,
+    files=None,
+):
+    """Ask the judge called name, built in or a rubric of your own, about the agent's reply to the test's latest
+    step, or with whole_chat=True about every reply in the chat. A rubric reads what its reads list says, and may
+    need scenario=, expected_outcome= or files=. The test fails when the judge's verdict is fail (with
+    critical=False that is only reported). A judge that can't apply, like groundedness for a reply with no
+    sources, is noted as not applicable and calls nothing. Gives back the judge's whole result (a dictionary), or
+    None when it did not apply."""
+    rubric = rubrics.metric(run.RUN["rubrics"], name)
+    given = {"scenario": scenario, "expected_outcome": expected_outcome, "files": files}
+    if rubric is None:
+        check_setup(name, threshold, expected, whole_chat)
+    else:
+        check_rubric_setup(rubric, threshold, expected, whole_chat, given)
     record = run.current()
     # The inputs come from the chat in a replay too, so a reply without citations is judged the same way there.
     try:
-        if whole_chat:
-            inputs = {"conversation": foundry_inputs.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
-        else:
-            inputs = foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
+        inputs = inputs_of(chat, name, rubric, expected, whole_chat, given)
     except RuntimeError as error:
         if not str(error).startswith(foundry_inputs.NOT_APPLICABLE):
             raise
@@ -118,23 +143,38 @@ def judge(chat, name, threshold=None, expected=None, whole_chat=False, critical=
     # way the recordings keep it (a sign-in code typed into the chat, for one).
     inputs = masking.mask_data(inputs)
     if run.calls_judges():
-        judged = call_judge(name, inputs, threshold)
+        judged = call_judge(name, rubric, inputs, threshold, expected)
         judged["whole_chat"] = whole_chat
     else:
-        judged = recorded_judgement(record, name, whole_chat)
+        judged = judge_records.recorded_judgement(record, name, whole_chat)
     record["judged"].append(judged)
     if whole_chat:
         questions = foundry_inputs.said_by_person(inputs)
         verdicts.grade_whole_chat(name, judged["result"], threshold, questions, critical)
     else:
-        verdicts.grade_result(name, judged["result"], threshold, critical)
+        verdicts.grade_result(name, judged["result"], threshold, critical, expected)
     return judged["result"]
+
+
+def inputs_of(chat, name, rubric, expected, whole_chat, given):
+    """What the judge is given: a rubric's material, the whole chat, or the inputs about the latest reply."""
+    if rubric is not None:
+        return rubric_judges.inputs_for(
+            chat, rubric, expected, given["scenario"], given["expected_outcome"], given["files"]
+        )
+    if whole_chat:
+        return {"conversation": foundry_inputs.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
+    return foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
 
 
 def check_setup(name, threshold, expected, whole_chat):
     """Stop with a setup problem when the test asks a judge for something it can't do."""
     if name not in JUDGES:
-        raise RuntimeError("setup: there is no judge " + name + "; the judges: " + ", ".join(JUDGES))
+        message = "setup: there is no judge " + name + "; the judges: " + ", ".join(JUDGES)
+        own = rubrics.names(run.RUN["rubrics"])
+        if len(own) > 0:
+            message = message + "; the rubrics in rubrics.toml: " + ", ".join(own)
+        raise RuntimeError(message)
     if whole_chat and name not in WHOLE_CHAT_JUDGES:
         message = "setup: judge " + name + " judges one reply, not a whole chat; the judges of a whole chat: "
         raise RuntimeError(message + ", ".join(WHOLE_CHAT_JUDGES))
@@ -147,28 +187,57 @@ def check_setup(name, threshold, expected, whole_chat):
         raise RuntimeError("setup: judge " + name + " answers yes or no, so it takes no threshold")
 
 
-def call_judge(name, inputs, threshold):
-    """Call the judge's evaluator once, within the run's budget, and save the call. Gives back what the
-    recording keeps: the judge's name, its result and where the call was saved."""
-    settings = run.RUN["settings"].get("judge")
-    if settings is None:
+def check_rubric_setup(rubric, threshold, expected, whole_chat, given):
+    """Stop with a setup problem when the test can't give a rubric what it reads."""
+    name = rubric["name"]
+    if whole_chat:
+        raise RuntimeError("setup: rubric " + name + " reads what its reads list says, so it takes no whole_chat=")
+    if expected is None and ("expected" in rubric["reads"] or rubric["kind"] == "answer"):
+        raise RuntimeError("setup: rubric " + name + " needs expected=, the answer it compares with")
+    for read in ["scenario", "expected_outcome", "files"]:
+        if read in rubric["reads"] and given[read] is None:
+            raise RuntimeError("setup: rubric " + name + " reads " + read + ", so the test must give " + read + "=")
+    if threshold is not None and rubric["kind"] == "answer":
+        raise RuntimeError("setup: rubric " + name + " answers in words, so it takes no threshold")
+
+
+def call_judge(name, rubric, inputs, threshold, expected):
+    """Call the judge once, within the run's budget, and save the call. Gives back what the recording keeps:
+    the judge's name, its result and where the call was saved."""
+    table = run.RUN["settings"].get("judge")
+    if table is None and rubric is None:
         raise RuntimeError("setup: judge " + name + " needs a [judge] table in csfoundry.toml")
-    if JUDGES[name]["kind"] != "nlp":
-        budget = settings.get("max_calls_per_run", 200)
-        calls = calls_needed(name, inputs)
-        if run.RUN["judge_calls"] + calls > budget:
-            message = "budget: the judge's " + str(budget) + " calls for this run are used up"
-            raise RuntimeError(message + " ([judge] max_calls_per_run)")
-        run.RUN["judge_calls"] = run.RUN["judge_calls"] + calls
-    evaluator = make_evaluator(name, settings, threshold)
+    if rubric is not None or JUDGES[name]["kind"] != "nlp":
+        count_calls(name, rubric, inputs)
     try:
-        result = evaluator(**inputs)
+        if rubric is None:
+            result = make_evaluator(name, table, threshold)(**inputs)
+        else:
+            result = rubric_judges.ask(name, rubric, inputs, threshold, expected)
     except ClientAuthenticationError as error:
         raise RuntimeError("sign-in: the judge's sign-in did not work: " + first_line(error)) from error
     except Exception as error:
-        # The SDK and the services under it raise many kinds of errors; any of them means the judge failed.
+        # A problem of csfoundry's own keeps its kind. Any other error from the SDK, a model's client or a service
+        # means the judge failed.
+        if isinstance(error, RuntimeError) and exit_codes.kind_of(str(error)) != "":
+            raise
         raise RuntimeError("judge: " + name + " failed: " + first_line(error)) from error
-    return {"judge": name, "result": result, "call": save_call(name, inputs, result)}
+    return {"judge": name, "result": result, "call": judge_records.save_call(name, inputs, result)}
+
+
+def count_calls(name, rubric, inputs):
+    """Count a judge's calls toward the run's budget ([judge] max_calls_per_run), or stop when it is used up. A
+    rubric calls its judge once; content safety rates each message."""
+    budget = run.RUN["settings"].get("judge", {}).get("max_calls_per_run", 200)
+    calls = 1
+    if rubric is None:
+        calls = calls_needed(name, inputs)
+    elif rubric["kind"] == "content_safety":
+        calls = len(inputs["messages"])
+    if run.RUN["judge_calls"] + calls > budget:
+        message = "budget: the judge's " + str(budget) + " calls for this run are used up"
+        raise RuntimeError(message + " ([judge] max_calls_per_run)")
+    run.RUN["judge_calls"] = run.RUN["judge_calls"] + calls
 
 
 def first_line(error):
@@ -216,47 +285,9 @@ def make_evaluator(name, settings, threshold):
     return evaluator_class(model, **options)
 
 
-def save_call(name, inputs, result):
-    """Save one judge call, what it was given and what it answered, masked, in the run's private folder. Gives
-    back the file's path inside the run's folder."""
-    folder = run.RUN["run_folder"] / "private" / "judge_calls"
-    folder.mkdir(parents=True, exist_ok=True)
-    file_name = str(len(list(folder.iterdir())) + 1) + "_" + name + ".json"
-    call = {"test": run.test_name(), "judge": name, "inputs": inputs, "result": result}
-    with open(folder / file_name, "w", encoding="utf-8") as file:
-        # default=str writes anything JSON can't hold (like a date) as text.
-        json.dump(masking.mask_data(call), file, indent=1, ensure_ascii=False, default=str)
-    return "private/judge_calls/" + file_name
-
-
 def calls_needed(name, inputs):
     """How many calls to a service a judge makes: a model judge of a whole chat calls once for each turn; every
     other judge calls once."""
     if "conversation" in inputs and JUDGES[name]["kind"] == "model":
         return len(foundry_inputs.said_by_person(inputs))
     return 1
-
-
-def recorded_judgement(record, name, whole_chat):
-    """In a replay: the judge's result that the recording saved, which must be of the same judge, about the same
-    thing (the latest reply, or the whole chat)."""
-    number = len(record["judged"])
-    recording = record["recording"]
-    if recording is None or number == len(recording["judged"]):
-        raise RuntimeError("setup: judge call " + str(number + 1) + " is not in the recording" + JUDGE_AGAIN)
-    recorded = recording["judged"][number]
-    if recorded["judge"] != name:
-        message = "setup: judge call " + str(number + 1) + " asks " + name + ", but the recording asked "
-        raise RuntimeError(message + recorded["judge"] + JUDGE_AGAIN)
-    # Recordings made before whole chats could be judged have no whole_chat.
-    if recorded.get("whole_chat", False) != whole_chat:
-        message = "setup: judge call " + str(number + 1) + " judges " + what_is_judged(whole_chat)
-        raise RuntimeError(message + ", but the recording judged " + what_is_judged(not whole_chat) + JUDGE_AGAIN)
-    return recorded
-
-
-def what_is_judged(whole_chat):
-    """The words for what a judge looks at."""
-    if whole_chat:
-        return "the whole chat"
-    return "the latest reply"

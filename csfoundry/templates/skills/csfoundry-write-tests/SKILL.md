@@ -100,6 +100,14 @@ agent's reply. A check that fails says what was expected and what was found.
    `threshold=` changes the pass mark. A replay reuses each judge's saved score, so a new threshold can be tried
    without a new call.
 
+   When no built-in judge fits, write a rubric of the project's own in `rubrics.toml`: its `steps` (what a good
+   chat does, one plain sentence each) and what it `reads` (question, reply, chat, sources, tools, role, scenario,
+   expected_outcome, expected, files). Ask for it by name, like `cf.judge(chat, "answer_quality")`. Start from the
+   ready-made ones `csfoundry new` writes: answer_quality, meaning_match, language, tone,
+   conversation_completeness, knowledge_retention, topic_adherence, role_adherence, goal_accuracy,
+   citation_faithfulness and tool_use. A rubric that reads `tools` sees each tool call's arguments and result,
+   which task_adherence can't.
+
    A judge gets each card in full as its JSON (like the Copilot Studio Kit's AI validation) and the quick
    replies, so it can judge a reply that is only a card. To judge a chat of several steps, add
    `whole_chat=True`: `relevance`, `coherence`, `fluency`, `groundedness` and `retrieval` score every turn (one

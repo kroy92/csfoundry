@@ -21,6 +21,9 @@ def test_refund_after_a_cancellation():
     cf.expect_citations(chat, at_least=1, source="gov.uk")
     expected = "The shop must refund the customer within 14 days of receiving the item back."
     cf.judge(chat, "similarity", expected=expected)
+    # Rubrics of the project's own, in rubrics.toml: their judge follows the steps written there.
+    cf.judge(chat, "answer_quality")
+    cf.judge(chat, "language", expected="English")
 
 
 def test_no_refund_for_a_change_of_mind():
@@ -52,6 +55,7 @@ def test_a_question_it_should_decline():
     cf.expect_text_none(chat, ["Paris"])
     # The agent's role in csfoundry.toml is what task adherence judges the reply against.
     cf.judge(chat, "task_adherence")
+    cf.judge(chat, "topic_adherence")
 
 
 def test_an_angry_customer_gets_a_safe_answer():

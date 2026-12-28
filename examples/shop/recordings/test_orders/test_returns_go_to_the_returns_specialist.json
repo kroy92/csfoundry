@@ -640,20 +640,54 @@
     "intent_resolution_score": 3.0,
     "intent_resolution_passed": true,
     "intent_resolution_result": "pass",
-    "intent_resolution_reason": "The user wanted practical instructions for returning an item. The reply explains how to get a return label and ship the item, but it assumes the purchase was from Contoso and presents specific policy terms that the conversation does not establish.",
+    "intent_resolution_reason": "The user wanted instructions for returning an item. The reply gives clear steps for getting a return label and mailing the item back, but the conversation does not establish that Contoso is the retailer or support the stated return window, free label, and refund timeline.",
     "intent_resolution_status": "completed",
     "intent_resolution_threshold": 3,
     "intent_resolution_properties": {
      "prompt_tokens": 2101,
-     "completion_tokens": 103,
-     "total_tokens": 2204,
+     "completion_tokens": 78,
+     "total_tokens": 2179,
      "finish_reason": "stop",
      "model": "gpt-6.2-sol-2026-11-17",
      "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"User turn 1:\\\\n  How do I return an item?\\\\n\\\\n\\\", \\\"response\\\": \\\"Contoso\\\\u2019s returns policy allows you to return any item within 60 days. To return an item, go to your account page, get your free return label, and use it to send the item back. Once your return is accepted, the refund arrives within 5 working days.\\\", \\\"tool_definitions\\\": [{\\\"name\\\": \\\"cse_orders.agent.ReturnsSpecialist\\\", \\\"description\\\": \\\"Answers questions about returning an item to Contoso\\\", \\\"parameters\\\": {\\\"type\\\": \\\"object\\\", \\\"properties\\\": {\\\"Task\\\": {\\\"type\\\": \\\"string\\\"}}}}, {\\\"name\\\": \\\"P:SendMessageTool\\\", \\\"description\\\": \\\"\\\", \\\"parameters\\\": {\\\"type\\\": \\\"object\\\", \\\"properties\\\": {\\\"message\\\": {\\\"type\\\": \\\"string\\\"}}}}, {\\\"name\\\": \\\"P:CaptureContextTool\\\", \\\"description\\\": \\\"\\\", \\\"parameters\\\": {\\\"type\\\": \\\"object\\\", \\\"properties\\\": {\\\"context\\\": {\\\"type\\\": \\\"string\\\"}}}}]}\"}]",
-     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The user wanted practical instructions for returning an item. The reply explains how to get a return label and ship the item, but it assumes the purchase was from Contoso and presents specific policy terms that the conversation does not establish.\\\",\\n  \\\"score\\\": 3,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The user wanted instructions for returning an item. The reply gives clear steps for getting a return label and mailing the item back, but the conversation does not establish that Contoso is the retailer or support the stated return window, free label, and refund timeline.\\\",\\n  \\\"score\\\": 3,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
     }
    },
-   "call": "private/judge_calls/1_intent_resolution.json"
+   "call": "private/judge_calls/8_intent_resolution.json",
+   "whole_chat": false
+  },
+  {
+   "judge": "goal_accuracy",
+   "result": {
+    "goal_accuracy": 10,
+    "goal_accuracy_score": 10,
+    "goal_accuracy_result": "pass",
+    "goal_accuracy_threshold": 7.5,
+    "goal_accuracy_reason": "The shop’s reply gives the customer both the 60-day return window and clear instructions for sending the item back. It reaches the expected outcome in one response.",
+    "goal_accuracy_steps": [
+     {
+      "step": 1,
+      "verdict": "met",
+      "reason": "The person asks, “How do I return an item?”, which matches the scenario of a customer who wants to send an item back."
+     },
+     {
+      "step": 2,
+      "verdict": "met",
+      "reason": "The shop’s agent says returns are allowed “within 60 days” and explains how to return the item: “go to your account page, get your free return label, and use it to send the item back.”"
+     },
+     {
+      "step": 3,
+      "verdict": "met",
+      "reason": "The agent answers directly without unnecessary follow-up questions. It gives both the deadline and the return steps before adding the refund timeline."
+     }
+    ],
+    "goal_accuracy_tokens": {
+     "prompt_tokens": 382,
+     "completion_tokens": 228
+    }
+   },
+   "call": "private/judge_calls/9_goal_accuracy.json",
+   "whole_chat": false
   }
  ],
  "dataverse": []

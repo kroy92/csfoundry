@@ -22,7 +22,19 @@ from pathlib import Path
 
 import pytest
 
-from csfoundry import check_project, checks, exit_codes, masking, preflight, project, recordings, report, run
+from csfoundry import (
+    check_judges,
+    check_project,
+    checks,
+    exit_codes,
+    masking,
+    preflight,
+    project,
+    recordings,
+    report,
+    rubrics,
+    run,
+)
 
 # Whether the plugin acts in this pytest run (a project was found). At the end: the run's exit code, its report,
 # and how many old private folders were deleted.
@@ -63,14 +75,18 @@ def pytest_configure(config):
     settings, problem = project.read_project(folder)
     if settings is None:
         pytest.exit(problem, returncode=exit_codes.CONFIG)
-    problems = check_project.check_settings(settings)
+    rubric_data, problem = rubrics.read_rubrics(folder)
+    if problem != "":
+        pytest.exit(problem, returncode=exit_codes.CONFIG)
+    problems = check_project.check_settings(settings) + check_judges.problems_of(settings, rubric_data)
     if len(problems) > 0:
-        pytest.exit("csfoundry.toml has problems:\n" + "\n".join(problems), returncode=exit_codes.CONFIG)
+        pytest.exit("The settings have problems:\n" + "\n".join(problems), returncode=exit_codes.CONFIG)
     # On a laptop the values come from the project's .env file; a pipeline's own variables win.
     project.load_env_file(folder)
     project.hide_test_users(settings)
     run.setup(mode, folder, settings, folder / "runs" / time.strftime("%Y-%m-%d_%H-%M-%S"))
     run.RUN["keep_going"] = settings.get("run", {}).get("keep_going", True)
+    run.RUN["rubrics"] = rubric_data
     PLUGIN["active"] = True
 
 

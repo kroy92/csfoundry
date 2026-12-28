@@ -16,7 +16,17 @@ from importlib.metadata import version
 from pathlib import Path
 
 import csfoundry
-from csfoundry import agents_sdk, check_project, exit_codes, masking, preflight, project, sign_in_user
+from csfoundry import (
+    agents_sdk,
+    check_judges,
+    check_project,
+    exit_codes,
+    masking,
+    preflight,
+    project,
+    rubrics,
+    sign_in_user,
+)
 from csfoundry.check_project import AUTH_METHODS, SIGN_IN
 
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "project"
@@ -152,7 +162,11 @@ def load_checked(folder):
     if settings is None:
         masking.say(problem)
         return None
-    problems = check_project.check_settings(settings)
+    rubric_data, problem = rubrics.read_rubrics(folder)
+    if problem != "":
+        masking.say(problem)
+        return None
+    problems = check_project.check_settings(settings) + check_judges.problems_of(settings, rubric_data)
     for problem in problems:
         masking.say(problem)
     if len(problems) > 0:
