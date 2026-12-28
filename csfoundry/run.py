@@ -1,0 +1,71 @@
+"""The run's state: replay or live, the project, and what each test did.
+
+The pytest plugin (pytest_plugin.py) sets it up when pytest starts, and the test API reads it:
+- mode: "replay" (the default: each chat comes from the test's recording, and nothing is called), "live" (the
+  real agents and judges) or "record" (live, and then each test's chats are saved as its recording);
+- the project's folder and settings, and the run's own folder for its reports and private files;
+- the pacing of messages, and how many judge calls the run has made.
+"""
+
+import os
+
+from csfoundry import project, recordings
+
+RUN = {"mode": "replay", "folder": None, "settings": {}, "run_folder": None, "judge_calls": 0}
+# The least time between two messages ([limits] max_messages_per_minute), and when the last one was sent.
+RUN["gap_s"] = 0
+RUN["last_sent"] = None
+# What each test did, by its name: its chats, its checks, its judge results and its Dataverse reads.
+TESTS = {}
+
+
+def setup(mode, folder, settings, run_folder):
+    """Start a run: its mode, its project's folder and settings, and the folder for its reports."""
+    RUN["mode"] = mode
+    RUN["folder"] = folder
+    RUN["settings"] = settings
+    RUN["run_folder"] = run_folder
+    RUN["judge_calls"] = 0
+    RUN["gap_s"] = 0
+    RUN["last_sent"] = None
+    per_minute = settings.get("limits", {}).get("max_messages_per_minute")
+    if per_minute:
+        RUN["gap_s"] = 60 / per_minute
+    TESTS.clear()
+
+
+def is_live():
+    """True when the run talks to the real agents and judges."""
+    return RUN["mode"] != "replay"
+
+
+def test_name():
+    """The test that is running, like tests/test_policy.py::test_cancel_window (pytest says which)."""
+    # pytest sets PYTEST_CURRENT_TEST, with the stage at the end, like " (call)".
+    return os.environ.get("PYTEST_CURRENT_TEST", "").rsplit(" ", 1)[0]
+
+
+def current():
+    """What the running test has done so far. Its first step makes its record, which in a replay holds its
+    recording (None when it has none yet)."""
+    name = test_name()
+    if name == "":
+        raise RuntimeError("setup: csfoundry's steps and checks work inside a test that pytest runs")
+    if name not in TESTS:
+        record = {"name": name, "chats": [], "checks": [], "judged": [], "dataverse": [], "recording": None}
+        if RUN["mode"] == "replay" and RUN["folder"] is not None:
+            record["recording"] = recordings.load(recordings.path_of(RUN["folder"], name))
+        TESTS[name] = record
+    return TESTS[name]
+
+
+def agent_named(name):
+    """The settings of the project's agent called name, with its name and the project's folder added."""
+    if RUN["folder"] is None:
+        raise RuntimeError(
+            "setup: there is no csfoundry.toml in the tests' folder or above it; make a project with csfoundry new"
+        )
+    agents = RUN["settings"].get("agents", {})
+    if name not in agents:
+        raise RuntimeError("setup: csfoundry.toml has no agent " + name + " (its agents: " + ", ".join(agents) + ")")
+    return project.agent_of(RUN["settings"], name, RUN["folder"])

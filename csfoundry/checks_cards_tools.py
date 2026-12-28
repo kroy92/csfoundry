@@ -1,0 +1,217 @@
+"""Card and tool checks, on the agent's reply to the test's latest step (expect_no_card_after: the whole chat).
+
+- Cards: card headings, input boxes and buttons, quick replies, and no input card after the end.
+- Tools: which tools and topics the planner used, in what order, with which arguments and how they ended.
+"""
+
+import re
+
+from csfoundry.checks import as_list, grade, listed, step_part
+from csfoundry.trace import build_trace
+
+
+def step_cards(chat):
+    """Every card the agent sent (or wrote into a message) in the latest step, in order."""
+    found = []
+    for turn in step_part(chat, build_trace(chat["turns"])["turns"], "index"):
+        for message in turn["messages"]:
+            for card in message["cards"]:
+                found.append(card)
+    return found
+
+
+def all_seen(check, what, items, seen):
+    """Pass when every item (exact text) was seen."""
+    missing = []
+    for item in items:
+        if item not in seen:
+            missing.append(item)
+    reason = "Expected " + what + ": " + listed(items) + ". Seen: " + listed(seen) + "."
+    if len(missing) > 0:
+        reason = reason + " Missing: " + listed(missing) + "."
+    grade(check, len(missing) == 0, reason)
+
+
+def expect_card_heading(chat, text):
+    """A card's heading (its first text) contains this text (any letter case)."""
+    headings = []
+    found = False
+    for card in step_cards(chat):
+        headings.append(card["heading"])
+        if text.lower() in card["heading"].lower():
+            found = True
+    grade("expect_card_heading", found, "Expected a card headed '" + text + "'. Headings: " + listed(headings) + ".")
+
+
+def expect_card_inputs(chat, ids):
+    """Every input box id in the list is on a card."""
+    seen = []
+    for card in step_cards(chat):
+        for name in card["inputs"]:
+            if name not in seen:
+                seen.append(name)
+    all_seen("expect_card_inputs", "input boxes", as_list(ids), seen)
+
+
+def expect_buttons(chat, titles):
+    """Every button title in the list is on a card."""
+    seen = []
+    for card in step_cards(chat):
+        for title in card["buttons"]:
+            if title not in seen:
+                seen.append(title)
+    all_seen("expect_buttons", "buttons", as_list(titles), seen)
+
+
+def expect_suggested(chat, titles):
+    """Every quick reply title in the list was offered."""
+    seen = []
+    for turn in step_part(chat, build_trace(chat["turns"])["turns"], "index"):
+        for title in turn["suggested_actions"]:
+            if title not in seen:
+                seen.append(title)
+    all_seen("expect_suggested", "quick replies", as_list(titles), seen)
+
+
+def expect_no_card_after(chat, pattern):
+    """In the whole chat: after a reply that matches the pattern, no card with input boxes arrives."""
+    matched = ""
+    late_card = None
+    late_turn = 0
+    for turn in build_trace(chat["turns"])["turns"]:
+        for message in turn["messages"]:
+            if matched == "":
+                found = re.search(pattern, message["text"])
+                if found is not None:
+                    matched = found.group(0)
+            card = card_with_inputs(message)
+            if matched != "" and card is not None and late_card is None:
+                late_card = card
+                late_turn = turn["index"]
+    if matched == "":
+        raise RuntimeError("setup: expect_no_card_after: no reply matched " + pattern + ", so nothing was checked")
+    expected = "Expected no card with input boxes after '" + matched + "'. "
+    if late_card is None:
+        grade("expect_no_card_after", True, expected + "Found: none.")
+    else:
+        found_text = "Found: '" + late_card["heading"] + "' in turn " + str(late_turn)
+        grade("expect_no_card_after", False, expected + found_text + how_it_came(late_card) + ".")
+
+
+def card_with_inputs(message):
+    """The first card of a message that has input boxes, or None."""
+    for card in message["cards"]:
+        if len(card["inputs"]) > 0:
+            return card
+    return None
+
+
+def how_it_came(card):
+    """Words to add when the agent only wrote the card into its text instead of sending it."""
+    if card["in_text"]:
+        return " (written into the message text)"
+    return ""
+
+
+def step_calls(chat):
+    """The tool calls the agent started in the latest step, in order."""
+    return step_part(chat, build_trace(chat["turns"])["tool_calls"], "triggered_turn")
+
+
+def is_named(call, name):
+    """True when a tool call has this short name (like GetWeather) or this full name."""
+    return call["short_name"] == name or call["name"] == name
+
+
+def calls_named(calls, name):
+    """The tool calls with this name, in order."""
+    found = []
+    for call in calls:
+        if is_named(call, name):
+            found.append(call)
+    return found
+
+
+def used(calls):
+    """The short names of the tools used, in order, like "GetWeather; Goodbye"."""
+    names = []
+    for call in calls:
+        names.append(call["short_name"])
+    return listed(names)
+
+
+def expect_tools_all(chat, names):
+    """Every tool in the list was used."""
+    names = as_list(names)
+    calls = step_calls(chat)
+    missing = []
+    for name in names:
+        if len(calls_named(calls, name)) == 0:
+            missing.append(name)
+    reason = "Expected all of: " + listed(names) + ". Used: " + used(calls) + "."
+    if len(missing) > 0:
+        reason = reason + " Missing: " + listed(missing) + "."
+    grade("expect_tools_all", len(missing) == 0, reason)
+
+
+def expect_tools_any(chat, names):
+    """At least one tool in the list was used."""
+    names = as_list(names)
+    calls = step_calls(chat)
+    found = []
+    for name in names:
+        if len(calls_named(calls, name)) > 0:
+            found.append(name)
+    grade("expect_tools_any", len(found) > 0, "Expected one of: " + listed(names) + ". Used: " + used(calls) + ".")
+
+
+def expect_tools_in_order(chat, names):
+    """The tools in the list were used in this order (other tools may come in between)."""
+    names = as_list(names)
+    calls = step_calls(chat)
+    position = 0
+    for call in calls:
+        if position < len(names) and is_named(call, names[position]):
+            position = position + 1
+    reason = "Expected in this order: " + listed(names) + ". Used: " + used(calls) + "."
+    grade("expect_tools_in_order", position == len(names), reason)
+
+
+def expect_tools_forbidden(chat, names):
+    """No tool in the list was used."""
+    names = as_list(names)
+    calls = step_calls(chat)
+    found = []
+    for name in names:
+        if len(calls_named(calls, name)) > 0:
+            found.append(name)
+    reason = "Expected none of: " + listed(names) + ". Used: " + used(calls) + "."
+    grade("expect_tools_forbidden", len(found) == 0, reason)
+
+
+def expect_tool_args(chat, tool, arguments):
+    """The tool was called with these arguments, like {"city": "Paris"} (each value compared as text)."""
+    calls = calls_named(step_calls(chat), tool)
+    expected = []
+    wrong = []
+    for argument in arguments:
+        expected.append(argument + "=" + str(arguments[argument]))
+        given = []
+        for call in calls:
+            given.append(str(call["arguments"].get(argument)))
+        if str(arguments[argument]) not in given:
+            wrong.append(argument + " was " + listed(given))
+    reason = "Expected " + tool + " with " + listed(expected) + "."
+    if len(wrong) > 0:
+        grade("expect_tool_args", False, reason + " Found: " + "; ".join(wrong) + ".")
+    else:
+        grade("expect_tool_args", True, reason + " Found them all.")
+
+
+def expect_tool_outcome(chat, tool, state="completed"):
+    """The tool's last call ended in this state, like completed or failed."""
+    calls = calls_named(step_calls(chat), tool)
+    found = "not used"
+    if len(calls) > 0:
+        found = calls[-1]["state"]
+    grade("expect_tool_outcome", found == state, "Expected " + tool + " " + state + ". Found: " + found + ".")

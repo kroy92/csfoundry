@@ -1,0 +1,199 @@
+"""A chat with an agent, for tests: start one, send messages and events, and wait for replies.
+
+A chat is a plain dictionary. Everything sent, and everything the agent answered, is kept in chat["turns"] in the
+shape of a recording:
+    {"note": "type 'Hi'", "sent": {"type": "message", "text": "Hi"}, "replies": [activity, ...]}
+In a live run the replies come from the agent through its channel (directline.py or agents_sdk.py). In a replay
+(the default) they come from the test's recording, and what the test sends must be what was recorded: if it is
+not, the test has changed and must be recorded again.
+
+Each step marks where it starts (chat["step_start"]): the checks look at the agent's reply to the latest step.
+The card steps are in card_steps.py, and the sign-in step in sign_in_cards.py.
+"""
+
+import random
+import time
+
+from csfoundry import agents_sdk, directline, masking, run, sign_in_app, sign_in_user
+from csfoundry.trace import with_line_breaks
+
+RECORD_AGAIN = "; record the test again with pytest --live --record"
+
+
+def start(agent_name, locale=""):
+    """Open a new chat with the project's agent called agent_name, in a locale ("" for the agent's own). Gives
+    back the chat. The agent's greeting is its first turn."""
+    agent = run.agent_named(agent_name)
+    record = run.current()
+    chat = {"agent": agent, "turns": [], "step_start": 0, "live": None, "recorded": None}
+    if locale == "":
+        locale = agent.get("locale", "")
+    if run.is_live():
+        # The random answers of answer_cards come from this seed, which the recording keeps for replays.
+        chat["seed"] = random.randrange(1000000)
+        greeting = open_live(chat, locale)
+    else:
+        recorded = recorded_chat(record, agent_name)
+        chat["seed"] = recorded["seed"]
+        chat["recorded"] = recorded["turns"]
+        greeting = recorded["turns"][0]["replies"]
+    chat["rng"] = random.Random(chat["seed"])
+    chat["turns"].append({"note": "open a new chat", "sent": None, "replies": greeting})
+    record["chats"].append(chat)
+    return chat
+
+
+def open_live(chat, locale):
+    """Open the chat with the real agent, signed in as its settings say. Gives back the greeting."""
+    agent = chat["agent"]
+    if agent["transport"] == "directline":
+        live, greeting = directline.start(agent, locale)
+    else:
+        scope = agents_sdk.token_scope(agent)
+        # A run never asks anyone to sign in: a user's sign-in is the one csfoundry signin saved.
+        if agent["auth"].startswith("user_"):
+            token = sign_in_user.get_token(agent, scope, False)
+        else:
+            token = sign_in_app.app_token(agent, scope)
+        live, greeting = agents_sdk.start(agent, token, locale)
+    chat["live"] = live
+    return greeting
+
+
+def recorded_chat(record, agent_name):
+    """In a replay: the test's next recorded chat, which must be with the same agent."""
+    recording = record["recording"]
+    if recording is None:
+        raise RuntimeError("setup: this test has no recording yet; record it with pytest --live --record")
+    number = len(record["chats"])
+    if number == len(recording["chats"]):
+        raise RuntimeError("setup: this test opens more chats than its recording has" + RECORD_AGAIN)
+    recorded = recording["chats"][number]
+    if recorded["agent"] != agent_name:
+        message = "setup: chat " + str(number + 1) + " was recorded with agent " + recorded["agent"]
+        raise RuntimeError(message + ", not " + agent_name + RECORD_AGAIN)
+    return recorded
+
+
+def begin_step(chat):
+    """Mark where the test's next step starts: the checks look at the agent's replies from here on."""
+    chat["step_start"] = len(chat["turns"])
+
+
+def send_turn(chat, note, activity, timeout_s):
+    """Send one activity and keep it with the agent's replies as a turn. Gives back the replies."""
+    if run.is_live():
+        if activity.get("type") == "message":
+            pace()
+        replies = channel_of(chat).send(chat["live"], activity, timeout_s)
+    else:
+        replies = recorded_replies(chat, activity)
+    chat["turns"].append({"note": note, "sent": activity, "replies": replies})
+    return replies
+
+
+def wait_turn(chat, note, text, timeout_s):
+    """Read replies without sending anything, until one says text or the time is up. Keeps them as a turn."""
+    if not run.is_live():
+        replies = recorded_replies(chat, None)
+    elif chat["agent"]["transport"] == "directline":
+        replies = channel_of(chat).wait(chat["live"], text, timeout_s)
+    else:
+        raise RuntimeError("setup: waiting without sending needs the Direct Line channel; the Agents SDK can't")
+    chat["turns"].append({"note": note, "sent": None, "replies": replies})
+    return replies
+
+
+def channel_of(chat):
+    """The module that talks to the chat's agent: directline or agents_sdk."""
+    if chat["agent"]["transport"] == "directline":
+        return directline
+    return agents_sdk
+
+
+def recorded_replies(chat, activity):
+    """In a replay: the recorded replies of this turn. What the test sends must be what was recorded."""
+    number = len(chat["turns"])
+    if number == len(chat["recorded"]):
+        raise RuntimeError("setup: turn " + str(number) + " is not in the recording" + RECORD_AGAIN)
+    recorded = chat["recorded"][number]
+    sent_now = what_was_sent(masking.mask_data(activity))
+    sent_then = what_was_sent(recorded["sent"])
+    if sent_now != sent_then:
+        message = "setup: turn " + str(number) + " sends " + sent_now + ", but the recording sent " + sent_then
+        raise RuntimeError(message + RECORD_AGAIN)
+    return recorded["replies"]
+
+
+def what_was_sent(activity):
+    """A few words about what a turn sent, to compare a replay with its recording: its type, name and text."""
+    if activity is None:
+        return "nothing (a wait)"
+    words = activity.get("type", "")
+    if activity.get("name"):
+        words = words + " " + activity["name"]
+    if activity.get("text"):
+        words = words + " '" + activity["text"] + "'"
+    return words
+
+
+def pace():
+    """Before a message: wait until the gap since the last message is over ([limits] max_messages_per_minute).
+    Agents in trial environments answer more than about 10 messages a minute with throttling errors."""
+    if run.RUN["last_sent"] is not None:
+        wait_s = run.RUN["gap_s"] - (time.monotonic() - run.RUN["last_sent"])
+        if wait_s > 0:
+            time.sleep(wait_s)
+    run.RUN["last_sent"] = time.monotonic()
+
+
+def send(chat, text, timeout_s=None):
+    """Type a message. Gives back the agent's replies."""
+    begin_step(chat)
+    return send_turn(chat, "type '" + text + "'", {"type": "message", "text": text}, timeout_s)
+
+
+def event(chat, name, value=None, timeout_s=None):
+    """Send an event, like a web page would, with a value if it has one. Gives back the agent's replies."""
+    activity = {"type": "event", "name": name}
+    if value is not None:
+        activity["value"] = value
+    begin_step(chat)
+    return send_turn(chat, "send the event '" + name + "'", activity, timeout_s)
+
+
+def end(chat):
+    """Tell the agent the conversation is over. Gives back what it said after that (usually nothing)."""
+    begin_step(chat)
+    return send_turn(chat, "end the chat", {"type": "endOfConversation"}, None)
+
+
+def wait_for_text(chat, text, timeout_s=None):
+    """Wait, without sending anything, for a reply that says text (any letter case). Direct Line only."""
+    begin_step(chat)
+    replies = wait_turn(chat, "wait for '" + text + "'", text, timeout_s)
+    if text.lower() not in answer_text(chat).lower():
+        raise AssertionError("wait_for_text: expected a reply that says '" + text + "'. None came while waiting.")
+    return replies
+
+
+def latest_replies(chat):
+    """The agent's replies in the chat's latest turn (at the start, its greeting)."""
+    return chat["turns"][-1]["replies"]
+
+
+def answer_text(chat):
+    """The text of the agent's messages in reply to the test's latest step, one message per line."""
+    texts = []
+    for turn in chat["turns"][chat["step_start"] :]:
+        for activity in turn["replies"]:
+            if activity.get("type") == "message" and activity.get("text"):
+                texts.append(with_line_breaks(activity["text"]).strip())
+    return "\n".join(texts)
+
+
+def abort_if_text(chat, text):
+    """Stop the test as a setup problem when the agent's latest reply says text (any letter case): for example
+    a test user who already passed the quiz, so the test can't run as written."""
+    if text.lower() in answer_text(chat).lower():
+        raise RuntimeError("setup: the agent said '" + text + "', so the test's setup needs fixing")
