@@ -195,9 +195,10 @@ def test_agent_judges_get_the_chat_as_messages_with_tools(monkeypatch):
             "replies": replies,
         },
     ]
-    chat = {"turns": turns, "step_start": 2}
+    chat = {"agent": {"role": "A weather helper."}, "turns": turns, "step_start": 2}
     inputs = foundry_inputs.inputs_for(chat, "tool_call_accuracy", ["messages", "tool_definitions"], None)
     assert inputs["query"] == [
+        {"role": "system", "content": "A weather helper."},
         {"role": "assistant", "content": [{"type": "text", "text": "Hello!"}]},
         {"role": "user", "content": [{"type": "text", "text": "Hi"}]},
         {"role": "assistant", "content": [{"type": "text", "text": "How can I help?"}]},

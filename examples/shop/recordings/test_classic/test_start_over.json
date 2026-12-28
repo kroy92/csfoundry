@@ -1,0 +1,173 @@
+{
+ "test": "tests/test_classic.py::test_start_over",
+ "chats": [
+  {
+   "agent": "classic",
+   "seed": 0,
+   "turns": [
+    {
+     "note": "open a new chat",
+     "sent": null,
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000001",
+       "timestamp": "2026-12-24T14:16:16.888274Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello, I'm the CSE-Classic test agent. What would you like to do?",
+       "inputHint": "acceptingInput",
+       "suggestedActions": {
+        "to": [],
+        "actions": [
+         {
+          "type": "imBack",
+          "title": "Book a demo",
+          "text": "Book a demo",
+          "value": "Book a demo"
+         },
+         {
+          "type": "imBack",
+          "title": "Opening hours",
+          "text": "Opening hours",
+          "value": "Opening hours"
+         },
+         {
+          "type": "imBack",
+          "title": "Talk to a person",
+          "text": "Talk to a person",
+          "value": "Talk to a person"
+         }
+        ]
+       },
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000000",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2826
+      }
+     ]
+    },
+    {
+     "note": "type 'Start over'",
+     "sent": {
+      "type": "message",
+      "text": "Start over"
+     },
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000003",
+       "timestamp": "2026-12-24T14:16:22.9399756Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Are you sure you want to restart the conversation?",
+       "inputHint": "acceptingInput",
+       "suggestedActions": {
+        "to": [],
+        "actions": [
+         {
+          "type": "imBack",
+          "title": "Yes",
+          "text": "Yes",
+          "value": "Yes"
+         },
+         {
+          "type": "imBack",
+          "title": "No",
+          "text": "No",
+          "value": "No"
+         }
+        ]
+       },
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000002",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2559
+      }
+     ]
+    },
+    {
+     "note": "click 'Yes'",
+     "sent": {
+      "type": "message",
+      "text": "Yes"
+     },
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000005",
+       "timestamp": "2026-12-24T14:16:29.0691954Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "What can I help you with?",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000004",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2618
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "judged": [],
+ "dataverse": []
+}

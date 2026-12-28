@@ -1,30 +1,137 @@
 # csfoundry
 
-Code-first tests for Microsoft Copilot Studio agents, judged with the
+csfoundry tests Microsoft Copilot Studio agents with short Python tests, and judges their answers with the
 [Azure AI Evaluation SDK](https://pypi.org/project/azure-ai-evaluation/).
 
-Status: being built, not released yet. csfoundry is a sister of [csevals](https://github.com/kroy92/csevals),
-which tests agents from data files and judges with DeepEval.
+Status: 0.1.0, built and tested offline, not released yet. csfoundry is a sister of
+[csevals](https://github.com/kroy92/csevals), which tests agents from data files and judges with DeepEval.
 
-## How a test will look
+## A test
 
 ```python
 import csfoundry as cf
 
 
-def test_cancel_window():
+def test_cancel_an_online_order():
     chat = cf.start("policy")
     cf.send(chat, "How long does a customer have to cancel an online order?")
     cf.expect_text_any(chat, ["14 days"])
+    cf.expect_citations(chat, at_least=1, source="gov.uk")
     cf.judge(chat, "groundedness")
 ```
 
-A chat is a plain dictionary, and every step and check is a plain function. A failing check says which check,
-what was expected and what was found.
+- A chat is a plain dictionary, and every step and check is a plain function.
+- A check that fails says which check it was, what was expected and what was found.
+- Checks look at the agent's reply to the test's latest step. A few look at the whole chat, and say so.
 
-- `pytest` replays the saved chats: free, offline and quick.
-- `pytest --live` (with `CSFOUNDRY_LIVE=1`) talks to the real agent and judge. `--record` saves each chat,
-  masked, for later replays.
+## How a run works
+
+- `pytest` replays each test's recording. No agent or judge is called, so it is free, offline and quick.
+- `pytest --live`, with `CSFOUNDRY_LIVE=1`, talks to the real agents and judges. A preflight checks every
+  sign-in first.
+- `pytest --live --record` also saves each test's chats, masked, as its recording in `recordings/`.
+- `csfoundry run <folder> [--live] [--record]` does the same.
+
+Each run writes `runs/<when it started>/summary.md` and `report.html`. A pipeline can add pytest's own
+`--junitxml=results.xml`. [docs/how-csfoundry-works.md](docs/how-csfoundry-works.md) explains a run step by step.
+
+## Start on a new computer
+
+You need Python 3.13. Packages come from the approved feed.
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ C:\path\to\csfoundry
+.\.venv\Scripts\csfoundry new my-agent-tests --auth directline_token_endpoint
+```
+
+Then, in `my-agent-tests`:
+
+1. Copy `.env.example` to `.env` and fill in each value. Never commit `.env`.
+2. Check the settings, and everything a live run needs: `csfoundry check . --preflight`.
+3. If the agent signs in a user (`user_device_code`, `user_browser` or `user_cached`), sign in once:
+   `csfoundry signin .`
+4. Write your tests in `tests/`, then record them: `$env:CSFOUNDRY_LIVE = "1"`, then
+   `csfoundry run . --live --record`.
+5. From then on, `csfoundry run .` (or `pytest`) replays them.
+
+[docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
+[examples/shop](examples/shop) tests two public sample agents; its 14 tests replay offline.
+
+## Steps
+
+| Step | What it does |
+|---|---|
+| `cf.start(agent, locale="")` | Opens a new chat with an agent from `csfoundry.toml`. Its greeting is the first turn. |
+| `cf.send(chat, text)` | Types a message. |
+| `cf.event(chat, name, value=None)` | Sends an event, like a web page would. |
+| `cf.press(chat, choice, button="")` | Picks a choice on the latest card and presses its button. |
+| `cf.fill(chat, {"name": "Test User"}, button="")` | Fills in the latest card's boxes and presses its button. |
+| `cf.execute(chat, button)` | Presses a card's button without filling anything in. |
+| `cf.click(chat, title)` | Clicks a quick reply or a hero-card button. |
+| `cf.answer_cards(chat, how="first", answers=None, stop_when_text="")` | Answers card after card. `how` is `first`, `random` or `scripted`. |
+| `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a reply without sending anything (Direct Line only). |
+| `cf.sign_in(chat, only_if_asked=False)` | Answers a sign-in card, the way the agent's `sign_in` setting says. |
+| `cf.end(chat)` | Ends the conversation. |
+| `cf.answer_text(chat)` | Gives back the text of the agent's reply to the latest step, for your own `assert`. |
+| `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says `text`. |
+| `cf.read_rows(query)` | Reads Dataverse rows with a GET, like `"accounts?$top=1"`. Nothing is ever written. |
+
+Each step that sends something also takes `timeout_s=`. Messages keep to `[limits] max_messages_per_minute`.
+
+## Checks
+
+| Checks | Look at |
+|---|---|
+| `expect_text_all`, `expect_text_any`, `expect_text_none` (phrases, any letter case), `expect_regex`, `expect_no_digits` | the reply |
+| `expect_exact(chat, expected)`, `expect_text_match(chat, expected, minimum=80)` (how alike the wording is, 0 to 100) | the reply |
+| `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested` (quick replies) | the reply |
+| `expect_fallback`, `expect_handoff`, `expect_end_of_conversation`, `expect_sign_in_card` (each with `expected=True`) | the reply |
+| `expect_citations(chat, at_least=1, source="")` | the reply |
+| `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden` | the reply |
+| `expect_tool_args(chat, tool, {"city": "Paris"})`, `expect_tool_outcome(chat, tool, state="completed")` | the reply |
+| `expect_greeting`, `expect_no_error`, `expect_no_card_after(chat, pattern)` | the whole chat |
+| `expect_max_turn_ms(chat, ms)`, `expect_max_first_reply_ms(chat, ms)` | the whole chat |
+
+## Judges
+
+`cf.judge(chat, name, threshold=None, expected=None)` asks an Azure AI Evaluation SDK evaluator about the reply.
+The test fails when its verdict is fail, with its score and reason.
+
+| Kind | Judges | What they need |
+|---|---|---|
+| Model, scores 1 to 5 | `relevance`, `coherence`, `fluency`, `groundedness`, `similarity`, `response_completeness`, `retrieval` | `[judge]` endpoint and deployment. `groundedness` and `retrieval` judge against the reply's citations. `similarity` and `response_completeness` need `expected=`. |
+| Agent, scores with the model | `intent_resolution`, `task_adherence`, `tool_call_accuracy` | The same. They get the chat as messages, with the tools the agent called and the agent's `role` as its instructions. |
+| Plain maths, no service | `f1_score`, `bleu`, `rouge`, `gleu`, `meteor` | `expected=`. The SDK downloads NLTK word data from the internet the first time. |
+| Safety | `violence`, `sexual`, `self_harm`, `hate_unfairness`, `protected_material`, `indirect_attack` | `[judge] project`: the Azure AI Foundry project's endpoint. |
+
+- The judge model signs in without a key, through azure-identity (`az login` on a laptop), or with an API key.
+- Every live judge call is saved, masked, in `runs/<run>/private/judge_calls/`, and counts toward
+  `[judge] max_calls_per_run`.
+- A replay reuses the saved results. With a new `threshold=` it scores the saved score again, with no new call.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Everything passed. |
+| 1 | The agent failed a check or a judge. |
+| 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording. |
+| 3 | A sign-in problem, or a variable that is not set. |
+| 4 | A service problem: an agent, the judge or Dataverse could not be reached, or was throttled. |
+| 5 | The judge's call budget ran out. |
+
+When there are several problems, the first to fix wins, in the order 2, 3, 4, 5, then 1.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `csfoundry new <folder> [--auth METHOD]` | Makes a project: `csfoundry.toml`, `tests/`, `.env.example`, `pytest.ini` and `.gitignore`. |
+| `csfoundry check <folder> [--preflight]` | Checks `csfoundry.toml`. With `--preflight`, also the variables, sign-ins and judge. |
+| `csfoundry doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
+| `csfoundry signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
+| `csfoundry run <folder> [--live] [--record]` | Runs the project's tests with pytest. |
 
 ## Work on csfoundry itself
 

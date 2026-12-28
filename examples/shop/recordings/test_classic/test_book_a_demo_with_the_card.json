@@ -1,0 +1,212 @@
+{
+ "test": "tests/test_classic.py::test_book_a_demo_with_the_card",
+ "chats": [
+  {
+   "agent": "classic",
+   "seed": 0,
+   "turns": [
+    {
+     "note": "open a new chat",
+     "sent": null,
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000001",
+       "timestamp": "2026-12-24T14:13:32.0201413Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello, I'm the CSE-Classic test agent. What would you like to do?",
+       "inputHint": "acceptingInput",
+       "suggestedActions": {
+        "to": [],
+        "actions": [
+         {
+          "type": "imBack",
+          "title": "Book a demo",
+          "text": "Book a demo",
+          "value": "Book a demo"
+         },
+         {
+          "type": "imBack",
+          "title": "Opening hours",
+          "text": "Opening hours",
+          "value": "Opening hours"
+         },
+         {
+          "type": "imBack",
+          "title": "Talk to a person",
+          "text": "Talk to a person",
+          "value": "Talk to a person"
+         }
+        ]
+       },
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000000",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2673
+      }
+     ]
+    },
+    {
+     "note": "type 'Book a demo'",
+     "sent": {
+      "type": "message",
+      "text": "Book a demo"
+     },
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000003",
+       "timestamp": "2026-12-24T14:13:37.9533212Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "inputHint": "acceptingInput",
+       "attachments": [
+        {
+         "contentType": "application/vnd.microsoft.card.adaptive",
+         "content": {
+          "type": "AdaptiveCard",
+          "version": "1.5",
+          "body": [
+           {
+            "type": "TextBlock",
+            "size": "large",
+            "weight": "bolder",
+            "text": "Book a demo",
+            "wrap": true
+           },
+           {
+            "type": "Input.Text",
+            "id": "name",
+            "label": "Your name"
+           },
+           {
+            "type": "Input.Date",
+            "id": "date",
+            "label": "Date"
+           },
+           {
+            "type": "Input.ChoiceSet",
+            "id": "product",
+            "style": "compact",
+            "isMultiSelect": false,
+            "choices": [
+             {
+              "title": "Copilot Studio",
+              "value": "Copilot Studio"
+             },
+             {
+              "title": "Power Automate",
+              "value": "Power Automate"
+             }
+            ],
+            "label": "Product"
+           }
+          ],
+          "actions": [
+           {
+            "type": "Action.Submit",
+            "data": {
+             "actionSubmitId": "Book"
+            },
+            "title": "Book"
+           }
+          ]
+         }
+        }
+       ],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000002",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2558
+      }
+     ]
+    },
+    {
+     "note": "fill in the card",
+     "sent": {
+      "type": "message",
+      "value": {
+       "actionSubmitId": "Book",
+       "name": "Test User",
+       "date": "2026-12-31",
+       "product": "Copilot Studio"
+      }
+     },
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000005",
+       "timestamp": "2026-12-24T14:13:44.0089891Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Demo booked for Test User on 2026-12-31.",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000004",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2661
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "judged": [],
+ "dataverse": []
+}

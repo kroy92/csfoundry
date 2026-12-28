@@ -1,0 +1,313 @@
+{
+ "test": "tests/test_classic.py::test_handoff_to_a_person",
+ "chats": [
+  {
+   "agent": "classic",
+   "seed": 0,
+   "turns": [
+    {
+     "note": "open a new chat",
+     "sent": null,
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000001",
+       "timestamp": "2026-12-24T14:15:10.623139Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello, I'm the CSE-Classic test agent. What would you like to do?",
+       "inputHint": "acceptingInput",
+       "suggestedActions": {
+        "to": [],
+        "actions": [
+         {
+          "type": "imBack",
+          "title": "Book a demo",
+          "text": "Book a demo",
+          "value": "Book a demo"
+         },
+         {
+          "type": "imBack",
+          "title": "Opening hours",
+          "text": "Opening hours",
+          "value": "Opening hours"
+         },
+         {
+          "type": "imBack",
+          "title": "Talk to a person",
+          "text": "Talk to a person",
+          "value": "Talk to a person"
+         }
+        ]
+       },
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000000",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2745
+      }
+     ]
+    },
+    {
+     "note": "type 'Talk to a person'",
+     "sent": {
+      "type": "message",
+      "text": "Talk to a person"
+     },
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000003",
+       "timestamp": "2026-12-24T14:15:16.6079014Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "I'll pass you to a person.",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000002",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2622
+      },
+      {
+       "type": "event",
+       "id": "<conversation>|0000004",
+       "timestamp": "2026-12-24T14:15:16.6708419Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Classic",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [
+        {
+         "contentType": "application/json",
+         "content": [
+          {
+           "type": "event",
+           "id": "<conversation>|0000000",
+           "timestamp": "2026-12-24T14:15:10.1684572+00:00",
+           "serviceUrl": "https://unitedstates.directline.botframework.com/",
+           "channelId": "directline",
+           "from": {
+            "id": "<id-2>"
+           },
+           "conversation": {
+            "id": "<conversation>"
+           },
+           "recipient": {
+            "id": "<id-1>@<key>",
+            "name": "CSE-Classic",
+            "role": "bot"
+           },
+           "membersAdded": [],
+           "membersRemoved": [],
+           "reactionsAdded": [],
+           "reactionsRemoved": [],
+           "attachments": [],
+           "entities": [],
+           "channelData": {
+            "postBack": true
+           },
+           "name": "startConversation",
+           "listenFor": [],
+           "textHighlights": []
+          },
+          {
+           "type": "message",
+           "id": "<id-3>",
+           "timestamp": "2026-12-24T14:15:10.5092517+00:00",
+           "serviceUrl": "https://unitedstates.directline.botframework.com/",
+           "channelId": "directline",
+           "from": {
+            "id": "<id-1>@<key>",
+            "name": "CSE-Classic",
+            "role": "bot"
+           },
+           "conversation": {
+            "id": "<conversation>"
+           },
+           "recipient": {
+            "id": "<id-2>"
+           },
+           "textFormat": "markdown",
+           "membersAdded": [],
+           "membersRemoved": [],
+           "reactionsAdded": [],
+           "reactionsRemoved": [],
+           "text": "Hello, I'm the CSE-Classic test agent. What would you like to do?",
+           "inputHint": "acceptingInput",
+           "suggestedActions": {
+            "to": [],
+            "actions": [
+             {
+              "type": "imBack",
+              "title": "Book a demo",
+              "text": "Book a demo",
+              "value": "Book a demo"
+             },
+             {
+              "type": "imBack",
+              "title": "Opening hours",
+              "text": "Opening hours",
+              "value": "Opening hours"
+             },
+             {
+              "type": "imBack",
+              "title": "Talk to a person",
+              "text": "Talk to a person",
+              "value": "Talk to a person"
+             }
+            ]
+           },
+           "attachments": [],
+           "entities": [],
+           "channelData": {
+            "feedbackLoop": {
+             "type": "default"
+            }
+           },
+           "replyToId": "<conversation>|0000000",
+           "listenFor": [],
+           "textHighlights": []
+          },
+          {
+           "type": "message",
+           "id": "<conversation>|0000002",
+           "timestamp": "2026-12-24T14:15:16.4049811+00:00",
+           "serviceUrl": "https://unitedstates.directline.botframework.com/",
+           "channelId": "directline",
+           "from": {
+            "id": "<id-2>"
+           },
+           "conversation": {
+            "id": "<conversation>"
+           },
+           "recipient": {
+            "id": "<id-1>@<key>",
+            "name": "CSE-Classic",
+            "role": "bot"
+           },
+           "membersAdded": [],
+           "membersRemoved": [],
+           "reactionsAdded": [],
+           "reactionsRemoved": [],
+           "text": "Talk to a person",
+           "attachments": [],
+           "entities": [],
+           "listenFor": [],
+           "textHighlights": []
+          },
+          {
+           "type": "message",
+           "id": "<id-4>",
+           "timestamp": "2026-12-24T14:15:16.4758598+00:00",
+           "serviceUrl": "https://unitedstates.directline.botframework.com/",
+           "channelId": "directline",
+           "from": {
+            "id": "<id-1>@<key>",
+            "name": "CSE-Classic",
+            "role": "bot"
+           },
+           "conversation": {
+            "id": "<conversation>"
+           },
+           "recipient": {
+            "id": "<id-2>"
+           },
+           "textFormat": "markdown",
+           "membersAdded": [],
+           "membersRemoved": [],
+           "reactionsAdded": [],
+           "reactionsRemoved": [],
+           "text": "I'll pass you to a person.",
+           "inputHint": "acceptingInput",
+           "attachments": [],
+           "entities": [],
+           "channelData": {
+            "feedbackLoop": {
+             "type": "default"
+            }
+           },
+           "replyToId": "<conversation>|0000002",
+           "listenFor": [],
+           "textHighlights": []
+          }
+         ],
+         "name": "Transcript"
+        }
+       ],
+       "entities": [],
+       "replyToId": "<conversation>|0000002",
+       "value": {
+        "IsLoggedIn": false,
+        "va_BotId": "<id-1>",
+        "va_BotName": "cse_classic",
+        "va_ConversationId": "<conversation>",
+        "va_Language": "en-US",
+        "va_LastPhrase": "Talk to a person",
+        "va_LastTopic": "Escalate",
+        "va_Phrases": [
+         "Talk to a person"
+        ],
+        "va_Scope": "bot",
+        "va_Topics": [
+         "Escalate"
+        ]
+       },
+       "name": "handoff.initiate",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2622
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "judged": [],
+ "dataverse": []
+}

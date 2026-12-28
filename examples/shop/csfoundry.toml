@@ -1,0 +1,38 @@
+# The example project: two public sample agents (csevals' docs/sample-agents.md), tested with short Python
+# tests. Plain "pytest" in this folder replays their recordings. To run them against the real agents, fill in
+# .env (see .env.example), then set CSFOUNDRY_LIVE=1 and run "pytest --live".
+schema = 1
+
+# CSE-Policy answers questions about UK rules for shops on returns and refunds from one gov.uk page, with a
+# citation for every statement. It has no sign-in, so csfoundry talks to it over Direct Line.
+[agents.policy]
+role = "CSE-Policy: answers questions about UK rules for shops on returns and refunds, using only the gov.uk guide it was given, with a citation for every statement. When the guide has no answer, it says it doesn't know and suggests gov.uk."
+transport = "directline"
+token_endpoint = "env:POLICY_TOKEN_ENDPOINT"   # Channels > Native app
+region = "auto"
+auth = "directline_token_endpoint"
+turn_timeout_s = 60
+
+# CSE-Classic is a classic-orchestration agent with fixed replies, an Adaptive Card form, quick replies, a
+# handoff, the end of a conversation, On Error and a slow tool. It has no sign-in either.
+[agents.classic]
+role = "CSE-Classic: a test agent with fixed replies. It greets, tells its opening hours, books demos with a form, runs a slow job, hands the chat to a person, and ends the chat."
+transport = "directline"
+token_endpoint = "env:CLASSIC_TOKEN_ENDPOINT"   # Channels > Native app
+region = "auto"
+auth = "directline_token_endpoint"
+turn_timeout_s = 60
+
+# The judge: an Azure OpenAI model deployment, for example in a Microsoft Foundry resource.
+[judge]
+endpoint = "env:JUDGE_ENDPOINT"
+deployment = "gpt-4.1-mini"
+auth = "azure_cli"
+max_calls_per_run = 200
+
+# Generative answers in trial and developer environments are limited to about 10 requests a minute.
+[limits]
+max_messages_per_minute = 8
+
+[privacy]
+keep_private_days = 30

@@ -2,8 +2,9 @@
 - query: what the test sent in its latest step; response: the agent's reply to it;
 - context: the text of the sources the agent cited in that reply (for groundedness and retrieval);
 - ground_truth: the expected answer the test gives;
-- for the agent judges (messages): the chat as OpenAI-style messages. query is the conversation so far ending
-  with the latest question, and response is the agent's tool calls, their results and its answer;
+- for the agent judges (messages): the chat as OpenAI-style messages. query is the agent's role and the
+  conversation so far, ending with the latest question; response is the agent's tool calls, their results and
+  its answer;
 - tool_definitions: the tools the agent could use, from its planner, and any other tool it called.
 """
 
@@ -84,9 +85,12 @@ def agent_message(content):
 
 
 def conversation_of(chat, name):
-    """The chat before the latest step as messages (the greeting, then each thing sent and its reply), ending
-    with the latest question."""
+    """The chat before the latest step as messages (the agent's role, its greeting, then each thing sent and its
+    reply), ending with the latest question."""
     messages = []
+    # The agent's role (its settings) stands in for its instructions, which task adherence judges against.
+    if chat["agent"].get("role"):
+        messages.append({"role": "system", "content": chat["agent"]["role"]})
     greeting = replies_text(chat["turns"][0]["replies"])
     if greeting != "":
         messages.append(agent_message([{"type": "text", "text": greeting}]))
