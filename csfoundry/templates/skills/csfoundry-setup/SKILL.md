@@ -52,12 +52,14 @@ This is the first one. It ends when csfoundry can sign in to the agent and to th
    csfoundry new <folder> --auth <method>
    ```
 
-   It writes `csfoundry.toml` (one agent, called `agent`), `tests\test_agent.py`, `.env.example`, `pytest.ini`
-   and `.gitignore`.
+   It writes `csfoundry.toml` (one agent, called `agent`), `rubrics.toml` (ready-made judges to change or copy),
+   `tests\test_agent.py`, `.env.example`, `pytest.ini` and `.gitignore`. (`--pipelines` adds an Azure Pipelines
+   file; csfoundry-automate uses it later.)
 
 5. **Write the plan.** In the project folder, write `test-plan.md` with the answers from step 2, under four
    headings: What the agent does, Main tasks, Must never, Must pass. Add a fifth heading, Check by hand, for
-   what csfoundry can't test: Teams-only or Microsoft 365 Copilot-only behaviour, and voice. Copy the
+   what csfoundry can't test: Teams-only or Microsoft 365 Copilot-only behaviour, and voice
+   ([what csfoundry can't test](https://github.com/kroy92/csfoundry/blob/main/docs/cant-test.md)). Copy the
    one-sentence answer into the agent's `role` in `csfoundry.toml`: the agent judges read it as the agent's
    instructions.
 
@@ -73,10 +75,22 @@ This is the first one. It ends when csfoundry can sign in to the agent and to th
    - for a reasoning model, `reasoning_model = true` and `api_version = "2025-04-01-preview"` (the SDK's own
      default is too old for them);
    - `auth = "azure_cli"` on a laptop: the person runs `az login` once;
-   - `max_calls_per_run`, the most judge calls one run may make;
+   - `max_calls_per_run` and `max_tokens_per_run`, the most judge calls and tokens one run may use;
    - for the safety judges only, `project = "env:FOUNDRY_PROJECT_ENDPOINT"`, the Foundry project's endpoint.
 
-   Keep `[limits] max_messages_per_minute` at 8 or lower on a trial environment.
+   Keep `[limits] max_messages_per_minute` at 8 or lower on a trial environment. `csfoundry new` also writes
+   `[defaults] severity` and `[triage] critical_phrases`: the words in a judge's reason that make a low score a
+   likely defect. Change them to fit the agent.
+
+   **Only if the agent needs them:**
+   - It saves data (a ticket, a record) in Dataverse: add `[dataverse]` with `url = "env:DATAVERSE_URL"`, read
+     only. A test that changes data runs live only with `writes_allowed = true` on a test agent, within
+     `[limits] max_write_tests_per_run` (0 unless you raise it). Use a test environment whose data can be thrown
+     away.
+   - It sends telemetry to Application Insights: add `[app_insights]` with `app_id`, for the outcome of its
+     generative answers (like an answer the content filter stopped).
+   - Its replies may say the test user's display name: name the variable that holds it in
+     `[privacy] hide_names`, so it is hidden from everything saved.
 
 8. **Check that it all works,** without chatting:
 

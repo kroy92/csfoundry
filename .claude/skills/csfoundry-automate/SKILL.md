@@ -43,6 +43,8 @@ The five skills, in order: csfoundry-setup → csfoundry-explore → csfoundry-w
 
 4. **One live run at a time:** give the pipeline's environment an Exclusive lock check, so two runs never share
    the agent's message limit. Tests that change data run live only within `[limits] max_write_tests_per_run`.
+   Cap what a night may spend on judges with `[judge] max_calls_per_run` and `max_tokens_per_run`; a run that
+   reaches either ends with exit code 5.
 
 5. **Keep the reports:** the pipeline publishes the run's `share` folder (no chat text unless the project says
    `[privacy] share_chat_text = true`). Never publish `private`.

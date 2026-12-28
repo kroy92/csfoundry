@@ -49,7 +49,7 @@ This is the fourth one.
    | 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording | Fix it; record the test if it needs it |
    | 3 | A sign-in failed, or a variable is not set | Use csfoundry-setup |
    | 4 | The agent, the judge or Dataverse could not be reached, or too many messages | Wait, lower `[limits] max_messages_per_minute`, run again |
-   | 5 | The judge's call budget ran out | Raise `[judge] max_calls_per_run`, or run fewer tests |
+   | 5 | The judges' budget ran out | Raise `[judge] max_calls_per_run` or `max_tokens_per_run`, or run fewer tests |
 
    When there are several problems, the code is the first one to fix.
 
@@ -88,7 +88,9 @@ This is the fourth one.
 
 8. **Before a release:** run live once more on the version that will be published. Compare the results with
    the Must pass list in `test-plan.md`, then write the decision, go or no-go and why, in `signoff.md`, with the
-   run folder's name.
+   run folder's name. To set Copilot Studio's own evaluation beside it, ask first, then run a test set of the
+   agent's Evaluation tab: `csfoundry builtin-eval <folder> --agent <name> --testset "<name>" --live`
+   ([built-in evaluation](https://github.com/kroy92/csfoundry/blob/main/docs/builtin-eval.md)).
 
 Done when the run ends with exit code 0, or every failure is fixed or written down.
 

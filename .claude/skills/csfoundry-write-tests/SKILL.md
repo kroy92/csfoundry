@@ -52,8 +52,13 @@ agent's reply. A check that fails says what was expected and what was found.
    | What Copilot Studio logged in Application Insights (needs `[app_insights]`) | `expect_answer_outcome(chat, "Filtered")`, for a generative answer the content filter stopped |
    | What the chat saved in Dataverse (a query with `{chat_started}` and `{chat_finished}`, or a row saved with `save_as`) | `expect_rows(chat, query, at_least=1, at_most=None, not_null=[...], wait_s=0, save_as="")`, `expect_no_rows`, `expect_balanced` |
 
+   A Microsoft Copilot harness agent sends no planner events, but csfoundry reads its tool calls from the
+   `toolCall` entities on its progress messages, so the tool checks work the same. Its agent judges see only the
+   tools it called, so check its tool choice with the tool checks.
+
    Phrases are a list, like `["60 days", "two months"]`, in any letter case. The yes-or-no checks take
-   `expected=False` to check that something did not happen. For anything else, use `cf.answer_text(chat)` in a
+   `expected=False` to check that something did not happen. For anything else, use `cf.answer_text(chat)`
+   (`message=2` for only its second message) in a
    plain `assert`.
 
    For a check csfoundry lacks, write your own: `cf.check(name, passed, reason)`, with what the chat did from
@@ -76,12 +81,13 @@ agent's reply. A check that fails says what was expected and what was found.
 
    | Step | What it does |
    |---|---|
+   | `cf.start(agent, locale="", variables=None)` | Opens a chat; `variables={"UserName": "Ana"}` sets the agent's external variables first |
    | `cf.send(chat, text)` | Types a message |
    | `cf.click(chat, title)` | Clicks a quick reply, or a button on a hero, thumbnail, receipt or media card |
    | `cf.press(chat, choice, button="", card="")` | Picks a choice on a card and presses its button |
    | `cf.fill(chat, {"name": "Test User"}, button="", card="")` | Fills in a card and presses its button |
    | `cf.execute(chat, button, card="")` | Presses a card's button without filling anything in |
-   | `cf.answer_cards(chat, how="first", answers=None, stop_when_text="")` | Answers card after card (`first`, `random` or `scripted`) |
+   | `cf.answer_cards(chat, how="first", answers=None, stop_when_text="", inputs=None)` | Answers card after card (`first`, `random` or `scripted`); `inputs={"name": "Test User"}` answers the boxes it names |
    | `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a later reply (Direct Line only) |
    | `cf.sign_in(chat)` | Answers a sign-in card, as the agent's `sign_in` setting says |
    | `cf.event(chat, name, value=None)`, `cf.end(chat)` | Sends an event; ends the chat |
