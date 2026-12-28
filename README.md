@@ -66,7 +66,7 @@ Then, in `my-agent-tests`:
 
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
 [examples/shop](examples/shop) tests three public sample agents: CSE-Policy and CSE-Classic over Direct Line,
-and CSE-Orders over the Agents SDK as a signed-in test user. Its 20 tests were recorded live, and replay offline.
+and CSE-Orders over the Agents SDK as a signed-in test user. Its 21 tests were recorded live, and replay offline.
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 
