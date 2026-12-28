@@ -56,7 +56,8 @@ Then, in `my-agent-tests`:
 5. From then on, `csfoundry run .` (or `pytest`) replays them.
 
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
-[examples/shop](examples/shop) tests two public sample agents; its 14 tests replay offline.
+[examples/shop](examples/shop) tests three public sample agents: CSE-Policy and CSE-Classic over Direct Line,
+and CSE-Orders over the Agents SDK as a signed-in test user. Its 19 tests were recorded live, and replay offline.
 
 ## Steps
 
@@ -110,6 +111,9 @@ The test fails when its verdict is fail, with its score and reason.
   `[judge] max_calls_per_run`.
 - A replay reuses the saved results. With a new `threshold=` it scores the saved score again, with no new call.
 - `task_adherence`, `protected_material` and `indirect_attack` answer yes or no, so they take no `threshold=`.
+- In azure-ai-evaluation 1.18.12, `task_adherence` doesn't see the agent's tool calls: the SDK leaves its tool
+  calls field empty, so it can't credit a tool use or handoff that the agent's role asks for. Check tools with
+  `expect_tools_...` and `tool_call_accuracy`, and use `task_adherence` where no tool is needed.
 
 ## Exit codes
 

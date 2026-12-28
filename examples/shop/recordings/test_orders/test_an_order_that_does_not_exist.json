@@ -1,0 +1,1063 @@
+{
+ "test": "tests/test_orders.py::test_an_order_that_does_not_exist",
+ "chats": [
+  {
+   "agent": "orders",
+   "seed": 858891,
+   "turns": [
+    {
+     "note": "open a new chat",
+     "sent": null,
+     "replies": [
+      {
+       "type": "typing",
+       "id": "typing-1",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "received_ms": 2048
+      },
+      {
+       "type": "message",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-3>",
+       "timestamp": "2026-12-28T09:23:10.416993Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello, I'm CSE-Orders. How can I help?",
+       "speak": "Hello and thank you for calling CSE-Orders, powered by generative AI. How may I help you today?",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "final",
+         "streamId": "<id-3>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false
+        }
+       ],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        },
+        "streamType": "final",
+        "streamId": "<id-3>"
+       },
+       "replyToId": "<id-6>",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 2789
+      }
+     ]
+    },
+    {
+     "note": "type 'Where is order 9999?'",
+     "sent": {
+      "type": "message",
+      "text": "Where is order 9999?"
+     },
+     "replies": [
+      {
+       "type": "typing",
+       "id": "typing-1",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "received_ms": 1055
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": "Processing",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "informative",
+         "streamSequence": 1,
+         "streamId": "",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "informative",
+        "streamSequence": 1
+       },
+       "received_ms": 3643
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-8>",
+       "timestamp": "2026-12-28T09:23:14.007399Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-9>",
+       "valueType": "DynamicPlanReceived",
+       "value": {
+        "steps": [
+         "cse_orders.action.GetOrderStatus"
+        ],
+        "isFinalPlan": false,
+        "planIdentifier": "<id-10>",
+        "toolDefinitions": [
+         {
+          "$kind": "ToolDefinition",
+          "displayName": "Get order status",
+          "description": "Gets the delivery status of an order from its order number.",
+          "inputs": [
+           {
+            "$kind": "ToolInput",
+            "name": "orderId",
+            "description": "The order number, like 1001",
+            "type": {
+             "$kind": "String"
+            },
+            "propertyName": "text",
+            "isRequired": true,
+            "isAutomatic": true,
+            "shouldPromptUser": true
+           }
+          ],
+          "outputs": [
+           {
+            "$kind": "ToolOutput",
+            "name": "status",
+            "description": "The delivery status, Shipped or Not found",
+            "type": {
+             "$kind": "String"
+            },
+            "propertyName": "status"
+           }
+          ],
+          "schemaName": "cse_orders.action.GetOrderStatus",
+          "toolKind": "InvokeFlowTaskAction"
+         }
+        ],
+        "toolKinds": {
+         "cse_orders.action.GetOrderStatus": "InvokeFlowTaskAction"
+        }
+       },
+       "name": "DynamicPlanReceived",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 3644
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-11>",
+       "timestamp": "2026-12-28T09:23:14.010778Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-9>",
+       "valueType": "DynamicPlanStepTriggered",
+       "value": {
+        "planIdentifier": "<id-10>",
+        "stepId": "<id-12>",
+        "taskDialogId": "cse_orders.action.GetOrderStatus",
+        "thought": "The order status needs to be retrieved to answer the delivery question.",
+        "state": "inProgress",
+        "hasRecommendations": false,
+        "type": "Action"
+       },
+       "name": "DynamicPlanStepTriggered",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 3644
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-13>",
+       "timestamp": "2026-12-28T09:23:14.018971Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-9>",
+       "valueType": "DynamicPlanStepBindUpdate",
+       "value": {
+        "taskDialogId": "cse_orders.action.GetOrderStatus",
+        "stepId": "<id-12>",
+        "arguments": {
+         "text": "9999"
+        },
+        "planIdentifier": "<id-10>",
+        "autoFilledArguments": [
+         "text"
+        ]
+       },
+       "name": "DynamicPlanStepBindUpdate",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 3644
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-14>",
+       "timestamp": "2026-12-28T09:23:14.571890Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-9>",
+       "valueType": "DynamicPlanStepFinished",
+       "value": {
+        "taskDialogId": "cse_orders.action.GetOrderStatus",
+        "stepId": "<id-12>",
+        "observation": {
+         "status": "Not found"
+        },
+        "planUsedOutputs": {},
+        "planIdentifier": "<id-10>",
+        "state": "completed",
+        "hasRecommendations": false,
+        "executionTime": "00:00:00.5623102",
+        "displayedCost": 7
+       },
+       "name": "DynamicPlanStepFinished",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 4149
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-1",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": "Order",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 2,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 2
+       },
+       "received_ms": 6165
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-2",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " **",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 3,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 3
+       },
+       "received_ms": 6166
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-3",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": "999",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 4,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 4
+       },
+       "received_ms": 6167
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-4",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": "9",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 5,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 5
+       },
+       "received_ms": 6167
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-5",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": "**",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 6,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 6
+       },
+       "received_ms": 6167
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-6",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " could",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 7,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 7
+       },
+       "received_ms": 6168
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-7",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " not",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 8,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 8
+       },
+       "received_ms": 6168
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-8",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " be",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 9,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 9
+       },
+       "received_ms": 6168
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-9",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " found",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 10,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 10
+       },
+       "received_ms": 6169
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-10",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " in",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 11,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 11
+       },
+       "received_ms": 6169
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-11",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " our",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 12,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 12
+       },
+       "received_ms": 6169
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-12",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " system",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 13,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 13
+       },
+       "received_ms": 6170
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-13",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": ".\n\n",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 14,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 14
+       },
+       "received_ms": 6170
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-14",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": "Please",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 15,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 15
+       },
+       "received_ms": 6170
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-15",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " double",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 16,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 16
+       },
+       "received_ms": 6171
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-16",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": "-check",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 17,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 17
+       },
+       "received_ms": 6171
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-17",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " the",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 18,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 18
+       },
+       "received_ms": 6171
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-18",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " order",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 19,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 19
+       },
+       "received_ms": 6171
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-19",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " number",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 20,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 20
+       },
+       "received_ms": 6181
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-20",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " and",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 21,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 21
+       },
+       "received_ms": 6182
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-21",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " try",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 22,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 22
+       },
+       "received_ms": 6182
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-22",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": " again",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 23,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 23
+       },
+       "received_ms": 6183
+      },
+      {
+       "type": "typing",
+       "id": "<id-7>-23",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "text": ".",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 24,
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamId": "<id-7>",
+        "chunkType": "delta",
+        "streamSequence": 24
+       },
+       "received_ms": 6183
+      },
+      {
+       "type": "message",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-15>",
+       "timestamp": "2026-12-28T09:23:16.656836Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Order **9999** could not be found in our system.\n\nPlease double-check the order number and try again.",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "final",
+         "streamId": "<id-7>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false
+        }
+       ],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        },
+        "streamType": "final",
+        "streamId": "<id-7>"
+       },
+       "replyToId": "<id-9>",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 6236
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-16>",
+       "timestamp": "2026-12-28T09:23:16.659684Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-4>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-9>",
+       "valueType": "DynamicPlanReceived",
+       "value": {
+        "steps": [],
+        "isFinalPlan": true,
+        "planIdentifier": "<id-10>"
+       },
+       "name": "DynamicPlanReceived",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 6236
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "judged": [],
+ "dataverse": []
+}

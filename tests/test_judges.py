@@ -207,9 +207,9 @@ def test_agent_judges_get_the_chat_as_messages_with_tools(monkeypatch):
     ]
     chat = {"agent": {"role": "A weather helper."}, "turns": turns, "step_start": 2}
     inputs = foundry_inputs.inputs_for(chat, "tool_call_accuracy", ["messages", "tool_definitions"], None)
+    # No greeting: the SDK wants the history to start with the person, then each reply in turn.
     assert inputs["query"] == [
         {"role": "system", "content": "A weather helper."},
-        {"role": "assistant", "content": [{"type": "text", "text": "Hello!"}]},
         {"role": "user", "content": [{"type": "text", "text": "Hi"}]},
         {"role": "assistant", "content": [{"type": "text", "text": "How can I help?"}]},
         {"role": "user", "content": [{"type": "text", "text": "Weather in Paris?"}]},
@@ -229,6 +229,23 @@ def test_agent_judges_get_the_chat_as_messages_with_tools(monkeypatch):
     assert inputs["tool_definitions"] == [
         {"name": "cr123.action.GetWeather", "description": "Today's weather", "parameters": parameters}
     ]
+
+
+def test_the_sdk_can_read_the_conversation_it_is_given():
+    # The SDK's agent judges pair each thing the person said with the agent's reply, and fall back to raw text
+    # (seeing no tool calls) when they can't. Its own reader must accept what foundry_inputs.py makes.
+    from azure.ai.evaluation._common.utils import _get_conversation_history
+
+    turns = [
+        {"note": "open a new chat", "sent": None, "replies": [message("Hello!")]},
+        {"note": "type 'Hi'", "sent": {"type": "message", "text": "Hi"}, "replies": [message("How can I help?")]},
+        {"note": "type 'Returns?'", "sent": {"type": "message", "text": "Returns?"}, "replies": [message("60 days.")]},
+    ]
+    chat = {"agent": {"role": "An order helpdesk."}, "turns": turns, "step_start": 2}
+    history = _get_conversation_history(foundry_inputs.conversation_of(chat, "task_adherence"), True)
+    assert history["user_queries"] == [[["Hi"]], [["Returns?"]]]
+    assert history["agent_responses"] == [[["How can I help?"]]]
+    assert history["system_message"] == "An order helpdesk."
 
 
 def test_each_kind_of_judge_is_made_and_signed_in(monkeypatch, tmp_path):

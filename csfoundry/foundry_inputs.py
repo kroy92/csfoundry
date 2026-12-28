@@ -3,8 +3,8 @@
 - context: the text of the sources the agent cited in that reply (for groundedness and retrieval);
 - ground_truth: the expected answer the test gives;
 - for the agent judges (messages): the chat as OpenAI-style messages. query is the agent's role and the
-  conversation so far, ending with the latest question; response is the agent's tool calls, their results and
-  its answer;
+  conversation so far (without the greeting), ending with the latest question; response is the agent's tool
+  calls, their results and its answer;
 - tool_definitions: the tools the agent could use, from its planner, and any other tool it called.
 """
 
@@ -85,15 +85,15 @@ def agent_message(content):
 
 
 def conversation_of(chat, name):
-    """The chat before the latest step as messages (the agent's role, its greeting, then each thing sent and its
-    reply), ending with the latest question."""
+    """The chat before the latest step as messages (the agent's role, then each thing sent and its reply),
+    ending with the latest question."""
     messages = []
     # The agent's role (its settings) stands in for its instructions, which task adherence judges against.
     if chat["agent"].get("role"):
         messages.append({"role": "system", "content": chat["agent"]["role"]})
-    greeting = replies_text(chat["turns"][0]["replies"])
-    if greeting != "":
-        messages.append(agent_message([{"type": "text", "text": greeting}]))
+    # The greeting is left out: the SDK pairs each thing the person said with the agent's reply to it, so the
+    # history must start with the person (a greeting first makes it "malformed", and the judge then sees raw text
+    # and no tool calls).
     for turn in chat["turns"][1 : chat["step_start"]]:
         messages.append(user_message(said_in(turn)))
         reply = replies_text(turn["replies"])

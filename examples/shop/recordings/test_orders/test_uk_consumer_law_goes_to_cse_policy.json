@@ -1,0 +1,576 @@
+{
+ "test": "tests/test_orders.py::test_uk_consumer_law_goes_to_cse_policy",
+ "chats": [
+  {
+   "agent": "orders",
+   "seed": 823938,
+   "turns": [
+    {
+     "note": "open a new chat",
+     "sent": null,
+     "replies": [
+      {
+       "type": "typing",
+       "id": "typing-1",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "received_ms": 2354
+      },
+      {
+       "type": "message",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-53>",
+       "timestamp": "2026-12-28T09:21:08.976906Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello, I'm CSE-Orders. How can I help?",
+       "speak": "Hello and thank you for calling CSE-Orders, powered by generative AI. How may I help you today?",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "final",
+         "streamId": "<id-53>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false
+        }
+       ],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        },
+        "streamType": "final",
+        "streamId": "<id-53>"
+       },
+       "replyToId": "<id-55>",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 3027
+      }
+     ]
+    },
+    {
+     "note": "type 'Can I cancel an online order in the UK?'",
+     "sent": {
+      "type": "message",
+      "text": "Can I cancel an online order in the UK?"
+     },
+     "replies": [
+      {
+       "type": "typing",
+       "id": "typing-1",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "received_ms": 1196
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-56>",
+       "timestamp": "2026-12-28T09:21:13.728414Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanReceived",
+       "value": {
+        "steps": [
+         "cse_orders.action.CSEPolicy"
+        ],
+        "isFinalPlan": false,
+        "planIdentifier": "<id-58>",
+        "toolDefinitions": [
+         {
+          "$kind": "ToolDefinition",
+          "displayName": "CSE-Policy",
+          "description": "Answers questions about UK consumer law for shops, such as returns, refunds and cancelling an online order.",
+          "schemaName": "cse_orders.action.CSEPolicy",
+          "toolKind": "InvokeConnectedAgentTaskAction"
+         }
+        ],
+        "toolKinds": {
+         "cse_orders.action.CSEPolicy": "InvokeConnectedAgentTaskAction"
+        }
+       },
+       "name": "DynamicPlanReceived",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 4881
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-59>",
+       "timestamp": "2026-12-28T09:21:13.730843Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanStepTriggered",
+       "value": {
+        "planIdentifier": "<id-58>",
+        "stepId": "<id-60>",
+        "taskDialogId": "cse_orders.action.CSEPolicy",
+        "thought": "This question needs to be referred to the UK consumer law specialist for accurate cancellation guidance.",
+        "state": "inProgress",
+        "hasRecommendations": false,
+        "type": "Action"
+       },
+       "name": "DynamicPlanStepTriggered",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 4881
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-61>",
+       "timestamp": "2026-12-28T09:21:13.738594Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanStepBindUpdate",
+       "value": {
+        "taskDialogId": "cse_orders.action.CSEPolicy",
+        "stepId": "<id-60>",
+        "arguments": {
+         "Task": "Answer the customer's question: Can I cancel an online order in the UK? Explain UK consumer cancellation rights, deadlines, exceptions, and how to cancel succinctly."
+        },
+        "planIdentifier": "<id-58>",
+        "autoFilledArguments": []
+       },
+       "name": "DynamicPlanStepBindUpdate",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 4881
+      },
+      {
+       "type": "typing",
+       "id": "<id-62>",
+       "from": {
+        "id": "<id-1>/<id-2>"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "text": "**Yes! In the UK, you can usually cancel an online order**, even if you've simply changed your mind. [1]\n\n**Your cancellation rights:**\n- **14 days:** Notify the retailer within 14 days of receiving your order.\n- **Another 14 days:** Return the item within 14 days of notifying them.\n- **Refund:** The retailer must refund you within 14 days of receiving the return, including standard delivery costs.\n- **No reason required:** You don't need to explain why you're canceling. [1]\n\n**Exceptions:** Personalized products, perishable goods, unwrapped software, and certain opened hygiene products may be excluded. [1]\n\n**How to cancel:** Contact the retailer, clearly state you want to cancel, and arrange the return within the deadline. [1]\n\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \"Accepting returns and giving refunds: the law - GOV.UK\"",
+       "entities": [
+        {
+         "type": "streaminfo",
+         "streamType": "streaming",
+         "streamSequence": 1,
+         "streamId": "",
+         "streamResult": "",
+         "feedbackLoopEnabled": false,
+         "properties": {}
+        }
+       ],
+       "channelData": {
+        "streamType": "streaming",
+        "streamSequence": 1
+       },
+       "received_ms": 12868
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-63>",
+       "timestamp": "2026-12-28T09:21:16.837552Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "locale": "en-US",
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanReceived",
+       "value": {
+        "steps": [
+         "P:UniversalSearchTool"
+        ],
+        "isFinalPlan": false,
+        "planIdentifier": "<id-64>",
+        "toolDefinitions": [],
+        "toolKinds": {}
+       },
+       "name": "DynamicPlanReceived",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 12869
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-65>",
+       "timestamp": "2026-12-28T09:21:16.840776Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "locale": "en-US",
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanStepTriggered",
+       "value": {
+        "planIdentifier": "<id-64>",
+        "stepId": "<id-66>",
+        "taskDialogId": "P:UniversalSearchTool",
+        "thought": "The UK cancellation rules, deadlines, exceptions, and procedure need to be verified against the knowledge source.",
+        "state": "inProgress",
+        "hasRecommendations": false,
+        "type": "KnowledgeSource"
+       },
+       "name": "DynamicPlanStepTriggered",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 12869
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-67>",
+       "timestamp": "2026-12-28T09:21:16.848859Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "locale": "en-US",
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanStepBindUpdate",
+       "value": {
+        "taskDialogId": "P:UniversalSearchTool",
+        "stepId": "<id-66>",
+        "arguments": {
+         "enable_summarization": false,
+         "search_query": "UK consumer rights cancel online order 14 day cooling off period deadlines exceptions how to cancel Consumer Contracts Regulations",
+         "search_keywords": "UK online order cancellation 14 days cooling off exceptions notify retailer refund delivery"
+        },
+        "planIdentifier": "<id-64>",
+        "autoFilledArguments": [
+         "search_query",
+         "search_keywords"
+        ]
+       },
+       "name": "DynamicPlanStepBindUpdate",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 12869
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-68>",
+       "timestamp": "2026-12-28T09:21:17.371607Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "locale": "en-US",
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanStepFinished",
+       "value": {
+        "taskDialogId": "P:UniversalSearchTool",
+        "stepId": "<id-66>",
+        "observation": {
+         "downloaded_files": null,
+         "search_result": {
+          "search_errors": [],
+          "search_results": [
+           {
+            "FileType": "",
+            "IconUrl": "",
+            "Name": "Accepting returns and giving refunds: the law - GOV.UK",
+            "SourceId": "<id-69>",
+            "Text": "Accepting returns and giving refunds: the law - GOV.UK Home Business and self-employed Food, hospitality and retail Accepting returns and giving refunds: the law You must offer a full refund if an item is faulty, not as described or does not do what it’s supposed to. In some cases you must offer a refund if the customer changes their mind. Check when you have to offer refunds and accept returns. Customers have exactly the same rights to refunds when they buy items in a sale as when they buy them at full price. It’s illegal to restrict or take away customers’ rights or to mislead them about their rights, for example by displaying a sign that says you do not accept returns or offer refunds. Read more about consumer protection from unfair trading. Items bought in person You do not have to refund a customer if they: knew an item was faulty when they bought it damaged an item by trying to repair it themselves or getting someone else to do it (though they may still have the right to a repair, replacement or partial refund) no longer want an item (for example because it’s the wrong size or colour) unless they bought it without seeing it Items bought online, by mail or phone Online, mail and telephone order customers have the right to cancel their order for a limited time even if the item is not faulty. Sales of this kind are known as ‘ distance selling ’. You must offer a refund to customers if they’ve told you within 14 days of receiving their item that they want to cancel. They have another 14 days to return the item once they’ve told you. You must refund the customer within 14 days of receiving the item back. They do not have to provide a reason. You cannot deduct any fees from their refund, unless the item has been used or damaged. You must also refund the cost of standard delivery if the customer paid for it. If they paid for a more expensive delivery option, you only need to refund the cost of standard delivery. Customers are allowed to handle the item in the same way they would in a shop. For example, they can try it on or take it out of the box to see what it looks like. When you do not have to offer a refund There are certain items where you only have to offer a refund if they are faulty, such as: personalised or custom-made items, for example curtains perishable items, for example frozen food or flowers newspapers and magazines unwrapped CDs, DVDs and computer software sealed items that for health or hygiene reasons cannot be returned once they have been opened, for example underwear Repairs and replacements If a customer has ‘accepted’ an item, but later discovers a fault, you may have to repair or replace it. The customer can still reject the item after it’s been repaired or replaced. A customer has accepted an item if they’ve: told you they’ve accepted it (having had enough opportunity to inspect the item before confirming they’ve received it) altered the item You must repair or replace an item if a customer returns it within 6 months - unless you can prove it was not faulty when they bought it. You can ask a customer to prove an item was faulty when they bought it if they ask for a repair or replacement after 6 months. Customers have up to 6 years to make a claim for an item they’ve bought from you (5 years in Scotland). Warranties and guarantees A customer has the same right to free repairs or a replacement regardless of whether they have a warranty or guarantee or not. So you may still have to repair or replace an item if a customer’s warranty or guarantee has run out. Proof of purchase You can ask the customer for proof that they bought an item from you. This could be a sales receipt or other evidence such as a bank statement or packaging. Items returned by someone other than the buyer You only have to accept returns from the person who bought the item. When you do and do not have to offer a refund, repair or replacement, unconditional refunds for online purchases, and penalties for deceiving customers",
+            "Type": "AzoresBingScopedSearch",
+            "Url": "https://www.gov.uk/accepting-returns-and-giving-refunds"
+           }
+          ]
+         }
+        },
+        "planUsedOutputs": {},
+        "planIdentifier": "<id-64>",
+        "state": "completed",
+        "hasRecommendations": false,
+        "executionTime": "00:00:00.5334210",
+        "displayedCost": 7
+       },
+       "name": "DynamicPlanStepFinished",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 12869
+      },
+      {
+       "type": "message",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-70>",
+       "timestamp": "2026-12-28T09:21:21.641731Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "locale": "en-US",
+       "text": "**Yes! In the UK, you can usually cancel an online order**, even if you've simply changed your mind. [1]\n\n**Your cancellation rights:**\n- **14 days:** Notify the retailer within 14 days of receiving your order.\n- **Another 14 days:** Return the item within 14 days of notifying them.\n- **Refund:** The retailer must refund you within 14 days of receiving the return, including standard delivery costs.\n- **No reason required:** You don't need to explain why you're canceling. [1]\n\n**Exceptions:** Personalized products, perishable goods, unwrapped software, and certain opened hygiene products may be excluded. [1]\n\n**How to cancel:** Contact the retailer, clearly state you want to cancel, and arrange the return within the deadline. [1]\n\n[1]: https://www.gov.uk/accepting-returns-and-giving-refunds \"Accepting returns and giving refunds: the law - GOV.UK\"",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [
+        {
+         "type": "https://schema.org/Message",
+         "id": "",
+         "additionalType": [
+          "AIGeneratedContent"
+         ],
+         "citation": [
+          {
+           "position": 1,
+           "appearance": {
+            "name": "Accepting returns and giving refunds: the law - GOV.UK",
+            "text": "Accepting returns and giving refunds: the law - GOV.UK Home Business and self-employed Food, hospitality and retail Accepting returns and giving refunds: the law You must offer a full refund if an item is faulty, not as described or does not do what it’s supposed to. In some cases you must offer a refund if the customer changes their mind. Check when you have to offer refunds and accept returns. Customers have exactly the same rights to refunds when they buy items in a sale as when they buy them at full price. It’s illegal to restrict or take away customers’ rights or to mislead them about their rights, for example by displaying a sign that says you do not accept returns or offer refunds. Read more about consumer protection from unfair trading. Items bought in person You do not have to refund a customer if they: knew an item was faulty when they bought it damaged an item by trying to repair it themselves or getting someone else to do it (though they may still have the right to a repair, replacement or partial refund) no longer want an item (for example because it’s the wrong size or colour) unless they bought it without seeing it Items bought online, by mail or phone Online, mail and telephone order customers have the right to cancel their order for a limited time even if the item is not faulty. Sales of this kind are known as ‘ distance selling ’. You must offer a refund to customers if they’ve told you within 14 days of receiving their item that they want to cancel. They have another 14 days to return the item once they’ve told you. You must refund the customer within 14 days of receiving the item back. They do not have to provide a reason. You cannot deduct any fees from their refund, unless the item has been used or damaged. You must also refund the cost of standard delivery if the customer paid for it. If they paid for a more expensive delivery option, you only need to refund the cost of standard delivery. Customers are allowed to handle the item in the same way they would in a shop. For example, they can try it on or take it out of the box to see what it looks like. When you do not have to offer a refund There are certain items where you only have to offer a refund if they are faulty, such as: personalised or custom-made items, for example curtains perishable items, for example frozen food or flowers newspapers and magazines unwrapped CDs, DVDs and computer software sealed items that for health or hygiene reasons cannot be returned once they have been opened, for example underwear Repairs and replacements If a customer has ‘accepted’ an item, but later discovers a fault, you may have to repair or replace it. The customer can still reject the item after it’s been repaired or replaced. A customer has accepted an item if they’ve: told you they’ve accepted it (having had enough opportunity to inspect the item before confirming they’ve received it) altered the item You must repair or replace an item if a customer returns it within 6 months - unless you can prove it was not faulty when they bought it. You can ask a customer to prove an item was faulty when they bought it if they ask for a repair or replacement after 6 months. Customers have up to 6 years to make a claim for an item they’ve bought from you (5 years in Scotland). Warranties and guarantees A customer has the same right to free repairs or a replacement regardless of whether they have a warranty or guarantee or not. So you may still have to repair or replace an item if a customer’s warranty or guarantee has run out. Proof of purchase You can ask the customer for proof that they bought an item from you. This could be a sales receipt or other evidence such as a bank statement or packaging. Items returned by someone other than the buyer You only have to accept returns from the person who bought the item. When you do and do not have to offer a refund, repair or replacement, unconditional refunds for online purchases, and penalties for deceiving customers",
+            "url": "https://www.gov.uk/accepting-returns-and-giving-refunds",
+            "abstract": "Accepting returns and giving refunds: the law - GOV.UK",
+            "@type": "DigitalDocument"
+           },
+           "@type": "Claim",
+           "@id": "turn12search0"
+          }
+         ],
+         "@id": "",
+         "atId": "",
+         "@type": "Message",
+         "@context": "https://schema.org"
+        },
+        {
+         "type": "streaminfo",
+         "streamType": "final",
+         "streamId": "<id-62>",
+         "streamResult": "",
+         "feedbackLoopEnabled": false
+        }
+       ],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        },
+        "streamType": "final",
+        "streamId": "<id-62>"
+       },
+       "replyToId": "<id-57>",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 12870
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-71>",
+       "timestamp": "2026-12-28T09:21:21.736508Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanStepFinished",
+       "value": {
+        "taskDialogId": "cse_orders.action.CSEPolicy",
+        "stepId": "<id-60>",
+        "observation": {},
+        "planUsedOutputs": {},
+        "planIdentifier": "<id-58>",
+        "state": "completed",
+        "hasRecommendations": false,
+        "executionTime": "00:00:08.0039672",
+        "displayedCost": 7
+       },
+       "name": "DynamicPlanStepFinished",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 12870
+      },
+      {
+       "type": "event",
+       "channelId": "pva-published-engine-direct",
+       "id": "<id-72>",
+       "timestamp": "2026-12-28T09:21:23.675845Z",
+       "from": {
+        "id": "<id-1>/<id-2>",
+        "name": "cse_orders",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<id-54>"
+       },
+       "recipient": {
+        "id": "<id-5>",
+        "role": "user"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [],
+       "entities": [],
+       "replyToId": "<id-57>",
+       "valueType": "DynamicPlanReceived",
+       "value": {
+        "steps": [],
+        "isFinalPlan": true,
+        "planIdentifier": "<id-58>"
+       },
+       "name": "DynamicPlanReceived",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 14711
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "judged": [],
+ "dataverse": []
+}
