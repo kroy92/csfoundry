@@ -28,6 +28,9 @@ marked "yours" in it.
   packages it needs come only from the approved feed.
 - **The variables.** Keep the project's IDs and secrets in a variable group linked to Key Vault (`csfoundry-tests`
   in the file).
+- **Attached files.** A replay compares the sha256 of each file a test attaches with its recording, so the files
+  need the same bytes on a Linux agent as where they were recorded: mark their folder binary in
+  `.gitattributes` (`files/** binary`).
 - **One live run at a time.** The live stage is a deployment job to an environment. Give that environment an
   **Exclusive lock** check (Pipelines > Environments > Approvals and checks), so two runs never share the agent's
   message limits. Tests that change data run live only within `[limits] max_write_tests_per_run`.

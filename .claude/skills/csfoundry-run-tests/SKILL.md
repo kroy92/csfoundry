@@ -46,9 +46,9 @@ This is the fourth one.
    |---|---|---|
    | 0 | Every test passed (a known defect that showed doesn't count) | Go to step 8 |
    | 1 | The agent failed a check or a judge, a likely defect showed in a critical test, or a known defect didn't show | Go to step 5 |
-   | 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording | Fix it; record the test if it needs it |
+   | 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording, or a file a test attaches that changed (its sha256 is in the recording) | Fix it; record the test if it needs it |
    | 3 | A sign-in failed, or a variable is not set | Use csfoundry-setup |
-   | 4 | The agent, the judge or Dataverse could not be reached, or too many messages | Wait, lower `[limits] max_messages_per_minute`, run again |
+   | 4 | The agent, the judge or Dataverse could not be reached, or too many messages | Wait, lower `[limits] max_messages_per_minute`, run again; for `MessageSizeTooBig`, attach smaller files (Direct Line takes 4 MB in one message) |
    | 5 | The judges' budget ran out | Raise `[judge] max_calls_per_run` or `max_tokens_per_run`, or run fewer tests |
 
    When there are several problems, the code is the first one to fix.

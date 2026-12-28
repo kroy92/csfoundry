@@ -32,6 +32,7 @@ This is the first one. It ends when csfoundry can sign in to the agent and to th
    - What are its main tasks?
    - What must it never do? (For example: answer questions off its topic, promise a refund, use a certain tool.)
    - Which tasks must always pass before it can be released?
+   - Does it read files people attach (file uploads)? If so, which kinds, and what does it do with them?
 
 3. **Find out how to reach the agent.** Ask the person to look in Copilot Studio at the agent's
    Settings > Security > Authentication, and at "Require secured access". Then pick the sign-in method:

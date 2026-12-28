@@ -29,6 +29,8 @@ The five skills, in order: csfoundry-setup → csfoundry-explore → csfoundry-w
    - every night, and when started by hand, the preflight runs, then the tests run live, and only the run's
      `share` folder is kept.
    Set the names marked "yours": the variable group, the project's folder, csfoundry's version, the environment.
+   Files the tests attach must keep their bytes on a Linux agent too (each recording keeps their sha256): mark
+   their folder binary in `.gitattributes` (`files/** binary`).
 
 2. **Pick a sign-in that needs no person:**
    - Direct Line: the token endpoint or the secret, as a secret variable;

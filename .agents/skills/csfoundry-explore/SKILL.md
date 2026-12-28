@@ -38,7 +38,9 @@ chat is recorded once; after that, every run replays it for free.
    ```
 
    The name in `cf.start` is the agent's name in `csfoundry.toml`. For a chat of several steps, add them:
-   `cf.click`, `cf.press`, `cf.fill`, `cf.wait_for_text` (csfoundry-write-tests lists them all).
+   `cf.click`, `cf.press`, `cf.fill`, `cf.wait_for_text` (csfoundry-write-tests lists them all). For an agent
+   that reads files, put a small file in `files\` (a neutral name, and a value only that file holds) and
+   attach it: `cf.send(chat, "What is in the attached file?", files=["files/file-a.txt"])`.
 
 2. **Ask first.** Tell the person you will chat with the real agent, and how many chats. Wait for a yes.
 

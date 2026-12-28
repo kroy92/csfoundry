@@ -391,7 +391,7 @@ evaluators keep their own limit (10 minutes, with retries).
 - **Copilot Studio's own evaluation.** `csfoundry builtin-eval <folder> --agent NAME --testset "name" --live`
   runs a test set of the agent's Evaluation tab through the Power Platform API, and makes a csfoundry run of its
   results, with the usual reports and a row in the trend. `--export <file.csv>` writes a test set from the
-  recorded one-message chats, to upload there. [docs/builtin-eval.md](docs/builtin-eval.md) has the setup.
+  recorded one-message chats (without files), to upload there. [docs/builtin-eval.md](docs/builtin-eval.md) has the setup.
 - **Generative answers' outcomes from Application Insights.** When the agent sends its telemetry to Application
   Insights, `cf.expect_answer_outcome(chat, "Filtered")` checks the Result that Copilot Studio logged for the
   chat's latest generative answer, like "Filtered by content moderation": what the chat itself can't show, like the

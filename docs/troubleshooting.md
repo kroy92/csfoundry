@@ -11,7 +11,8 @@ service, never the agent's failure; 1 is the agent's failure.
 | `The settings have problems:` and lines like `csfoundry.toml [agents.policy]: unknown setting 'tokn_endpoint' (did you mean 'token_endpoint'?)` | Fix that setting, then run `csfoundry check <folder>`. It also reads the test files: unknown `cf.` names, agents and judges. |
 | `A live run calls the real agents and judges, so it needs CSFOUNDRY_LIVE=1 as well as --live` | Set `$env:CSFOUNDRY_LIVE = "1"` in this terminal, or the pipeline's variable. |
 | `setup: this test has no recording yet; record it with pytest --live --record` | Record the test once, live. |
-| `setup: turn N sends ..., but the recording sent ...; record the test again ...` | The test changed: record it again. |
+| `setup: turn N sends ..., but the recording sent ...; record the test again ...` | The test changed: record it again. When both sides name the same file with another `sha256`, the file itself changed (its line endings too): put it back, or record again, and mark the files binary in `.gitattributes` (`files/** binary`). |
+| `setup: the file files/a.pdf is not in the project's folder` | Put the file there, or fix its path in `files=`: paths start at the project's folder. |
 | `setup: this test changes data (...), but the run has reached [limits] max_write_tests_per_run = N` | Run fewer such tests, or raise the limit if the test data allows it. |
 | `setup: this test changes data (cf.writes), but agent X has no writes_allowed = true` | Set `writes_allowed = true` on that agent, only if it is a test agent whose data can be thrown away. |
 | `setup: the card can't be sent: ...` | A box rule of the card (required, pattern, range): the test fills it in wrongly, as a chat window would refuse. |
@@ -40,6 +41,7 @@ service, never the agent's failure; 1 is the agent's failure.
 | the same 404 (or 405) with an app sign-in, while a signed-in user reaches the agent | App-only access isn't open: the agent must be set to No authentication and shared with the app, and the environment must allow app-only (S2S) access ("App-only S2S access is not enabled for this environment"). |
 | `service: the service failed (5xx)` | A problem on the service's side: run again later. |
 | `connection: could not reach ...` | Check the network, a proxy, or the address in the settings. |
+| `refused: the service refused the request (400): ... MessageSizeTooBig ...` | Direct Line takes at most 4 MB of files in one message: attach smaller or fewer files. |
 | `judge: relevance failed: ...` | The judge failed: check its deployment, its quota and `csfoundry check --preflight`. |
 | a built-in evaluation method with `error SystemError` | Copilot Studio's own evaluation failed on that case; it often does on the published agent, so run the draft (leave out `--published`). |
 

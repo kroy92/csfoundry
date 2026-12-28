@@ -14,7 +14,8 @@ through the Power Platform API. Its results become a csfoundry run, with the usu
 2. The maker who runs the evaluations (`user` below) must be able to edit the agent.
 3. To show each test case's question, `[dataverse]` in `csfoundry.toml` (read only): csfoundry reads it from the
    test case's row. Without it, the test cases are called Q1, Q2 and so on.
-4. A test set. Write one from the recorded one-message chats with the agent:
+4. A test set. Write one from the recorded one-message chats with the agent (a message with files is left out:
+   a test set's row can't carry a file):
 
 ```powershell
 csfoundry builtin-eval examples\shop --agent policy --export policy-testset.csv
