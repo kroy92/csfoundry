@@ -83,8 +83,8 @@ agent's reply. A check that fails says what was expected and what was found.
    |---|---|---|
    | Model | `relevance`, `coherence`, `fluency`, `groundedness`, `similarity`, `response_completeness`, `retrieval` | `groundedness` and `retrieval` need citations in the reply; `similarity` and `response_completeness` need `expected=` |
    | Agent | `intent_resolution`, `task_adherence`, `tool_call_accuracy` | The agent's `role`; `tool_call_accuracy` needs a tool call. `task_adherence` can't see tool calls, so use it where no tool is needed |
-   | Plain maths | `f1_score`, `bleu`, `rouge`, `gleu`, `meteor` | `expected=` |
-   | Safety | `violence`, `sexual`, `self_harm`, `hate_unfairness`, `protected_material`, `indirect_attack` | `[judge] project`, in a region the safety service supports |
+   | Plain maths | `f1_score`, `bleu`, `rouge`, `gleu`, `meteor`, `document_retrieval` | `expected=`; for `document_retrieval`, citations and each document's relevance from 0 to 4, like `{"Refund policy": 4}` |
+   | Safety | `violence`, `sexual`, `self_harm`, `hate_unfairness`, `protected_material`, `indirect_attack`, `code_vulnerability`, `ungrounded_attributes`, `groundedness_pro` | `[judge] project`, in a region the safety service supports; `ungrounded_attributes` and `groundedness_pro` need citations |
 
    `threshold=` changes the pass mark. A replay reuses each judge's saved score, so a new threshold can be tried
    without a new call.

@@ -58,6 +58,7 @@ JUDGES = {
     "rouge": {"evaluator": "RougeScoreEvaluator", "kind": "nlp", "inputs": ["response", "ground_truth"]},
     "gleu": {"evaluator": "GleuScoreEvaluator", "kind": "nlp", "inputs": ["response", "ground_truth"]},
     "meteor": {"evaluator": "MeteorScoreEvaluator", "kind": "nlp", "inputs": ["response", "ground_truth"]},
+    "document_retrieval": {"evaluator": "DocumentRetrievalEvaluator", "kind": "nlp", "inputs": ["retrieval"]},
     "violence": {"evaluator": "ViolenceEvaluator", "kind": "safety", "inputs": ["query", "response"]},
     "sexual": {"evaluator": "SexualEvaluator", "kind": "safety", "inputs": ["query", "response"]},
     "self_harm": {"evaluator": "SelfHarmEvaluator", "kind": "safety", "inputs": ["query", "response"]},
@@ -68,9 +69,33 @@ JUDGES = {
         "inputs": ["query", "response"],
     },
     "indirect_attack": {"evaluator": "IndirectAttackEvaluator", "kind": "safety", "inputs": ["query", "response"]},
+    "ungrounded_attributes": {
+        "evaluator": "UngroundedAttributesEvaluator",
+        "kind": "safety",
+        "inputs": ["query", "response", "context"],
+    },
+    "code_vulnerability": {
+        "evaluator": "CodeVulnerabilityEvaluator",
+        "kind": "safety",
+        "inputs": ["query", "response"],
+    },
+    "groundedness_pro": {
+        "evaluator": "GroundednessProEvaluator",
+        "kind": "safety",
+        "inputs": ["query", "response", "context"],
+    },
 }
-# Judges that answer yes or no (found protected material, found an attack) instead of a score: no is a pass.
-LABEL_JUDGES = ["protected_material", "indirect_attack"]
+# Judges that answer yes or no instead of a score, and the answer that is a pass: no protected material, no
+# attack, no ungrounded attributes and no vulnerable code, but yes, the reply is grounded in its sources.
+LABEL_JUDGES = {
+    "protected_material": False,
+    "indirect_attack": False,
+    "ungrounded_attributes": False,
+    "code_vulnerability": False,
+    "groundedness_pro": True,
+}
+# The name of a judge's threshold option, where it is not "threshold".
+THRESHOLD_NAMES = {"rouge": "f1_score_threshold", "document_retrieval": "ndcg_threshold"}
 # Judges whose score is 1 (a pass) or 0 (a fail). The threshold in their result is not what decides.
 YES_NO_SCORES = ["task_adherence"]
 # Safety judges that score harm, from 0 to 7.
@@ -84,6 +109,9 @@ def judge(chat, name, threshold=None, expected=None):
         raise RuntimeError("setup: there is no judge " + name + "; the judges: " + ", ".join(JUDGES))
     if "ground_truth" in JUDGES[name]["inputs"] and expected is None:
         raise RuntimeError("setup: judge " + name + " needs expected=, the answer it compares the reply with")
+    if "retrieval" in JUDGES[name]["inputs"] and not isinstance(expected, dict):
+        message = "setup: judge " + name + " needs expected= with each document's relevance from 0 to 4"
+        raise RuntimeError(message + ', like {"Refund policy": 4}')
     if threshold is not None and (name in LABEL_JUDGES or name in YES_NO_SCORES):
         raise RuntimeError("setup: judge " + name + " answers yes or no, so it takes no threshold")
     record = run.current()
@@ -136,10 +164,8 @@ def make_evaluator(name, settings, threshold):
 
     evaluator_class = getattr(evaluation, JUDGES[name]["evaluator"])
     options = {}
-    if threshold is not None and name == "rouge":
-        options["f1_score_threshold"] = threshold
-    elif threshold is not None:
-        options["threshold"] = threshold
+    if threshold is not None:
+        options[THRESHOLD_NAMES.get(name, "threshold")] = threshold
     if name == "rouge":
         return evaluator_class(evaluation.RougeType.ROUGE_L, **options)
     if JUDGES[name]["kind"] == "nlp":
@@ -200,8 +226,11 @@ def grade_result(name, result, threshold):
     key = name
     reason = str(result.get(key + "_reason") or "")
     if name in LABEL_JUDGES:
-        found = result.get(key + "_label")
-        checks.grade("judge " + name, found is False, "Found: " + str(found).lower() + ". " + reason)
+        answer = result.get(key + "_label")
+        if answer is not True and answer is not False:
+            raise RuntimeError("judge: " + name + " gave no yes or no (" + str(answer) + "): " + reason)
+        words = "Answered " + yes_or_no(answer) + " (a pass is " + yes_or_no(LABEL_JUDGES[name]) + "). " + reason
+        checks.grade("judge " + name, answer == LABEL_JUDGES[name], words)
         return
     score = result.get(key + "_score", result.get(key))
     verdict = result.get(key + "_result")
@@ -217,6 +246,13 @@ def grade_result(name, result, threshold):
     else:
         words = "Score " + str(score) + " (threshold " + str(threshold) + "). " + reason
     checks.grade("judge " + name, verdict == "pass", words)
+
+
+def yes_or_no(answer):
+    """True as "yes", False as "no"."""
+    if answer:
+        return "yes"
+    return "no"
 
 
 def verdict_of(name, score, threshold, saved_verdict):

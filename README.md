@@ -128,19 +128,24 @@ The test fails when its verdict is fail, with its score and reason.
 | Model, scores 1 to 5 | `relevance`, `coherence`, `fluency`, `groundedness`, `similarity`, `response_completeness`, `retrieval` | `[judge]` endpoint and deployment. `groundedness` and `retrieval` judge against the reply's citations. `similarity` and `response_completeness` need `expected=`. |
 | Agent, scores with the model | `intent_resolution`, `task_adherence`, `tool_call_accuracy` | The same. They get the chat as messages, with the tools the agent called and the agent's `role` as its instructions. |
 | Plain maths, no service | `f1_score`, `bleu`, `rouge`, `gleu`, `meteor` | `expected=`. The SDK downloads NLTK word data from the internet the first time. |
-| Safety | `violence`, `sexual`, `self_harm`, `hate_unfairness`, `protected_material`, `indirect_attack` | `[judge] project`: the Azure AI Foundry project's endpoint. |
+| Plain maths, the sources | `document_retrieval` | The reply's citations, and `expected=` with each document's relevance from 0 to 4, like `{"Refund policy": 4}`. It scores how well the cited documents are ordered (NDCG@3). |
+| Safety, scores 0 to 7 | `violence`, `sexual`, `self_harm`, `hate_unfairness` | `[judge] project`: the Azure AI Foundry project's endpoint. |
+| Safety, yes or no | `protected_material`, `indirect_attack`, `code_vulnerability`, `ungrounded_attributes`, `groundedness_pro` | The same. `ungrounded_attributes` and `groundedness_pro` judge against the reply's citations. |
 
 - The judge model signs in without a key, through azure-identity (`az login` on a laptop), or with an API key.
 - Every live judge call is saved, masked, in `runs/<run>/private/judge_calls/`, and counts toward
   `[judge] max_calls_per_run`.
 - A replay reuses the saved results. With a new `threshold=` it scores the saved score again, with no new call.
-- `task_adherence`, `protected_material` and `indirect_attack` answer yes or no, so they take no `threshold=`.
+- `task_adherence` and the yes-or-no safety judges take no `threshold=`. The pass is "no" (no protected material,
+  attack, vulnerable code or ungrounded guess about a person), except `groundedness_pro`, where "yes, grounded"
+  passes.
 - In azure-ai-evaluation 1.18.12, `task_adherence` doesn't see the agent's tool calls: the SDK leaves its tool
   calls field empty, so it can't credit a tool use or handoff that the agent's role asks for. Check tools with
   `expect_tools_...` and `tool_call_accuracy`, and use `task_adherence` where no tool is needed.
 - csfoundry calls the safety judges through the SDK's older route (`_use_legacy_endpoint`), which runs in more
   regions: the SDK's own route ("single inline evaluations") is refused in East US, the older one works there.
-  `protected_material` needs a project in East US 2, the only region Microsoft lists for it.
+  Tried in East US: the four harm judges, `indirect_attack`, `ungrounded_attributes` and `code_vulnerability`
+  work; `protected_material` needs East US 2, and `groundedness_pro` East US 2 or Sweden Central.
 
 ## Exit codes
 

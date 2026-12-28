@@ -5,7 +5,8 @@
 - for the agent judges (messages): the chat as OpenAI-style messages. query is the agent's role and the
   conversation so far (without the greeting), ending with the latest question; response is the agent's tool
   calls, their results and its answer;
-- tool_definitions: the tools the agent could use, from its planner, and any other tool it called.
+- tool_definitions: the tools the agent could use, from its planner, and any other tool it called;
+- for document_retrieval: the documents the agent cited, in order, and the test's relevance label for each.
 """
 
 from csfoundry.chat import answer_text
@@ -30,6 +31,9 @@ def inputs_for(chat, name, needs, expected):
             inputs["response"] = response_messages(chat, name)
         elif need == "tool_definitions":
             inputs["tool_definitions"] = tool_definitions_of(chat)
+        elif need == "retrieval":
+            inputs["retrieved_documents"] = retrieved_documents_of(chat, name)
+            inputs["retrieval_ground_truth"] = labelled_documents(expected)
     return inputs
 
 
@@ -57,21 +61,54 @@ def replies_text(replies):
     return "\n".join(texts)
 
 
+def step_citations(chat, name):
+    """The citations in the agent's reply to the latest step. A reply without any fails the judge's test."""
+    found = []
+    for citation in build_trace(chat["turns"])["citations"]:
+        if citation["turn"] >= chat["step_start"]:
+            found.append(citation)
+    if len(found) == 0:
+        raise AssertionError(
+            "judge " + name + ": the agent's reply cites no sources, so there is nothing to judge it against"
+        )
+    return found
+
+
 def context_of(chat, name):
     """The text of the sources the agent cited in its reply, one source a paragraph."""
     parts = []
-    for citation in build_trace(chat["turns"])["citations"]:
-        if citation["turn"] < chat["step_start"]:
-            continue
+    for citation in step_citations(chat, name):
         text = citation["text"]
         if text == "":
             text = citation["abstract"]
         parts.append((citation["name"] + ": " + text).strip(": "))
-    if len(parts) == 0:
-        raise AssertionError(
-            "judge " + name + ": the agent's reply cites no sources, so there is nothing to judge it against"
-        )
     return "\n\n".join(parts)
+
+
+def retrieved_documents_of(chat, name):
+    """The documents the agent cited, each once, in the order it cited them. Copilot Studio gives no retrieval
+    scores, so the first document cited gets the highest score."""
+    citations = step_citations(chat, name)
+    documents = []
+    names = []
+    score = len(citations)
+    for citation in citations:
+        document_id = citation["name"]
+        if document_id == "":
+            document_id = citation["url"]
+        if document_id not in names:
+            documents.append({"document_id": document_id, "relevance_score": float(score)})
+            names.append(document_id)
+            score = score - 1
+    return documents
+
+
+def labelled_documents(expected):
+    """The test's relevance labels, like {"Refund policy": 4}, as the retrieval judge wants them."""
+    documents = []
+    for document_id in expected:
+        documents.append({"document_id": document_id, "query_relevance_label": expected[document_id]})
+    return documents
 
 
 def user_message(text):

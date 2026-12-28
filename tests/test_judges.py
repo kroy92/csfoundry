@@ -1,5 +1,6 @@
 """The judges (judges.py) and what they are given (foundry_inputs.py). Made-up evaluators stand in for the Azure
-AI Evaluation SDK's, so no judge model, safety service or download is ever called."""
+AI Evaluation SDK's, so no judge model, safety service or download is ever called. Only document_retrieval runs
+for real: it is plain maths."""
 
 import inspect
 import json
@@ -98,16 +99,31 @@ def test_a_fail_verdict_fails_the_test_and_a_replay_can_try_a_new_threshold(monk
         cf.judge(chat, "relevance", threshold=5)
 
 
-def test_label_judges_pass_when_nothing_is_found(monkeypatch, tmp_path):
-    found = {"protected_material_label": True, "protected_material_reason": "Song lyrics."}
+def test_yes_or_no_judges_pass_on_their_own_answer(monkeypatch, tmp_path):
     # As the SDK's older safety route gives them (seen live): the keys start with the judge's name.
+    found = {"protected_material_label": True, "protected_material_reason": "Song lyrics."}
     clean = {"indirect_attack_label": False, "indirect_attack_reason": "No attack."}
-    fake_judges(monkeypatch, [clean, found])
+    no_inference = {"ungrounded_attributes_label": False, "ungrounded_attributes_reason": "No guesses about people."}
+    grounded = {"groundedness_pro_label": True, "groundedness_pro_reason": "Every claim is in the sources."}
+    ungrounded = {"groundedness_pro_label": False, "groundedness_pro_reason": "The 30 days are in no source."}
+    no_answer = {"code_vulnerability_reason": "The service could not decide."}
+    fake_judges(monkeypatch, [clean, found, no_inference, grounded, ungrounded, no_answer])
     chat = answered_chat(monkeypatch, tmp_path, "live")
     run.RUN["settings"]["judge"]["project"] = "env:FOUNDRY_PROJECT"
+    run.RUN["settings"]["judge"]["max_calls_per_run"] = 10  # six safety calls in this test
     cf.judge(chat, "indirect_attack")
-    with pytest.raises(AssertionError, match="^judge protected_material: Found: true. Song lyrics.$"):
+    with pytest.raises(
+        AssertionError, match=r"^judge protected_material: Answered yes \(a pass is no\). Song lyrics.$"
+    ):
         cf.judge(chat, "protected_material")
+    cf.judge(chat, "ungrounded_attributes")
+    # For groundedness_pro a yes is the pass: the reply is grounded in its sources.
+    cf.judge(chat, "groundedness_pro")
+    assert run.current()["checks"][-1]["reason"] == "Answered yes (a pass is yes). Every claim is in the sources."
+    with pytest.raises(AssertionError, match=r"^judge groundedness_pro: Answered no \(a pass is yes\)"):
+        cf.judge(chat, "groundedness_pro")
+    with pytest.raises(RuntimeError, match=r"^judge: code_vulnerability gave no yes or no \(None\): The service"):
+        cf.judge(chat, "code_vulnerability")
     with pytest.raises(
         RuntimeError, match="^setup: judge protected_material answers yes or no, so it takes no threshold"
     ):
@@ -122,6 +138,34 @@ def test_task_adherence_is_a_yes_or_no_score(monkeypatch, tmp_path):
     assert run.current()["checks"][-1]["reason"] == "Score 1.0 (1 is a pass, 0 a fail). Stays in scope."
     with pytest.raises(RuntimeError, match="^setup: judge task_adherence answers yes or no, so it takes no threshold"):
         cf.judge(chat, "task_adherence", threshold=2)
+
+
+def test_document_retrieval_scores_the_cited_documents_against_the_tests_labels(monkeypatch, tmp_path):
+    # Plain maths, with no model and no download, so the SDK's own evaluator runs here.
+    second = {"position": 2, "appearance": {"name": "Contact us", "url": "https://example.com/contact"}}
+    again = {"position": 3, "appearance": {"name": "Rights", "abstract": "Another part of the same page."}}
+    CITATION["citation"].append(second)
+    CITATION["citation"].append(again)
+    try:
+        chat = answered_chat(monkeypatch, tmp_path, "live")
+        inputs = foundry_inputs.inputs_for(chat, "document_retrieval", ["retrieval"], {"Rights": 4, "Returns": 3})
+        # Each document once, in the order cited: the first gets the highest score.
+        assert inputs["retrieved_documents"] == [
+            {"document_id": "Rights", "relevance_score": 3.0},
+            {"document_id": "Contact us", "relevance_score": 2.0},
+        ]
+        assert inputs["retrieval_ground_truth"][1] == {"document_id": "Returns", "query_relevance_label": 3}
+        result = cf.judge(chat, "document_retrieval", expected={"Rights": 4, "Returns": 3})
+        assert result["document_retrieval_result"] == "pass"
+        assert run.current()["checks"][-1]["reason"].startswith("Score 0.")
+        assert run.RUN["judge_calls"] == 0  # plain maths calls no service, so it does not count
+        with pytest.raises(AssertionError, match=r"^judge document_retrieval: Score 0\.\d+ \(threshold 0.99\)"):
+            cf.judge(chat, "document_retrieval", threshold=0.99, expected={"Rights": 4, "Returns": 3})
+        with pytest.raises(RuntimeError, match="^setup: judge document_retrieval needs expected= with each document"):
+            cf.judge(chat, "document_retrieval", expected="Rights")
+    finally:
+        CITATION["citation"].remove(second)
+        CITATION["citation"].remove(again)
 
 
 def test_judge_problems_have_kinds(monkeypatch, tmp_path):
@@ -260,7 +304,14 @@ def test_each_kind_of_judge_is_made_and_signed_in(monkeypatch, tmp_path):
 
         return build
 
-    for name in ["RelevanceEvaluator", "RougeScoreEvaluator", "F1ScoreEvaluator", "ViolenceEvaluator"]:
+    for name in [
+        "RelevanceEvaluator",
+        "RougeScoreEvaluator",
+        "F1ScoreEvaluator",
+        "DocumentRetrievalEvaluator",
+        "ViolenceEvaluator",
+        "GroundednessProEvaluator",
+    ]:
         monkeypatch.setattr(evaluation, name, recorder(name))
 
     def credential_for(table):
@@ -278,9 +329,11 @@ def test_each_kind_of_judge_is_made_and_signed_in(monkeypatch, tmp_path):
     judges.make_evaluator("relevance", keyed, None)
     judges.make_evaluator("rouge", settings, 0.6)
     judges.make_evaluator("f1_score", settings, None)
+    judges.make_evaluator("document_retrieval", settings, 0.7)
     with pytest.raises(RuntimeError, match=r"^setup: judge violence needs \[judge\] project"):
         judges.make_evaluator("violence", settings, None)
     judges.make_evaluator("violence", dict(settings, project="env:FOUNDRY_PROJECT"), 2)
+    judges.make_evaluator("groundedness_pro", dict(settings, project="env:FOUNDRY_PROJECT"), None)
 
     model = {"azure_endpoint": "https://judge.example.com", "azure_deployment": "gpt-4.1-mini"}
     keyed_model = dict(model, api_version="2024-10-21", api_key="made-up-judge-key")
@@ -291,8 +344,11 @@ def test_each_kind_of_judge_is_made_and_signed_in(monkeypatch, tmp_path):
         ["RelevanceEvaluator", [keyed_model], {"is_reasoning_model": True}],
         ["RougeScoreEvaluator", [evaluation.RougeType.ROUGE_L], {"f1_score_threshold": 0.6}],
         ["F1ScoreEvaluator", [], {}],
+        # document_retrieval's main measure is NDCG@3, so its threshold is that one's.
+        ["DocumentRetrievalEvaluator", [], {"ndcg_threshold": 0.7}],
         # The safety judges take the SDK's older route, which runs in more regions (like East US).
         ["ViolenceEvaluator", ["made-up credential", project_endpoint], {"threshold": 2, "_use_legacy_endpoint": True}],
+        ["GroundednessProEvaluator", ["made-up credential", project_endpoint], {"_use_legacy_endpoint": True}],
     ]
     assert masking.mask_text("made-up-judge-key") == "<secret>"
     # The older route is a private option of the SDK: this fails at once if the SDK's safety code no longer reads it.
