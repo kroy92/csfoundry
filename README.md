@@ -78,7 +78,7 @@ Then, in `my-agent-tests`:
 
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
 [examples/shop](examples/shop) tests three public sample agents: CSE-Policy and CSE-Classic over Direct Line,
-and CSE-Orders over the Agents SDK as a signed-in test user. Its 21 tests were recorded live, and replay offline.
+and CSE-Orders over the Agents SDK as a signed-in test user. Its 22 tests were recorded live, and replay offline.
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 
@@ -113,6 +113,7 @@ They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a f
 | `cf.answer_text(chat, message=0)` | Gives back the text of the agent's reply to the latest step, for your own `assert`; `message=2` gives only its second message. |
 | `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says `text`. |
 | `cf.read_rows(query)` | Reads Dataverse rows with a GET, like `"accounts?$top=1"`. Nothing is ever written. |
+| `cf.writes(why)` | Marks a test that changes data, like a ticket the agent opens. Call it before `cf.start` (below). |
 
 Each step that sends something also takes `timeout_s=`. Messages keep to `[limits] max_messages_per_minute`.
 
@@ -148,6 +149,35 @@ Each step that sends something also takes `timeout_s=`. Messages keep to `[limit
 | `expect_tool_args(chat, tool, {"city": "Paris"})`, `expect_tool_outcome(chat, tool, state="completed")` | the reply, or with `whole_chat=True` the whole chat |
 | `expect_greeting`, `expect_no_error` (`expected=False`: an error reply came, as a test of On Error wants), `expect_no_card_after(chat, pattern)` | the whole chat |
 | `expect_max_turn_ms(chat, ms)`, `expect_max_first_reply_ms(chat, ms)` | the whole chat |
+| `expect_rows(chat, query, at_least=1, at_most=None, not_null=[...], wait_s=0, save_as="")`, `expect_no_rows(chat, query)`, `expect_balanced(chat, query, column, values, max_run)` | what the chat saved in Dataverse (below) |
+
+### What a chat saved in Dataverse
+
+A test that changes data says so with `cf.writes("why")` before `cf.start`. A live run lets only
+`[limits] max_write_tests_per_run` such tests run (0 unless the project says), and only with agents that have
+`writes_allowed = true`: use a test environment, or a test user whose data can be thrown away. A replay writes
+nothing. The side-effect checks then read what the chat saved, with GET requests only (`[dataverse]` in
+`csfoundry.toml`):
+
+```python
+def test_a_damaged_order_gets_a_ticket():
+    cf.writes("opens a support ticket")
+    chat = cf.start("orders")
+    cf.send(chat, "Order 1001 arrived damaged: the box was crushed. Please open a ticket for it.")
+    tickets = "cse_tickets?$filter=cse_ordernumber eq '1001' and createdon ge {chat_started} and createdon le {chat_finished}"
+    cf.expect_rows(chat, tickets, at_least=1, at_most=1, not_null=["cse_details"])
+```
+
+- A query keeps to the chat's own rows, so a check can't pass on what another test or an earlier run saved. It
+  uses `{chat_started}` and `{chat_finished}` (when the check reads, plus a minute for the clocks), or a value of
+  a row an earlier check saved: `save_as="ticket"` keeps the first row, as `{ticket.cse_ticketid}`.
+- `{test_user}` is the agent's test user, and `{test_user_id}` that user's id in Dataverse (its `systemuserid`,
+  looked up once per run), for rows the user owns, like `_ownerid_value eq {test_user_id}`.
+- `wait_s=60` reads again every 10 seconds until the rows are right, for what is saved after the agent answers.
+- `expect_balanced` checks that a column's values come about equally often and never more than `max_run` the same
+  in a row, like the answer keys of a quiz. Rows with other values (like `NA`) are skipped.
+- A check that needs a row an earlier check found none of is not applicable (n/a), with the reason.
+- A live run keeps the rows each check read in the test's recording (masked), and a replay grades them again.
 
 ## Judges
 

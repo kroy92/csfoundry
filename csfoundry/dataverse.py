@@ -5,6 +5,7 @@ anything there. A test uses it to check what a chat saved, like a quiz result:
     assert len(rows) == 1
 
 In a live run the rows are kept with the test, and its recording saves them (masked); a replay reads them back.
+The checks of what a chat saved (side_effects.py) read through here too.
 """
 
 import requests
@@ -22,9 +23,16 @@ def read_rows(query):
     record = run.current()
     if not run.is_live():
         return recorded_rows(record, query)
+    rows = get_rows(query)
+    record["dataverse"].append({"table": table_of(query), "rows": rows})
+    return rows
+
+
+def get_rows(query):
+    """One GET request to the project's Dataverse, in a live run. Gives back the rows it found."""
     table = run.RUN["settings"].get("dataverse")
     if table is None:
-        raise RuntimeError("setup: read_rows needs a [dataverse] table in csfoundry.toml")
+        raise RuntimeError("setup: reading Dataverse needs a [dataverse] table in csfoundry.toml")
     url = project.get_value(table["url"]).rstrip("/")
     token = sign_in_app.service_token(table, url + "/.default")
     headers = {"Authorization": "Bearer " + token, "Accept": "application/json"}
@@ -37,9 +45,7 @@ def read_rows(query):
         kind = kind_of(problem_of_status(response.status_code))
         message = kind + ": Dataverse answered " + str(response.status_code) + " when reading " + table_of(query)
         raise RuntimeError(message + ": " + response.text[:300])
-    rows = response.json()["value"]
-    record["dataverse"].append({"table": table_of(query), "rows": rows})
-    return rows
+    return response.json()["value"]
 
 
 def table_of(query):

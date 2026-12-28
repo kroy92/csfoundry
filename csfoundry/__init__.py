@@ -52,6 +52,7 @@ from csfoundry.checks_tools import (
 )
 from csfoundry.dataverse import read_rows
 from csfoundry.judges import judge
+from csfoundry.side_effects import expect_balanced, expect_no_rows, expect_rows, writes
 from csfoundry.sign_in_cards import sign_in
 from csfoundry.trace import trace_of
 
@@ -73,6 +74,7 @@ __all__ = [
     "answer_text",
     "abort_if_text",
     "read_rows",
+    "writes",
     "trace_of",
     "check",
     "expect_text_all",
@@ -105,5 +107,8 @@ __all__ = [
     "expect_tools_forbidden",
     "expect_tool_args",
     "expect_tool_outcome",
+    "expect_rows",
+    "expect_no_rows",
+    "expect_balanced",
     "judge",
 ]

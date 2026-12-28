@@ -29,9 +29,14 @@ def start(agent_name, locale="", variables=None):
     if variables is None:
         variables = {}
     chat = {"agent": agent, "turns": [], "step_start": 0, "live": None, "recorded": None, "variables": variables}
+    # The side-effect checks keep to the rows saved since then ({chat_started}).
+    chat["started"] = time.time()
     if locale == "":
         locale = agent.get("locale", "")
     if run.is_live():
+        if "writes" in record and not agent.get("writes_allowed", False):
+            message = "setup: this test changes data (cf.writes), but agent " + agent_name
+            raise RuntimeError(message + " has no writes_allowed = true in csfoundry.toml")
         # The random answers of answer_cards come from this seed, which the recording keeps for replays.
         chat["seed"] = random.randrange(1000000)
         greeting = open_live(chat, locale)

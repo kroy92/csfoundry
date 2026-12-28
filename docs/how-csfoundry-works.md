@@ -21,6 +21,7 @@ This page follows one run from start to end, and names the file that does each p
 | `judge_records.py` | Save each live judge call, masked, and find each judge's result in a recording for a replay. |
 | `check_judges.py` | Check the named judges, `[content_safety]` and rubrics.toml, beside `check_project.py`. |
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
+| `side_effects.py` | `cf.writes` and the limits on tests that change data, and the checks of what a chat saved: `expect_rows`, `expect_no_rows`, `expect_balanced`. |
 | `recordings.py` | Save and load each test's recording. |
 | `pytest_plugin.py` | Connects all of this to pytest: options, preflight, recordings, exit code and reports. |
 | `report.py`, `timeline.py` | `summary.md` and `report.html`, and in a rejudge each judge's old and new verdict side by side. |

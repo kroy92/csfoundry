@@ -48,6 +48,7 @@ agent's reply. A check that fails says what was expected and what was found.
    | Sources | `expect_citations(chat, at_least=1, source="")` |
    | Tools (Agents SDK only; `whole_chat=True` for the whole chat; `at_least=80` for a share of the tools) | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden`, `expect_tool_args`, `expect_tool_outcome` |
    | The whole chat | `expect_greeting`, `expect_no_error`, `expect_no_card_after`, `expect_max_turn_ms`, `expect_max_first_reply_ms` |
+   | What the chat saved in Dataverse (a query with `{chat_started}` and `{chat_finished}`, or a row saved with `save_as`) | `expect_rows(chat, query, at_least=1, at_most=None, not_null=[...], wait_s=0, save_as="")`, `expect_no_rows`, `expect_balanced` |
 
    Phrases are a list, like `["60 days", "two months"]`, in any letter case. The yes-or-no checks take
    `expected=False` to check that something did not happen. For anything else, use `cf.answer_text(chat)` in a
@@ -84,6 +85,7 @@ agent's reply. A check that fails says what was expected and what was found.
    | `cf.event(chat, name, value=None)`, `cf.end(chat)` | Sends an event; ends the chat |
    | `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says text |
    | `cf.read_rows(query)` | Reads what a chat saved in Dataverse (GET only; needs `[dataverse]`) |
+   | `cf.writes(why)` | Marks a test that changes data, before `cf.start`; it runs live only within `[limits] max_write_tests_per_run`, with an agent that has `writes_allowed = true` |
 
    The card steps work like a chat window. A step uses the card in the reply that has what it names, and
    `card=` picks one by a text in its heading. Boxes left alone send what they show, and a broken box rule

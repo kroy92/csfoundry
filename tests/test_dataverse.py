@@ -66,5 +66,5 @@ def test_dataverse_problems_have_kinds(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="^sign-in: Dataverse answered 403 when reading accounts: "):
         cf.read_rows("accounts?$top=1")
     new_run(monkeypatch, "live", tmp_path, {"schema": 1, "agents": {}})
-    with pytest.raises(RuntimeError, match=r"^setup: read_rows needs a \[dataverse\] table in csfoundry.toml$"):
+    with pytest.raises(RuntimeError, match=r"^setup: reading Dataverse needs a \[dataverse\] table in csfoundry.toml$"):
         cf.read_rows("accounts?$top=1")

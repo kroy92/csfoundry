@@ -18,6 +18,9 @@ RUN["rubrics"] = {}
 # The least time between two messages ([limits] max_messages_per_minute), and when the last one was sent.
 RUN["gap_s"] = 0
 RUN["last_sent"] = None
+# How many tests that change data a live run has let run (cf.writes), and the test users' ids in Dataverse.
+RUN["write_tests"] = 0
+RUN["user_ids"] = {}
 # What each test did, by its name: its chats, its checks, its judge results and its Dataverse reads.
 TESTS = {}
 
@@ -35,6 +38,8 @@ def setup(mode, folder, settings, run_folder):
     RUN["keep_going"] = False
     # The project's own judges, from its rubrics.toml (rubrics.py); the plugin reads them.
     RUN["rubrics"] = {}
+    RUN["write_tests"] = 0
+    RUN["user_ids"] = {}
     per_minute = settings.get("limits", {}).get("max_messages_per_minute")
     if per_minute:
         RUN["gap_s"] = 60 / per_minute
@@ -65,6 +70,8 @@ def current():
         raise RuntimeError("setup: csfoundry's steps and checks work inside a test that pytest runs")
     if name not in TESTS:
         record = {"name": name, "chats": [], "checks": [], "judged": [], "dataverse": [], "recording": None}
+        # The rows the side-effect checks saved for later queries (save_as).
+        record["saved"] = {}
         if not is_live() and RUN["folder"] is not None:
             record["recording"] = recordings.load(recordings.path_of(RUN["folder"], name))
         TESTS[name] = record

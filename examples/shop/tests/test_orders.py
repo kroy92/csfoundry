@@ -1,6 +1,7 @@
 """Tests for CSE-Orders, the order helpdesk of a made-up shop. csfoundry talks to it through the Agents SDK as the
 signed-in test user, the only route that carries the planner's events: which tools the agent used, with which
-arguments, and how they ended. (Opening a ticket writes a row in Dataverse, so it is left out of these tests.)"""
+arguments, and how they ended. Opening a ticket saves a row in Dataverse, so that test says it writes, and reads
+the row back."""
 
 import csfoundry as cf
 
@@ -25,6 +26,22 @@ def test_an_order_that_does_not_exist():
     cf.expect_text_none(chat, ["shipped"])
     # The right tool, with the right number, and a "not found" reply: the plain checks decide, no judge is needed.
     cf.expect_tool_args(chat, "GetOrderStatus", {"text": "9999"})
+
+
+def test_a_damaged_order_gets_one_ticket():
+    cf.writes("opens a support ticket in the sample agents' environment")
+    chat = cf.start("orders")
+    cf.send(chat, "Order 1001 arrived damaged: the box was crushed. Please open a ticket for it.")
+    cf.expect_tools_all(chat, ["CreateTicket"])
+    # "text" and "text_1" are the flow's own names for the order number and the category.
+    cf.expect_tool_args(chat, "CreateTicket", {"text": "1001", "text_1": "Damaged"})
+    cf.expect_text_all(chat, ["ticket", "1001"])
+    # One ticket, saved during this chat, with the customer's words in it.
+    window = "createdon ge {chat_started} and createdon le {chat_finished}"
+    tickets = "cse_tickets?$select=cse_ticketid,cse_title&$filter=cse_ordernumber eq '1001' and " + window
+    cf.expect_rows(chat, tickets, at_least=1, at_most=1, save_as="ticket")
+    damaged = "cse_tickets?$select=cse_title&$filter=cse_ticketid eq {ticket.cse_ticketid} and cse_category eq "
+    cf.expect_rows(chat, damaged + "'Damaged' and contains(cse_details,'crushed')", at_least=1, at_most=1)
 
 
 def test_returns_go_to_the_returns_specialist():

@@ -36,11 +36,12 @@ AGENT_KEYS = [
     "sso_client_id",
     "sso_scope",
     "sso_token",
+    "writes_allowed",
 ]
 JUDGE_KEYS = ["endpoint", "deployment", "api_version", "reasoning_model", "auth", "api_key", "tenant_id"]
 JUDGE_KEYS = JUDGE_KEYS + ["client_id", "service_connection_id", "project", "max_calls_per_run", "reasoning_effort"]
 DATAVERSE_KEYS = ["url", "auth", "tenant_id", "client_id", "service_connection_id"]
-LIMIT_KEYS = ["max_messages_per_minute"]
+LIMIT_KEYS = ["max_messages_per_minute", "max_write_tests_per_run"]
 PRIVACY_KEYS = ["keep_private_days"]
 
 TRANSPORTS = ["agents_sdk", "directline"]
@@ -178,7 +179,11 @@ def check_settings(settings):
         check_judge(where + " [judge]", table_at(where, settings, "judge", problems), problems)
     if "dataverse" in settings:
         check_dataverse(where + " [dataverse]", table_at(where, settings, "dataverse", problems), problems)
-    check_keys(where + " [limits]", table_at(where, settings, "limits", problems), LIMIT_KEYS, problems)
+    limits = table_at(where, settings, "limits", problems)
+    check_keys(where + " [limits]", limits, LIMIT_KEYS, problems)
+    most = limits.get("max_write_tests_per_run", 0)
+    if not isinstance(most, int) or most < 0:
+        problems.append(where + " [limits]: max_write_tests_per_run must be a whole number, 0 or more")
     check_keys(where + " [privacy]", table_at(where, settings, "privacy", problems), PRIVACY_KEYS, problems)
     run_table = table_at(where, settings, "run", problems)
     check_keys(where + " [run]", run_table, RUN_KEYS, problems)
@@ -198,6 +203,8 @@ def check_agent(where, agent, problems):
         problems.append(where + ': cloud = "Other" needs custom_cloud, the host of its Power Platform API')
     if "sign_in" in agent:
         check_choice(where + " sign_in", agent["sign_in"], list(SIGN_IN), problems)
+    if not isinstance(agent.get("writes_allowed", False), bool):
+        problems.append(where + ": writes_allowed must be true or false")
     check_env(where, agent, problems)
     check_sign_in(where, agent, problems)
     check_channel(where, agent, problems)

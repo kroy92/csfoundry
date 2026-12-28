@@ -88,7 +88,9 @@ def test_messages_keep_to_max_messages_per_minute(monkeypatch, tmp_path):
         clock["waited"].append(seconds)
         clock["now"] = clock["now"] + seconds
 
-    monkeypatch.setattr(chat_module, "time", SimpleNamespace(monotonic=monotonic, sleep=sleep))
+    # The made-up clock also gives the time the chat opens (time.time).
+    made_up_time = SimpleNamespace(monotonic=monotonic, sleep=sleep, time=monotonic)
+    monkeypatch.setattr(chat_module, "time", made_up_time)
     fake_agent(monkeypatch, [], [[message("1")], [message("2")], [], [message("3")]])
     settings = dict(SETTINGS)
     settings["limits"] = {"max_messages_per_minute": 6}

@@ -100,6 +100,18 @@ def test_the_judge_and_dataverse_need_their_address():
     assert any("[dataverse]: 'url' must be written as env:NAME" in p for p in problems)
 
 
+def test_tests_that_write_need_a_whole_number_and_a_yes_or_no():
+    settings = good_settings()
+    settings["agents"]["policy"]["writes_allowed"] = "yes"
+    settings["limits"] = {"max_write_tests_per_run": -1}
+    problems = check_settings(settings)
+    assert "csfoundry.toml [agents.policy]: writes_allowed must be true or false" in problems
+    assert "csfoundry.toml [limits]: max_write_tests_per_run must be a whole number, 0 or more" in problems
+    settings["agents"]["policy"]["writes_allowed"] = True
+    settings["limits"] = {"max_write_tests_per_run": 2}
+    assert check_settings(settings) == []
+
+
 def test_an_empty_project_needs_an_agent_and_a_schema():
     assert check_settings({}) == [
         "csfoundry.toml: needs schema = 1",
