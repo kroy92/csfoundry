@@ -20,12 +20,15 @@ from csfoundry.trace import problem_in, with_line_breaks
 RECORD_AGAIN = "; record the test again with pytest --live --record"
 
 
-def start(agent_name, locale=""):
-    """Open a new chat with the project's agent called agent_name, in a locale ("" for the agent's own). Gives
-    back the chat. The agent's greeting is its first turn."""
+def start(agent_name, locale="", variables=None):
+    """Open a new chat with the project's agent called agent_name, in a locale ("" for the agent's own). variables
+    sets global variables that external sources can set, like {"UserName": "Ana"}, as the chat opens (the Copilot
+    Studio Kit's external variables). Gives back the chat. The agent's greeting is its first turn."""
     agent = run.agent_named(agent_name)
     record = run.current()
-    chat = {"agent": agent, "turns": [], "step_start": 0, "live": None, "recorded": None}
+    if variables is None:
+        variables = {}
+    chat = {"agent": agent, "turns": [], "step_start": 0, "live": None, "recorded": None, "variables": variables}
     if locale == "":
         locale = agent.get("locale", "")
     if run.is_live():
@@ -33,7 +36,7 @@ def start(agent_name, locale=""):
         chat["seed"] = random.randrange(1000000)
         greeting = open_live(chat, locale)
     else:
-        recorded = recorded_chat(record, agent_name)
+        recorded = recorded_chat(record, agent_name, variables)
         chat["seed"] = recorded["seed"]
         chat["recorded"] = recorded["turns"]
         greeting = recorded["turns"][0]["replies"]
@@ -47,7 +50,7 @@ def open_live(chat, locale):
     """Open the chat with the real agent, signed in as its settings say. Gives back the greeting."""
     agent = chat["agent"]
     if agent["transport"] == "directline":
-        live, greeting = directline.start(agent, locale)
+        live, greeting = directline.start(agent, locale, chat["variables"])
     else:
         scope = agents_sdk.token_scope(agent)
         # A run never asks anyone to sign in: a user's sign-in is the one csfoundry signin saved.
@@ -55,13 +58,13 @@ def open_live(chat, locale):
             token = sign_in_user.get_token(agent, scope, False)
         else:
             token = sign_in_app.app_token(agent, scope)
-        live, greeting = agents_sdk.start(agent, token, locale)
+        live, greeting = agents_sdk.start(agent, token, locale, chat["variables"])
     chat["live"] = live
     return greeting
 
 
-def recorded_chat(record, agent_name):
-    """In a replay: the test's next recorded chat, which must be with the same agent."""
+def recorded_chat(record, agent_name, variables):
+    """In a replay: the test's next recorded chat, which must be with the same agent and the same variables."""
     recording = record["recording"]
     if recording is None:
         raise RuntimeError("setup: this test has no recording yet; record it with pytest --live --record")
@@ -72,6 +75,9 @@ def recorded_chat(record, agent_name):
     if recorded["agent"] != agent_name:
         message = "setup: chat " + str(number + 1) + " was recorded with agent " + recorded["agent"]
         raise RuntimeError(message + ", not " + agent_name + RECORD_AGAIN)
+    # Recordings made before chats could set variables have none.
+    if recorded.get("variables", {}) != masking.mask_data(variables):
+        raise RuntimeError("setup: chat " + str(number + 1) + " was recorded with other variables" + RECORD_AGAIN)
     return recorded
 
 
@@ -194,14 +200,20 @@ def latest_replies(chat):
     return chat["turns"][-1]["replies"]
 
 
-def answer_text(chat):
-    """The text of the agent's messages in reply to the test's latest step, one message per line."""
+def answer_text(chat, message=0):
+    """The text of the agent's messages in reply to the test's latest step, one message per line. message=2 gives
+    only its second message, like the Copilot Studio Kit's expected position of the response."""
     texts = []
     for turn in chat["turns"][chat["step_start"] :]:
         for activity in turn["replies"]:
             if activity.get("type") == "message" and activity.get("text"):
                 texts.append(with_line_breaks(activity["text"]).strip())
-    return "\n".join(texts)
+    if message == 0:
+        return "\n".join(texts)
+    if message > len(texts):
+        found = str(len(texts)) + " message(s)"
+        raise AssertionError("the agent's reply has " + found + ", so it has no message " + str(message))
+    return texts[message - 1]
 
 
 def abort_if_text(chat, text):

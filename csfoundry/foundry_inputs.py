@@ -219,12 +219,39 @@ def conversation_of(chat, name):
     # The greeting is left out: the SDK pairs each thing the person said with the agent's reply to it, so the
     # history must start with the person (a greeting first makes it "malformed", and the judge then sees raw text
     # and no tool calls).
-    for turn in chat["turns"][1 : chat["step_start"]]:
+    calls = build_trace(chat["turns"])["tool_calls"]
+    for number in range(1, chat["step_start"]):
+        turn = chat["turns"][number]
         messages.append(user_message(said_in(turn)))
+        # The tools the agent used in an earlier turn come before its reply there, so the judge sees them too.
+        for message in tool_messages(calls_in_turn(calls, number)):
+            messages.append(message)
         reply = reply_for_judges(turn["replies"])
         if reply != "":
             messages.append(agent_message([{"type": "text", "text": reply}]))
     messages.append(user_message(question_of(chat, name)))
+    return messages
+
+
+def calls_in_turn(calls, number):
+    """The tool calls the agent started in one turn, in order."""
+    found = []
+    for call in calls:
+        if call["triggered_turn"] == number:
+            found.append(call)
+    return found
+
+
+def tool_messages(calls):
+    """Tool calls as messages in the OpenAI style: each call the agent made, then its result."""
+    messages = []
+    for call in calls:
+        call_id = "call_" + str(call["order"])
+        tool_call = {"type": "tool_call", "tool_call_id": call_id, "name": call["name"], "arguments": call["arguments"]}
+        messages.append(agent_message([tool_call]))
+        if call["observation"] is not None:
+            result = {"type": "tool_result", "tool_result": call["observation"]}
+            messages.append({"role": "tool", "tool_call_id": call_id, "content": [result]})
     return messages
 
 
@@ -239,14 +266,7 @@ def step_tool_calls(chat):
 
 def response_messages(chat, name):
     """The agent's reply to the latest step as messages: each tool call and its result, then the answer."""
-    messages = []
-    for call in step_tool_calls(chat):
-        call_id = "call_" + str(call["order"])
-        tool_call = {"type": "tool_call", "tool_call_id": call_id, "name": call["name"], "arguments": call["arguments"]}
-        messages.append(agent_message([tool_call]))
-        if call["observation"] is not None:
-            result = {"type": "tool_result", "tool_result": call["observation"]}
-            messages.append({"role": "tool", "tool_call_id": call_id, "content": [result]})
+    messages = tool_messages(step_tool_calls(chat))
     if name == "tool_call_accuracy" and len(messages) == 0:
         raise RuntimeError(NOT_APPLICABLE + "the agent called no tool in its reply, so there is nothing to judge")
     messages.append(agent_message([{"type": "text", "text": step_reply(chat)}]))

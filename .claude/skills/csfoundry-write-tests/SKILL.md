@@ -46,12 +46,15 @@ agent's reply. A check that fails says what was expected and what was found.
    | Built-in topics | `expect_fallback`, `expect_handoff`, `expect_end_of_conversation`, `expect_sign_in_card` |
    | Cards and buttons (any kind of card) | `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested`, `expect_card_text`, `expect_card_text_none`, `expect_card_link` |
    | Sources | `expect_citations(chat, at_least=1, source="")` |
-   | Tools (Agents SDK only) | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden`, `expect_tool_args`, `expect_tool_outcome` |
+   | Tools (Agents SDK only; `whole_chat=True` for the whole chat; `at_least=80` for a share of the tools) | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden`, `expect_tool_args`, `expect_tool_outcome` |
    | The whole chat | `expect_greeting`, `expect_no_error`, `expect_no_card_after`, `expect_max_turn_ms`, `expect_max_first_reply_ms` |
 
    Phrases are a list, like `["60 days", "two months"]`, in any letter case. The yes-or-no checks take
    `expected=False` to check that something did not happen. For anything else, use `cf.answer_text(chat)` in a
    plain `assert`.
+
+   For a check csfoundry lacks, write your own: `cf.check(name, passed, reason)`, with what the chat did from
+   `cf.trace_of(chat)` (tool calls, citations, events, each turn's messages and cards).
 
    Every check and judge runs, and the test fails at its end with each failed check listed. Give a check
    `critical=False` when its failure should only be reported. Every test checks its chats for an On Error reply

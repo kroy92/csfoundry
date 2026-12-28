@@ -15,7 +15,7 @@ This page follows one run from start to end, and names the file that does each p
 | `chat.py`, `card_steps.py`, `sign_in_cards.py` | The steps a test calls: `cf.start`, `cf.send`, `cf.press`, `cf.sign_in` and the rest. |
 | `card_presses.py` | What a chat window sends when a card's button is pressed or a rich card's button is clicked, with the boxes' values and rules. |
 | `trace.py`, `trace_tools.py`, `cards.py` | Read a chat's turns: messages, cards, quick replies, citations, tool calls, events and timings. |
-| `checks.py`, `checks_cards_tools.py`, `similarity.py` | The plain checks, `expect_...`. |
+| `checks.py`, `checks_cards_tools.py`, `checks_tools.py`, `similarity.py` | The plain checks, `expect_...`, and `cf.check` for a check of your own. |
 | `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge`: turn the chat (one reply or the whole chat, with each card as its JSON) into an evaluator's inputs, call it, and grade its verdict. |
 | `rubrics.py`, `rubric_judges.py`, `judge_models.py`, `content_safety.py` | Your own judges: read rubrics.toml, give the judge model what a rubric reads, ask it (Azure OpenAI, or GPT or Claude on Foundry), and read its form. |
 | `judge_records.py` | Save each live judge call, masked, and find each judge's result in a recording for a replay. |
@@ -42,7 +42,8 @@ This page follows one run from start to end, and names the file that does each p
    for only with `pytest -s` in a terminal; otherwise the test user's sign-in must be saved first, with
    `csfoundry signin`.
 5. **Each test runs.** `cf.start` opens a chat:
-   - live: through the agent's channel, signed in as its settings say;
+   - live: through the agent's channel, signed in as its settings say, with the test's `variables=` sent first
+     as a `pvaSetContext` event;
    - replay and rejudge: from the test's recording, `recordings/<test file>/<test>.json`.
    Each step keeps a turn: what was sent and what the agent answered. In a replay, what the test sends must be
    what was recorded, else the test has changed and must be recorded again.

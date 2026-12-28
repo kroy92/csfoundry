@@ -29,8 +29,9 @@ USER_ID_START = "dl_csfoundry_"
 POLL_S = 1
 
 
-def start(agent, locale):
-    """Open a chat, in a locale ("" for the agent's own). Gives back the chat and the greeting's replies."""
+def start(agent, locale, variables=None):
+    """Open a chat, in a locale ("" for the agent's own), with the global variables to set as it opens. Gives back
+    the chat and the greeting's replies."""
     # Step 1: a token, and the host to use it with.
     host, got = new_token(agent)
     chat = {"host": host, "locale": locale, "watermark": "", "seen": []}
@@ -47,6 +48,9 @@ def start(agent, locale):
     # Step 3: the startConversation event brings the greeting, so any reply is part of it. An agent without a
     # greeting says nothing, and its chat starts with an empty greeting when turn_timeout_s is over.
     started = time.monotonic()
+    if variables is not None and len(variables) > 0:
+        # Copilot Studio sets global variables that external sources can set from this event (pvaSetContext).
+        post_activity(chat, {"type": "event", "name": "pvaSetContext", "value": variables})
     post_activity(chat, {"type": "event", "name": "startConversation", "channelData": {"postBack": True}})
     return chat, read_turn(chat, None, "", chat["timeout_s"], started)
 

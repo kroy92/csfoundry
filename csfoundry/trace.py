@@ -30,6 +30,13 @@ def build_trace(turns):
     return trace
 
 
+def trace_of(chat):
+    """What a chat did, for a check of your own (cf.check): each turn's summary (its messages and cards, quick
+    replies, events, citations and timings), every tool call, every citation and the special events (handoff,
+    end of chat, error, throttling and sign-in cards)."""
+    return build_trace(chat["turns"])
+
+
 def summarize_turn(index, turn):
     """What happened in one turn: messages and their cards, quick replies, events, citations, timings."""
     replies = turn["replies"]

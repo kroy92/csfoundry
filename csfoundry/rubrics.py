@@ -28,6 +28,7 @@ READS = {
     "chat": "the whole chat, turn by turn",
     "sources": "the text of the sources the reply cites",
     "tools": "the tool calls in the reply: name, arguments, how each ended, its result and the planner's reasoning",
+    "all_tools": "every tool call in the whole chat, the same way, with the turn it came in",
     "role": "the agent's role, from csfoundry.toml",
     "scenario": "the test's scenario=: who the person is and what they want",
     "expected_outcome": "the test's expected_outcome=: how a good chat ends",

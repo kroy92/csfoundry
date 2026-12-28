@@ -60,8 +60,9 @@ def token_scope(agent):
     return CopilotClient.scope_from_settings(connection_settings(agent))
 
 
-def start(agent, token, locale):
-    """Open a chat, in a locale ("" for the agent's own). Gives back the chat and the greeting's replies."""
+def start(agent, token, locale, variables=None):
+    """Open a chat, in a locale ("" for the agent's own), with the global variables to set as it opens. Gives back
+    the chat and the greeting's replies."""
     timeout_s = agent.get("turn_timeout_s", 120)
     request = StartRequest(emit_start_conversation_event=True)
     if locale != "":
@@ -79,6 +80,11 @@ def start(agent, token, locale):
                 raise RuntimeError(problem + " (opening the chat, try " + str(tries) + ")") from error
             time.sleep(OPEN_PAUSES_S[tries - 1])
     chat = {"client": client, "conversation_id": conversation_id_of(greeting, client), "timeout_s": timeout_s}
+    if variables is not None and len(variables) > 0:
+        # The start request can't carry them, so they follow at once in the event Copilot Studio sets global
+        # variables from (pvaSetContext); anything the agent says back is part of the greeting.
+        for reply in send(chat, {"type": "event", "name": "pvaSetContext", "value": variables}):
+            greeting.append(reply)
     return chat, greeting
 
 

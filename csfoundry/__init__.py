@@ -14,6 +14,7 @@ A test imports it as cf and uses its steps and checks, which are plain functions
 from csfoundry.card_steps import answer_cards, click, execute, fill, press
 from csfoundry.chat import abort_if_text, answer_text, end, event, send, start, wait_for_text
 from csfoundry.checks import (
+    check,
     expect_citations,
     expect_end_of_conversation,
     expect_exact,
@@ -40,6 +41,8 @@ from csfoundry.checks_cards_tools import (
     expect_card_text_none,
     expect_no_card_after,
     expect_suggested,
+)
+from csfoundry.checks_tools import (
     expect_tool_args,
     expect_tool_outcome,
     expect_tools_all,
@@ -50,6 +53,7 @@ from csfoundry.checks_cards_tools import (
 from csfoundry.dataverse import read_rows
 from csfoundry.judges import judge
 from csfoundry.sign_in_cards import sign_in
+from csfoundry.trace import trace_of
 
 __version__ = "0.1.0"
 
@@ -69,6 +73,8 @@ __all__ = [
     "answer_text",
     "abort_if_text",
     "read_rows",
+    "trace_of",
+    "check",
     "expect_text_all",
     "expect_text_any",
     "expect_text_none",

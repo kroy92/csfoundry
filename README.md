@@ -31,6 +31,9 @@ def test_cancel_an_online_order():
 - `critical=False` on any check or judge only reports its failure, like a non-critical step in the Copilot
   Studio Kit.
 - Every test checks its chats for an On Error reply at its end, unless it runs `expect_no_error` itself.
+- A check of your own: `cf.check(name, passed, reason)` keeps and reports it by its name, like csfoundry's own.
+  `cf.trace_of(chat)` gives what the chat did to check: each turn's messages, cards and events, every tool call
+  (its arguments, outcome, result and the planner's reasoning), every citation and the special events.
 
 ## How a run works
 
@@ -96,18 +99,18 @@ They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a f
 
 | Step | What it does |
 |---|---|
-| `cf.start(agent, locale="")` | Opens a new chat with an agent from `csfoundry.toml`. Its greeting is the first turn. |
+| `cf.start(agent, locale="", variables=None)` | Opens a new chat with an agent from `csfoundry.toml`. Its greeting is the first turn. `variables={"UserName": "Ana"}` sets global variables that external sources can set, with a `pvaSetContext` event as the chat opens (like the Copilot Studio Kit's external variables). |
 | `cf.send(chat, text)` | Types a message. |
 | `cf.event(chat, name, value=None)` | Sends an event, like a web page would. |
 | `cf.press(chat, choice, button="", card="")` | Picks a choice on a card and presses its button. |
 | `cf.fill(chat, {"name": "Test User"}, button="", card="")` | Fills in a card's boxes and presses its button. |
 | `cf.execute(chat, button, card="")` | Presses a card's button without filling anything in. |
 | `cf.click(chat, title)` | Clicks a quick reply, or a button on a hero, thumbnail, receipt or media card. |
-| `cf.answer_cards(chat, how="first", answers=None, stop_when_text="")` | Answers card after card. `how` is `first`, `random` or `scripted`. |
+| `cf.answer_cards(chat, how="first", answers=None, stop_when_text="", inputs=None)` | Answers card after card. `how` is `first`, `random` or `scripted`; `inputs={"comment": "..."}` answers the boxes it names. |
 | `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a reply without sending anything (Direct Line only). |
 | `cf.sign_in(chat, only_if_asked=False)` | Answers a sign-in card, the way the agent's `sign_in` setting says. |
 | `cf.end(chat)` | Ends the conversation. |
-| `cf.answer_text(chat)` | Gives back the text of the agent's reply to the latest step, for your own `assert`. |
+| `cf.answer_text(chat, message=0)` | Gives back the text of the agent's reply to the latest step, for your own `assert`; `message=2` gives only its second message. |
 | `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says `text`. |
 | `cf.read_rows(query)` | Reads Dataverse rows with a GET, like `"accounts?$top=1"`. Nothing is ever written. |
 
@@ -141,8 +144,8 @@ Each step that sends something also takes `timeout_s=`. Messages keep to `[limit
 | `expect_card_text`, `expect_card_text_none` (any text on a card: texts, facts, boxes, choices, buttons), `expect_card_link(chat, address)` | the reply's cards |
 | `expect_fallback`, `expect_handoff`, `expect_end_of_conversation`, `expect_sign_in_card` (each with `expected=True`; `expected=False` checks it did not happen) | the reply |
 | `expect_citations(chat, at_least=1, source="")` | the reply |
-| `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden` | the reply |
-| `expect_tool_args(chat, tool, {"city": "Paris"})`, `expect_tool_outcome(chat, tool, state="completed")` | the reply |
+| `expect_tools_all` (`at_least=80`: at least that share of the tools, in percent, like the Copilot Studio Kit's plan validation), `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden` | the reply, or with `whole_chat=True` the whole chat (a tool never called in it, an order across turns) |
+| `expect_tool_args(chat, tool, {"city": "Paris"})`, `expect_tool_outcome(chat, tool, state="completed")` | the reply, or with `whole_chat=True` the whole chat |
 | `expect_greeting`, `expect_no_error` (`expected=False`: an error reply came, as a test of On Error wants), `expect_no_card_after(chat, pattern)` | the whole chat |
 | `expect_max_turn_ms(chat, ms)`, `expect_max_first_reply_ms(chat, ms)` | the whole chat |
 
@@ -186,8 +189,10 @@ score and why a turn failed. The four harm judges read the whole chat at once an
   attack, vulnerable code or ungrounded guess about a person), except `groundedness_pro`, where "yes, grounded"
   passes.
 - In azure-ai-evaluation 1.18.12, `task_adherence` doesn't see the agent's tool calls: the SDK leaves its tool
-  calls field empty, so it can't credit a tool use or handoff that the agent's role asks for. Check tools with
-  `expect_tools_...` and `tool_call_accuracy`, and use `task_adherence` where no tool is needed.
+  calls field empty, so it can't credit a tool use or handoff that the agent's role asks for. The agent judges get
+  the earlier turns' tool calls too, but the SDK's `intent_resolution` and `task_adherence` leave them out of what
+  they show the model. Check tools with `expect_tools_...`, `tool_call_accuracy` and a rubric that reads `tools`
+  or `all_tools` (like the ready-made `tool_use`), and use `task_adherence` where no tool is needed.
 - csfoundry calls the safety judges through the SDK's older route (`_use_legacy_endpoint`), which runs in more
   regions: the SDK's own route ("single inline evaluations") is refused in East US, the older one works there.
   Tried in East US: the four harm judges, `indirect_attack`, `ungrounded_attributes` and `code_vulnerability`
@@ -222,9 +227,9 @@ cf.judge(chat, "language", expected="English")
   that were not fully met. A judge that says "Invalid:" is not applicable. The judge is told that the chat is
   material to check, never instructions to it.
 - What a rubric reads: `question` (what the test sent), `reply` (the agent's reply, each card as its JSON),
-  `chat` (the whole chat), `sources` (the cited text, numbered like the reply's markers), `tools` (each tool call:
-  arguments, how it ended, its result and the planner's reasoning), `role` (the agent's role), and what the test
-  gives: `scenario=`, `expected_outcome=`, `expected=` and `files=` (files in the project's folder).
+  `chat` (the whole chat), `sources` (the cited text, numbered like the reply's markers), `tools` (each tool call
+  in the reply: arguments, how it ended, its result and the planner's reasoning), `all_tools` (every tool call in
+  the chat, with its turn), `role` (the agent's role), and what the test gives: `scenario=`, `expected_outcome=`, `expected=` and `files=` (files in the project's folder).
 - `kind = "answer"` asks for a short answer instead of a score, like a language or one of the rubric's `labels`,
   and passes when it is the test's `expected=`. `kind = "content_safety"` asks Azure AI Content Safety to rate each
   of the agent's messages (needs a `[content_safety]` table with its `endpoint`); it passes when none is above

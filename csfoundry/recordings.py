@@ -38,7 +38,10 @@ def save(path, record):
     if record["recording"] is None:
         chats = []
         for chat in record["chats"]:
-            chats.append({"agent": chat["agent"]["name"], "seed": chat["seed"], "turns": chat["turns"]})
+            saved_chat = {"agent": chat["agent"]["name"], "seed": chat["seed"], "turns": chat["turns"]}
+            if len(chat.get("variables", {})) > 0:
+                saved_chat["variables"] = chat["variables"]
+            chats.append(saved_chat)
         saved = {"test": record["name"], "chats": chats, "judged": record["judged"], "dataverse": record["dataverse"]}
         saved = masking.mask_data(saved)
     else:

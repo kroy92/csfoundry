@@ -141,11 +141,21 @@ def click(chat, title, timeout_s=None):
 
 
 def answer_cards(
-    chat, how="first", answers=None, stop_when_text="", button="", max_cards=MAX_CARDS, text_answer=TEXT_ANSWER
+    chat,
+    how="first",
+    answers=None,
+    stop_when_text="",
+    button="",
+    max_cards=MAX_CARDS,
+    text_answer=TEXT_ANSWER,
+    inputs=None,
 ):
     """Answer each card that asks something, until a reply matches stop_when_text (a pattern) or the cards stop.
     how: "first" picks each list's first choice, "random" a random one (from the chat's seed, so a replay picks
-    the same), "scripted" uses answers in order (a choice by its exact title, text as it is written)."""
+    the same), "scripted" uses answers in order (a choice by its exact title, text as it is written). inputs
+    answers the boxes it names, by id, on every card, like {"comment": "Fine."}; how answers the rest."""
+    if inputs is None:
+        inputs = {}
     if how not in HOW:
         raise RuntimeError("setup: answer_cards: how must be one of " + ", ".join(HOW) + ", not '" + how + "'")
     scripted = []
@@ -164,16 +174,20 @@ def answer_cards(
             return
         if count == max_cards:
             raise AssertionError("answer_cards: did not finish within " + str(max_cards) + " cards")
-        answer_card(chat, found[-1], how, scripted, button, text_answer)
+        answer_card(chat, found[-1], how, scripted, button, text_answer, inputs)
         count = count + 1
 
 
-def answer_card(chat, card, how, scripted, button, text_answer):
+def answer_card(chat, card, how, scripted, button, text_answer, inputs):
     """Answer every box on one card, and press its button."""
     values = {}
     note = "answer"
     for box in cards.inputs_of(card):
-        shown, value = answer_for(box, how, text_answer, chat["rng"], scripted)
+        if box["id"] in inputs:
+            shown = str(inputs[box["id"]])
+            value = inputs[box["id"]]
+        else:
+            shown, value = answer_for(box, how, text_answer, chat["rng"], scripted)
         values[box["id"]] = value
         note = note + " '" + shown + "'"
     pressed = button_on(card, button)

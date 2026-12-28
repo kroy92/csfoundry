@@ -8,7 +8,8 @@ critical=False on a check only reports its failure, like a non-critical step in 
 
 Most checks look at the agent's reply to the test's latest step (cf.send, cf.press, ...). These look at the
 whole chat: expect_greeting, expect_no_error, expect_max_turn_ms and expect_max_first_reply_ms. Every test runs
-expect_no_error at its end unless it runs it itself. The card and tool checks are in checks_cards_tools.py.
+expect_no_error at its end unless it runs it itself. The card checks are in checks_cards_tools.py, the tool
+checks in checks_tools.py.
 """
 
 import re
@@ -33,6 +34,12 @@ def grade(check, passed, reason, critical=True):
     run.current()["checks"].append({"check": check, "result": result, "reason": reason, "critical": critical})
     if not passed and critical and not run.RUN["keep_going"]:
         raise AssertionError(check + ": " + reason)
+
+
+def check(name, passed, reason, critical=True):
+    """A check of your own, kept and reported by its name like csfoundry's checks: passed says whether it passed,
+    and reason what was expected and what was found. cf.trace_of(chat) gives what the chat did, to check it."""
+    grade(name, bool(passed), reason, critical)
 
 
 def not_applicable(check, reason):

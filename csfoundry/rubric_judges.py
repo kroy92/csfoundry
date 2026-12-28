@@ -32,6 +32,7 @@ TITLES = {
     "chat": "The whole chat",
     "sources": "The text of the sources the reply cites",
     "tools": "The tool calls in the reply",
+    "all_tools": "Every tool call in the chat",
     "role": "The agent's role",
     "scenario": "The scenario",
     "expected_outcome": "The expected outcome",
@@ -66,7 +67,9 @@ def material_of(chat, name, read, options):
     if read == "sources":
         return sources_text(chat)
     if read == "tools":
-        return tools_text(chat)
+        return tools_text(foundry_inputs.step_tool_calls(chat), False)
+    if read == "all_tools":
+        return tools_text(build_trace(chat["turns"])["tool_calls"], True)
     if read == "role":
         return chat["agent"].get("role", "")
     return str(options[read])
@@ -97,12 +100,15 @@ def sources_text(chat):
     return "\n\n".join(parts)
 
 
-def tools_text(chat):
-    """Each tool call in the latest step, one a line: its name, arguments, how it ended, its result and the
-    planner's reasoning."""
+def tools_text(calls, with_turns):
+    """Each tool call, one a line: its name, arguments, how it ended, its result and the planner's reasoning, and
+    with_turns the turn it came in."""
     lines = []
-    for call in foundry_inputs.step_tool_calls(chat):
-        line = "- " + call["name"] + ", arguments " + json.dumps(call["arguments"], ensure_ascii=False)
+    for call in calls:
+        line = "- "
+        if with_turns:
+            line = "- turn " + str(call["triggered_turn"]) + ": "
+        line = line + call["name"] + ", arguments " + json.dumps(call["arguments"], ensure_ascii=False)
         line = line + ", ended " + str(call["state"])
         if call["observation"] is not None:
             line = line + ", result " + json.dumps(call["observation"], ensure_ascii=False, default=str)
@@ -110,7 +116,7 @@ def tools_text(chat):
             line = line + ", the planner's reasoning: " + call["thought"]
         lines.append(line)
     if len(lines) == 0:
-        return "(The agent called no tool in this reply.)"
+        return "(The agent called no tool.)"
     return "\n".join(lines)
 
 
