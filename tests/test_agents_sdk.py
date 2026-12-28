@@ -182,3 +182,14 @@ def test_problems_have_kinds():
     assert kind_of(TimeoutError()) == "timeout"
     # Finding the agent's address gives an error that carries its status itself.
     assert kind_of(aiohttp.ClientResponseError(None, (), status=403)) == "sign-in"
+
+
+def test_attached_files_go_inside_the_message(monkeypatch):
+    # The Agents SDK has no upload address: Copilot Studio reads files sent inside the message, as data: addresses
+    # (tried live on a standard agent and on a Microsoft Copilot harness agent).
+    happened = fake_agent(monkeypatch, {}, [HELLO])
+    chat, greeting = agents_sdk.start(AGENT, "token-1", "")
+    attachment = {"contentType": "text/plain", "name": "file-a.txt", "contentUrl": "data:text/plain;base64,QQ=="}
+    agents_sdk.send(chat, {"type": "message", "text": "check my file", "attachments": [attachment]})
+
+    assert happened["sent"][0]["attachments"] == [attachment]

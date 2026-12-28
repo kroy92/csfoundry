@@ -14,7 +14,7 @@ The card steps are in card_steps.py, and the sign-in step in sign_in_cards.py.
 import random
 import time
 
-from csfoundry import agents_sdk, directline, masking, run, shared, sign_in_app, sign_in_user
+from csfoundry import agents_sdk, attached_files, directline, masking, run, shared, sign_in_app, sign_in_user
 from csfoundry.trace import problem_in, with_line_breaks
 
 RECORD_AGAIN = "; record the test again with pytest --live --record"
@@ -92,14 +92,16 @@ def begin_step(chat):
 
 
 def send_turn(chat, note, activity, timeout_s):
-    """Send one activity and keep it with the agent's replies as a turn. Gives back the replies."""
+    """Send one activity and keep it with the agent's replies as a turn. Gives back the replies. The turn keeps
+    attached files as their names and fingerprints, never the files themselves."""
+    kept = attached_files.without_content(activity)
     if run.is_live():
         if activity.get("type") == "message":
             pace()
         replies = channel_of(chat).send(chat["live"], activity, timeout_s)
     else:
-        replies = recorded_replies(chat, activity)
-    chat["turns"].append({"note": note, "sent": activity, "replies": replies})
+        replies = recorded_replies(chat, kept)
+    chat["turns"].append({"note": note, "sent": kept, "replies": replies})
     stop_if_throttled(replies)
     return replies
 
@@ -149,7 +151,8 @@ def recorded_replies(chat, activity):
 
 
 def what_was_sent(activity):
-    """A few words about what a turn sent, to compare a replay with its recording: its type, name and text."""
+    """A few words about what a turn sent, to compare a replay with its recording: its type, name and text, and
+    each attached file's name and fingerprint."""
     if activity is None:
         return "nothing (a wait)"
     words = activity.get("type", "")
@@ -157,6 +160,11 @@ def what_was_sent(activity):
         words = words + " " + activity["name"]
     if activity.get("text"):
         words = words + " '" + activity["text"] + "'"
+    files = []
+    for attachment in activity.get("attachments") or []:
+        files.append(attachment["name"] + " (sha256 " + attachment["sha256"][:12] + ")")
+    if len(files) > 0:
+        words = words + " with " + ", ".join(files)
     return words
 
 
@@ -176,10 +184,20 @@ def pace():
     run.RUN["last_sent"] = time.monotonic()
 
 
-def send(chat, text, timeout_s=None):
-    """Type a message. Gives back the agent's replies."""
+def send(chat, text, timeout_s=None, files=None):
+    """Type a message. files attaches files from the project's folder, like ["files/a.txt"], as a chat window
+    does; with text "" the files are sent on their own. Gives back the agent's replies."""
+    activity = {"type": "message", "text": text}
+    note = "type '" + text + "'"
+    if files is not None and len(files) > 0:
+        activity["attachments"] = attached_files.attachments_of(files)
+        names = attached_files.names_of(activity["attachments"])
+        if text == "":
+            note = "attach " + names
+        else:
+            note = note + " and attach " + names
     begin_step(chat)
-    return send_turn(chat, "type '" + text + "'", {"type": "message", "text": text}, timeout_s)
+    return send_turn(chat, note, activity, timeout_s)
 
 
 def event(chat, name, value=None, timeout_s=None):

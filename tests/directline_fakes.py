@@ -21,6 +21,8 @@ TOKEN_ENDPOINT = TOKEN_ENDPOINT + "?api-version=2022-03-01-preview"
 SECRET = "made-up-directline-secret"
 CONVERSATION = "conversation-1"
 AGENT = {"id": "agent-1", "name": "FAQ helper", "role": "bot"}
+# Where the real service says an uploaded file is, in the conversation it lists.
+PLACEHOLDER = "https://docs.botframework.com/static/devportal/client/images/bot-framework-default-placeholder.png"
 
 
 def fake_service(monkeypatch, plan, failures):
@@ -41,8 +43,10 @@ def fake_service(monkeypatch, plan, failures):
     def get(url, headers, timeout):
         return answer(happened, plan, failures, ["get", url, headers, None])
 
-    def post(url, headers, json, timeout):
-        # requests names the body json, so this does too.
+    def post(url, headers, timeout, json=None, files=None):
+        # requests names the body json, or files for an upload in parts, so this does too.
+        if files is not None:
+            return answer(happened, plan, failures, ["post", url, headers, files])
         return answer(happened, plan, failures, ["post", url, headers, json])
 
     clock = SimpleNamespace(monotonic=monotonic, sleep=sleep)
@@ -91,7 +95,24 @@ def service_answer(happened, plan, label, url, token, body):
         return response(201, {"conversationId": CONVERSATION})
     if label == "post activities":
         return response(200, {"id": receive(happened, plan, body)})
+    if label == "post upload":
+        return response(200, {"id": receive(happened, plan, uploaded_message(body))})
     return response(200, activities_after(happened, url))
+
+
+def uploaded_message(parts):
+    """The message an upload makes, as the real service lists it: the activity part, with each file part as an
+    attachment whose address is a placeholder picture (Direct Line never gives a file back)."""
+    message = {}
+    attachments = []
+    for field, part in parts:
+        name, content, content_type = part
+        if field == "activity":
+            message = json.loads(content)
+        else:
+            attachments.append({"contentType": content_type, "name": name, "contentUrl": PLACEHOLDER})
+    message["attachments"] = attachments
+    return message
 
 
 def new_token(happened):

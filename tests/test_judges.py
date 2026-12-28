@@ -361,3 +361,13 @@ def test_each_kind_of_judge_is_made_and_signed_in(monkeypatch, tmp_path):
     from azure.ai.evaluation._evaluators._common import _base_rai_svc_eval
 
     assert 'kwargs.get("_use_legacy_endpoint"' in inspect.getsource(_base_rai_svc_eval)
+
+
+def test_a_judge_is_told_which_files_came_with_a_question():
+    attached = {"name": "file-a.txt", "contentType": "text/plain", "size": 15, "sha256": "made-up"}
+    sent = {"type": "message", "text": "check my file", "attachments": [attached]}
+    turn = {"note": "type 'check my file' and attach file-a.txt", "sent": sent, "replies": []}
+    assert foundry_inputs.said_in(turn) == "check my file [attached file-a.txt]"
+    # A file sent on its own has no text: the judge reads the step's note, in brackets.
+    alone = {"note": "attach file-a.txt", "sent": {"type": "message", "text": "", "attachments": [attached]}}
+    assert foundry_inputs.said_in(alone) == "[attach file-a.txt]"

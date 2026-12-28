@@ -8,15 +8,18 @@ It has start, send and wait, like the Agents SDK channel:
   agent's settings say otherwise), or on endOfConversation. A longer turn stops with an error.
 - A GET is tried again after a passing problem (waiting as long as the service's Retry-After asks); a POST never
   is, because the service may already have acted on it.
+- A message with files goes to the upload address, as Web Chat sends it: Copilot Studio refuses files sent inside
+  the message (data: addresses) over Direct Line. Direct Line takes at most 4 MB in one upload.
 """
 
+import json
 import secrets
 import time
 from urllib.parse import urlsplit
 
 import requests
 
-from csfoundry import masking, project
+from csfoundry import attached_files, masking, project
 from csfoundry.exit_codes import problem_of_status
 
 DEFAULT_HOST = "https://directline.botframework.com"
@@ -72,7 +75,10 @@ def new_token(agent):
 def send(chat, activity, timeout_s=None):
     """Send one activity, like {"type": "message", "text": "Yes"}, and read the replies. Never sent twice."""
     started = time.monotonic()
-    sent_id = post_activity(chat, activity)
+    if activity.get("attachments"):
+        sent_id = upload_activity(chat, activity)
+    else:
+        sent_id = post_activity(chat, activity)
     if activity.get("type") == "endOfConversation":
         # Nothing answers the end of a chat, so its turn is quiet_s seconds of listening.
         return read_turn(chat, None, "", chat["quiet_s"], started)
@@ -91,15 +97,35 @@ def wait(chat, text, timeout_s=None):
 
 def post_activity(chat, activity):
     """Post one activity as the chat's user, in the chat's locale. Gives back the id Direct Line gave it."""
-    body = dict(activity)
-    body["from"] = {"id": chat["user_id"]}
-    if chat["locale"] != "":
-        body["locale"] = chat["locale"]
-    sent_id = post_json(activities_url(chat), fresh_token(chat), body)["id"]
+    sent_id = post_json(activities_url(chat), fresh_token(chat), as_user(chat, activity))["id"]
     # Direct Line lists our activity with the agent's, and not always from the id we sent (with a token
     # endpoint's token it is from the user the token was made for), so it is known by its own id.
     chat["seen"].append(sent_id)
     return sent_id
+
+
+def upload_activity(chat, activity):
+    """Post a message with files to the upload address, as Web Chat does: one part for the message, then one
+    part for each file. Gives back the id Direct Line gave it; the agent's replies point at it."""
+    message = as_user(chat, activity)
+    del message["attachments"]
+    parts = [("activity", ("blob", json.dumps(message), "application/vnd.microsoft.activity"))]
+    for attachment in activity["attachments"]:
+        content = attached_files.content_of(attachment)
+        parts.append(("file", (attachment["name"], content, attachment["contentType"])))
+    url = chat["host"] + "/v3/directline/conversations/" + chat["conversation_id"] + "/upload"
+    sent_id = post_files(url + "?userId=" + chat["user_id"], fresh_token(chat), parts)["id"]
+    chat["seen"].append(sent_id)
+    return sent_id
+
+
+def as_user(chat, activity):
+    """A copy of the activity, from the chat's user and in the chat's locale."""
+    body = dict(activity)
+    body["from"] = {"id": chat["user_id"]}
+    if chat["locale"] != "":
+        body["locale"] = chat["locale"]
+    return body
 
 
 def read_turn(chat, sent_id, text, timeout_s, started):
@@ -206,6 +232,18 @@ def post_json(url, token, body):
         raise RuntimeError("connection: could not reach Direct Line: " + str(error)) from error
     # 201: a new conversation was started; 200: everything else that worked.
     if response.status_code != 200 and response.status_code != 201:
+        raise RuntimeError(problem_text(response))
+    return response.json()
+
+
+def post_files(url, token, parts):
+    """POST a message and its files in parts (multipart) and give back the JSON answer. Never tried again."""
+    try:
+        # A few MB take longer to send than a message.
+        response = requests.post(url, headers=headers_for(token), files=parts, timeout=120)
+    except requests.RequestException as error:
+        raise RuntimeError("connection: could not reach Direct Line: " + str(error)) from error
+    if response.status_code != 200:
         raise RuntimeError(problem_text(response))
     return response.json()
 

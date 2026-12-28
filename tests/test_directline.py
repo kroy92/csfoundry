@@ -1,5 +1,8 @@
 """The Direct Line channel, against a fake Direct Line service (directline_fakes.py). No agent is called."""
 
+import base64
+import json
+
 import pytest
 from directline_fakes import ENVIRONMENT, HOST, REGION_HOST, SECRET, TOKEN_ENDPOINT, fake_service
 
@@ -217,3 +220,45 @@ def test_wait_listens_until_a_reply_says_the_text(monkeypatch):
     # A wait that hears nothing gives back no replies when its time is up. The chat step says what never came.
     assert directline.wait(chat, "Anything else?", 5) == []
     assert happened["now"] == 22
+
+
+def made_up_file(name, content_type, content):
+    """An attached file as the chat step makes it: its content inside the message as a data: address."""
+    url = "data:" + content_type + ";base64," + base64.b64encode(content).decode("ascii")
+    return {"contentType": content_type, "name": name, "contentUrl": url}
+
+
+def test_a_message_with_files_goes_in_one_upload_as_web_chat_sends_it(monkeypatch):
+    plan = {"startConversation": GREETING, "check my files": [[1, "I got 2 file(s): file-a.txt, file-b.pdf."]]}
+    happened = fake_service(monkeypatch, plan, {})
+    chat, greeting = directline.start(BY_ENDPOINT, "en-GB")
+    files = [
+        made_up_file("file-a.txt", "text/plain", b"A made-up note."),
+        made_up_file("file-b.pdf", "application/pdf", b"%PDF"),
+    ]
+    replies = directline.send(chat, {"type": "message", "text": "check my files", "attachments": files})
+
+    assert texts(replies) == ["I got 2 file(s): file-a.txt, file-b.pdf."]  # the replies point at the upload
+    # Only the chat's start went to the activities address: the message and its files went in one upload.
+    assert happened["calls"].count("post activities") == 1
+    assert happened["calls"].count("post upload") == 1
+    method, url, headers, parts = happened["requests"][happened["calls"].index("post upload")]
+    assert url == HOST + "/v3/directline/conversations/conversation-1/upload?userId=" + chat["user_id"]
+    # First the message, from the chat's user and in its locale, without the files; then each file's bytes.
+    assert parts[0][0] == "activity"
+    assert parts[0][1][2] == "application/vnd.microsoft.activity"
+    message = {"type": "message", "text": "check my files", "from": {"id": chat["user_id"]}, "locale": "en-GB"}
+    assert json.loads(parts[0][1][1]) == message
+    assert parts[1] == ("file", ("file-a.txt", b"A made-up note.", "text/plain"))
+    assert parts[2] == ("file", ("file-b.pdf", b"%PDF", "application/pdf"))
+
+
+def test_an_upload_that_fails_is_not_sent_again(monkeypatch):
+    # Like Direct Line's answer to an upload over 4 MB: 400 MessageSizeTooBig.
+    chat, greeting, happened = start_chat(monkeypatch, {}, {"post upload 1": 400}, BY_ENDPOINT)
+    files = [made_up_file("file-a.txt", "text/plain", b"A made-up note.")]
+    with pytest.raises(RuntimeError) as caught:
+        directline.send(chat, {"type": "message", "text": "check my file", "attachments": files})
+
+    assert str(caught.value) == 'refused: the service refused the request (400): {"error": {"code": "MadeUp"}}'
+    assert happened["calls"].count("post upload") == 1

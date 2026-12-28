@@ -112,9 +112,15 @@ def test_a_test_set_csv_is_made_from_the_recorded_one_message_chats(tmp_path):
     first["turns"].append({"note": "", "sent": {"type": "message", "text": 'Is it "free"?'}, "replies": []})
     second = {"agent": "helper", "seed": 2, "turns": list(first["turns"]) + list(first["turns"][1:])}
     other = {"agent": "other", "seed": 3, "turns": first["turns"]}
+    # A message with a file can't be a test set's row: the row has no place for the file.
+    attached = {"name": "file-a.txt", "contentType": "text/plain", "size": 15, "sha256": "made-up"}
+    with_file = {"agent": "helper", "seed": 4, "turns": [first["turns"][0]]}
+    with_file["turns"].append(
+        {"note": "", "sent": {"type": "message", "text": "Is this one free?", "attachments": [attached]}, "replies": []}
+    )
     path = tmp_path / "recordings" / "test_helper" / "test_free.json"
     path.parent.mkdir(parents=True)
-    path.write_text(json.dumps({"chats": [first, second, other, first]}), encoding="utf-8")
+    path.write_text(json.dumps({"chats": [first, second, other, first, with_file]}), encoding="utf-8")
     assert builtin_eval.testset_text(tmp_path, "helper") == '"question","expectedResponse"\n"Is it ""free""?",""\n'
     data = "kind: TestCase\ninputs:\n  - input: 'It''s 14 days, isn''t it?'\n    expectedOutput: Yes\n"
     assert builtin_eval.line_value(data, "input") == "It's 14 days, isn't it?"

@@ -32,16 +32,20 @@ STATUSES = {"Pass": "pass", "Fail": "fail", "Invalid": "n/a"}
 
 def testset_text(folder, agent_name):
     """The CSV a test set is made from: each recorded chat with the agent that sent one message, its question once.
-    The import takes the expected answer too, empty here: methods like General quality need none."""
+    A message with files is left out, because a test set's row can't carry a file. The import takes the expected
+    answer too, empty here: methods like General quality need none."""
     questions = []
     for path in sorted((folder / "recordings").glob("*/*.json")):
         recording = json.loads(path.read_text(encoding="utf-8"))
         for chat in recording["chats"]:
             sent = []
+            has_files = False
             for turn in chat["turns"]:
                 if turn["sent"] is not None and turn["sent"].get("type") == "message":
                     sent.append(turn["sent"].get("text", ""))
-            if chat["agent"] == agent_name and len(sent) == 1 and sent[0] not in questions:
+                    if turn["sent"].get("attachments"):
+                        has_files = True
+            if chat["agent"] == agent_name and len(sent) == 1 and not has_files and sent[0] not in questions:
                 questions.append(sent[0])
     output = io.StringIO()
     writer = csv.writer(output, quoting=csv.QUOTE_ALL, lineterminator="\n")

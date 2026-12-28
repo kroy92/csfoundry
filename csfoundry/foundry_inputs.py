@@ -13,7 +13,7 @@
 
 import json
 
-from csfoundry import cards
+from csfoundry import attached_files, cards
 from csfoundry.trace import SIGN_IN_CARDS, build_trace, with_line_breaks
 from csfoundry.trace_tools import available_tools_of
 
@@ -47,9 +47,12 @@ def inputs_for(chat, name, needs, expected):
 
 def said_in(turn):
     """What a turn sent: the message's text, or for a card, an event or a wait, the turn's note in brackets, so a
-    judge reads it as something the person did, not something they typed."""
+    judge reads it as something the person did, not something they typed. Attached files are named in brackets
+    after the text."""
     sent = turn.get("sent") or {}
     if sent.get("text"):
+        if sent.get("attachments"):
+            return sent["text"] + " [attached " + attached_files.names_of(sent["attachments"]) + "]"
         return sent["text"]
     return "[" + turn["note"] + "]"
 

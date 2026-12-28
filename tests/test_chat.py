@@ -1,6 +1,8 @@
 """The chat steps (chat.py) and recordings (recordings.py), with a made-up agent (chat_fakes.py): a live chat
 keeps every turn, its recording replays it without calling anything, and a replay must send what was recorded."""
 
+import base64
+import hashlib
 import json
 from types import SimpleNamespace
 
@@ -148,3 +150,87 @@ def test_a_recordings_name_follows_the_test(tmp_path):
     path = recordings.path_of(tmp_path, "tests/test_policy.py::test_cancel[14 days/online]")
     assert path == tmp_path / "recordings" / "test_policy" / "test_cancel[14_days_online].json"
     assert recordings.load(path) is None
+
+
+def write_files(folder):
+    """Two made-up files to attach, in the project's files folder. Gives back their contents."""
+    (folder / "files").mkdir()
+    note = b"A made-up note with the code word TEAL-PLOVER-4471."
+    picture = b"\x89PNG made-up picture"
+    (folder / "files" / "file-a.txt").write_bytes(note)
+    (folder / "files" / "file-c.png").write_bytes(picture)
+    return note, picture
+
+
+def fingerprint(content):
+    """A file's sha256, as a turn keeps it."""
+    return hashlib.sha256(content).hexdigest()
+
+
+def test_attached_files_are_sent_but_kept_only_as_fingerprints(monkeypatch, tmp_path):
+    note, picture = write_files(tmp_path)
+    happened = fake_agent(monkeypatch, [message("Hello!")], [[message("I got 2 file(s).")]])
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    chat = cf.start("helper")
+    cf.send(chat, "check my files", files=["files/file-a.txt", "files/file-c.png"])
+
+    # The channel gets each file inside the message, as a data: address.
+    url = "data:text/plain;base64," + base64.b64encode(note).decode("ascii")
+    assert happened["sent"][0]["attachments"][0] == {
+        "contentType": "text/plain",
+        "name": "file-a.txt",
+        "contentUrl": url,
+    }
+    assert happened["sent"][0]["attachments"][1]["contentType"] == "image/png"
+    # The turn keeps each file's name, type, size and fingerprint, never the file.
+    turn = chat["turns"][1]
+    assert turn["note"] == "type 'check my files' and attach file-a.txt, file-c.png"
+    kept = {"name": "file-a.txt", "contentType": "text/plain", "size": len(note), "sha256": fingerprint(note)}
+    assert turn["sent"]["attachments"][0] == kept
+    saved = record_and_save(tmp_path).read_text(encoding="utf-8")
+    assert "data:" not in saved and "TEAL-PLOVER" not in saved
+    assert fingerprint(picture) in saved
+
+    # The replay sends nothing and gives the recorded replies, while the files stay the same.
+    new_run(monkeypatch, "replay", tmp_path, SETTINGS)
+    chat = cf.start("helper")
+    replies = cf.send(chat, "check my files", files=["files/file-a.txt", "files/file-c.png"])
+    assert texts(replies) == ["I got 2 file(s)."]
+    assert len(happened["sent"]) == 1
+
+
+def test_a_replay_with_a_changed_or_missing_file_must_be_recorded_again(monkeypatch, tmp_path):
+    note, picture = write_files(tmp_path)
+    fake_agent(monkeypatch, [message("Hello!")], [[message("I got 1 file(s): file-a.txt.")]])
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    cf.send(cf.start("helper"), "check my file", files=["files/file-a.txt"])
+    record_and_save(tmp_path)
+
+    changed = b"A changed note."
+    (tmp_path / "files" / "file-a.txt").write_bytes(changed)
+    new_run(monkeypatch, "replay", tmp_path, SETTINGS)
+    now = "file-a.txt \\(sha256 " + fingerprint(changed)[:12] + "\\)"
+    then = "file-a.txt \\(sha256 " + fingerprint(note)[:12] + "\\)"
+    message_text = "^setup: turn 1 sends message 'check my file' with " + now + ", but the recording sent message "
+    chat = cf.start("helper")
+    with pytest.raises(RuntimeError, match=message_text + "'check my file' with " + then + "; record the test again"):
+        cf.send(chat, "check my file", files=["files/file-a.txt"])
+    with pytest.raises(RuntimeError, match="^setup: the file files/file-z.txt is not in the project's folder$"):
+        cf.send(chat, "check my file", files=["files/file-z.txt"])
+
+
+def test_a_file_can_be_sent_on_its_own_and_a_message_without_files_is_sent_as_before(monkeypatch, tmp_path):
+    note, picture = write_files(tmp_path)
+    happened = fake_agent(monkeypatch, [message("Hello!")], [[message("Please attach it.")], [message("Got it.")]])
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    chat = cf.start("helper")
+    cf.send(chat, "check my file")
+    cf.send(chat, "", files=["files/file-c.png"])
+
+    # Without files, a message is exactly what it always was, and the turn keeps that very activity.
+    assert happened["sent"][0] == {"type": "message", "text": "check my file"}
+    assert chat["turns"][1]["sent"] is happened["sent"][0]
+    # A file sent on its own (to answer a question that asks for one) has no text, and its note says so.
+    assert chat["turns"][2]["note"] == "attach file-c.png"
+    assert happened["sent"][1]["text"] == ""
+    assert chat["turns"][2]["sent"]["attachments"][0]["name"] == "file-c.png"
