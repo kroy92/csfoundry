@@ -158,7 +158,9 @@ def pytest_terminal_summary(terminalreporter):
         saved = str(len(RECORDED["saved"]))
         terminalreporter.write_line("Recorded " + saved + " test(s) in " + str(run.RUN["folder"] / "recordings"))
         for name in RECORDED["kept"]:
-            terminalreporter.write_line("Not recorded, because a problem stopped it (its old recording stays): " + name)
+            terminalreporter.write_line(
+                "Not recorded, because a problem stopped it (an old recording, if any, stays): " + name
+            )
     if PLUGIN["removed"] > 0:
         message = "Deleted the private folders of " + str(PLUGIN["removed"]) + " old run(s)"
         terminalreporter.write_line(message + " ([privacy] keep_private_days).")

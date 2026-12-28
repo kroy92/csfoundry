@@ -114,6 +114,9 @@ The test fails when its verdict is fail, with its score and reason.
 - In azure-ai-evaluation 1.18.12, `task_adherence` doesn't see the agent's tool calls: the SDK leaves its tool
   calls field empty, so it can't credit a tool use or handoff that the agent's role asks for. Check tools with
   `expect_tools_...` and `tool_call_accuracy`, and use `task_adherence` where no tool is needed.
+- The safety judges run only where Azure AI Foundry's safety service runs. A project in East US answers "Single
+  inline evaluations are not supported in the eastus region" (exit code 4); use a project in a region the
+  service supports.
 
 ## Exit codes
 

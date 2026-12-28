@@ -181,7 +181,7 @@ def test_a_test_stopped_by_a_problem_keeps_its_old_recording(pytester, monkeypat
     monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
     result = pytester.runpytest_subprocess("--live", "--record")
     assert result.ret == 4
-    result.stdout.fnmatch_lines(["Not recorded, because a problem stopped it (its old recording stays): *"])
+    result.stdout.fnmatch_lines(["Not recorded, because a problem stopped it (an old recording, if any, stays): *"])
     saved = json.loads((folder / "recordings" / "test_helper" / "test_opening_hours.json").read_text("utf-8"))
     assert saved == RECORDING
 
