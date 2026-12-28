@@ -89,6 +89,11 @@ agent's reply. A check that fails says what was expected and what was found.
    `threshold=` changes the pass mark. A replay reuses each judge's saved score, so a new threshold can be tried
    without a new call.
 
+   A judge reads cards and quick replies as text, so it can judge a reply that is only a card. To judge a chat
+   of several steps, add `whole_chat=True`: `relevance`, `coherence`, `fluency`, `groundedness` and `retrieval`
+   score every turn (one call a turn), and the chat passes only when every turn passes; the four harm judges
+   score the whole chat once.
+
 7. **Record what is new.** Ask first, then, from the project folder:
 
    ```powershell

@@ -61,6 +61,8 @@ def test_fill_types_into_the_boxes_and_presses_the_named_button(monkeypatch, tmp
         cf.fill(chat, {"phone": "123"}, button="Book")
     cf.fill(chat, {"name": "Test User", "date": "2026-12-31"}, button="Book")
     assert happened["sent"] == [{"type": "message", "value": {"name": "Test User", "date": "2026-12-31"}}]
+    # The note says what was filled in, for the report and for a judge of the whole chat.
+    assert chat["turns"][1]["note"] == "fill in name 'Test User', date '2026-12-31' and press 'Book'"
 
 
 def test_execute_sends_an_adaptive_card_action_invoke(monkeypatch, tmp_path):

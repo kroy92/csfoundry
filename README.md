@@ -120,8 +120,22 @@ Each step that sends something also takes `timeout_s=`. Messages keep to `[limit
 
 ## Judges
 
-`cf.judge(chat, name, threshold=None, expected=None)` asks an Azure AI Evaluation SDK evaluator about the reply.
-The test fails when its verdict is fail, with its score and reason.
+`cf.judge(chat, name, threshold=None, expected=None, whole_chat=False)` asks an Azure AI Evaluation SDK evaluator
+about the reply to the test's latest step. The test fails when its verdict is fail, with its score and reason.
+
+The judge reads the reply as plain text: the agent's messages, then each Adaptive Card, hero card or thumbnail
+card as its words, input boxes (with their choices) and buttons, then the quick replies. A card the test filled
+in, pressed or picked from shows as the step in brackets, like `[fill in name 'Test User' and press 'Book']`.
+Sign-in cards are left out, and the judge gets the chat masked, as the recordings keep it.
+
+```python
+cf.judge(chat, "relevance", whole_chat=True)
+```
+
+With `whole_chat=True` the judge looks at every reply in the chat, not only the latest (the greeting and steps the
+agent said nothing to are left out). `relevance`, `coherence`, `fluency`, `groundedness` and `retrieval` score
+each turn, one model call a turn, and the chat passes only when every turn passes; the reason names each turn's
+score and why a turn failed. The four harm judges read the whole chat at once and give it one score.
 
 | Kind | Judges | What they need |
 |---|---|---|

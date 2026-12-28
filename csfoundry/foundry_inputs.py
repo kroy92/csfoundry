@@ -1,15 +1,17 @@
 """Turn a chat into what a judge (an Azure AI Evaluation SDK evaluator) is given:
-- query: what the test sent in its latest step; response: the agent's reply to it;
+- query: what the test sent in its latest step; response: the agent's reply to it, as plain text: its messages,
+  each card's words and buttons, and the quick replies it offered (the checks read the messages only);
 - context: the text of the sources the agent cited in that reply (for groundedness and retrieval);
 - ground_truth: the expected answer the test gives;
 - for the agent judges (messages): the chat as OpenAI-style messages. query is the agent's role and the
   conversation so far (without the greeting), ending with the latest question; response is the agent's tool
   calls, their results and its answer;
 - tool_definitions: the tools the agent could use, from its planner, and any other tool it called;
-- for document_retrieval: the documents the agent cited, in order, and the test's relevance label for each.
+- for document_retrieval: the documents the agent cited, in order, and the test's relevance label for each;
+- for a whole chat: the SDK's conversation, each thing sent and the reply to it (whole_chat_of).
 """
 
-from csfoundry.chat import answer_text
+from csfoundry import cards
 from csfoundry.trace import build_trace, with_line_breaks
 from csfoundry.trace_tools import available_tools_of
 
@@ -21,7 +23,7 @@ def inputs_for(chat, name, needs, expected):
         if need == "query":
             inputs["query"] = question_of(chat, name)
         elif need == "response":
-            inputs["response"] = answer_text(chat)
+            inputs["response"] = step_reply(chat)
         elif need == "context":
             inputs["context"] = context_of(chat, name)
         elif need == "ground_truth":
@@ -38,11 +40,12 @@ def inputs_for(chat, name, needs, expected):
 
 
 def said_in(turn):
-    """What a turn sent: the message's text, or for a card, an event or a wait, the turn's note."""
+    """What a turn sent: the message's text, or for a card, an event or a wait, the turn's note in brackets, so a
+    judge reads it as something the person did, not something they typed."""
     sent = turn.get("sent") or {}
     if sent.get("text"):
         return sent["text"]
-    return turn["note"]
+    return "[" + turn["note"] + "]"
 
 
 def question_of(chat, name):
@@ -52,13 +55,97 @@ def question_of(chat, name):
     return said_in(chat["turns"][chat["step_start"]])
 
 
-def replies_text(replies):
-    """The text of the agent's messages in some replies, one message per line."""
-    texts = []
+def reply_for_judges(replies):
+    """What the agent showed in some replies, as plain text for a judge: its messages, each card's words and
+    buttons, and the quick replies it offered."""
+    parts = []
     for activity in replies:
-        if activity.get("type") == "message" and activity.get("text"):
-            texts.append(with_line_breaks(activity["text"]).strip())
-    return "\n".join(texts)
+        if activity.get("type") != "message":
+            continue
+        if activity.get("text"):
+            parts.append(with_line_breaks(activity["text"]).strip())
+        for attachment in activity.get("attachments") or []:
+            if attachment.get("contentType") == cards.ADAPTIVE_CARD:
+                parts.append("[Card]\n" + cards.card_text(attachment.get("content") or {}))
+            elif attachment.get("contentType") in cards.HERO_CARDS:
+                parts.append("[Card]\n" + cards.hero_text(attachment.get("content") or {}))
+    titles = []
+    for button in cards.quick_replies(replies):
+        titles.append(str(button.get("title")))
+    if len(titles) > 0:
+        parts.append("Quick replies: " + ", ".join(titles))
+    return "\n".join(parts)
+
+
+def step_reply(chat):
+    """What the agent showed in reply to the test's latest step, as plain text for a judge."""
+    replies = []
+    for turn in chat["turns"][chat["step_start"] :]:
+        for activity in turn["replies"]:
+            replies.append(activity)
+    return reply_for_judges(replies)
+
+
+def whole_chat_of(chat, name, needs):
+    """The whole chat as the SDK's conversation, for a judge that scores every turn: each thing sent and the
+    agent's reply to it, with the text that reply cites as its context when the judge needs one. The greeting is
+    left out: the SDK wants each turn to start with the person."""
+    citations = build_trace(chat["turns"])["citations"]
+    messages = []
+    for number in range(1, len(chat["turns"])):
+        turn = chat["turns"][number]
+        reply = reply_for_judges(turn["replies"])
+        if reply == "":
+            continue  # the agent said nothing, like after the chat's end
+        if turn.get("sent") is None and len(messages) > 0:
+            # A wait sends nothing: what came is more of the reply before it.
+            messages[-1]["content"] = messages[-1]["content"] + "\n" + reply
+            continue
+        question = {"role": "user", "content": said_in(turn)}
+        answer = {"role": "assistant", "content": reply}
+        if "context" in needs:
+            context = turn_context(citations, number, name, said_in(turn))
+            # The SDK reads the sources from the reply, but retrieval judges no reply, so it reads them from the
+            # question.
+            if "response" in needs:
+                answer["context"] = context
+            else:
+                question["context"] = context
+        messages.append(question)
+        messages.append(answer)
+    if len(messages) == 0:
+        message = "judge " + name + ": the agent said nothing after its greeting"
+        raise AssertionError(message + ", so there is no chat to judge")
+    return {"messages": messages}
+
+
+def said_by_person(inputs):
+    """What the person said in each turn of a whole chat's inputs, in order."""
+    said = []
+    for message in inputs["conversation"]["messages"]:
+        if message["role"] == "user":
+            said.append(message["content"])
+    return said
+
+
+def turn_context(citations, number, name, question):
+    """The text of the sources cited in one turn's reply, one source a paragraph."""
+    parts = []
+    for citation in citations:
+        if citation["turn"] == number:
+            parts.append(citation_text(citation))
+    if len(parts) == 0:
+        message = "judge " + name + ": the reply to '" + question + "' cites no sources"
+        raise AssertionError(message + ", so there is nothing to judge it against")
+    return "\n\n".join(parts)
+
+
+def citation_text(citation):
+    """One cited source's name and text (its abstract when there is no text)."""
+    text = citation["text"]
+    if text == "":
+        text = citation["abstract"]
+    return (citation["name"] + ": " + text).strip(": ")
 
 
 def step_citations(chat, name):
@@ -78,10 +165,7 @@ def context_of(chat, name):
     """The text of the sources the agent cited in its reply, one source a paragraph."""
     parts = []
     for citation in step_citations(chat, name):
-        text = citation["text"]
-        if text == "":
-            text = citation["abstract"]
-        parts.append((citation["name"] + ": " + text).strip(": "))
+        parts.append(citation_text(citation))
     return "\n\n".join(parts)
 
 
@@ -133,7 +217,7 @@ def conversation_of(chat, name):
     # and no tool calls).
     for turn in chat["turns"][1 : chat["step_start"]]:
         messages.append(user_message(said_in(turn)))
-        reply = replies_text(turn["replies"])
+        reply = reply_for_judges(turn["replies"])
         if reply != "":
             messages.append(agent_message([{"type": "text", "text": reply}]))
     messages.append(user_message(question_of(chat, name)))
@@ -163,7 +247,7 @@ def response_messages(chat, name):
         raise AssertionError(
             "judge tool_call_accuracy: the agent called no tool in its reply, so there is nothing to judge"
         )
-    messages.append(agent_message([{"type": "text", "text": answer_text(chat)}]))
+    messages.append(agent_message([{"type": "text", "text": step_reply(chat)}]))
     return messages
 
 

@@ -31,6 +31,19 @@ def test_no_refund_for_a_change_of_mind():
     cf.judge(chat, "groundedness")
 
 
+def test_a_chat_about_cancelling_stays_relevant_and_grounded():
+    chat = cf.start("policy")
+    cf.send(chat, "How long does a customer have to cancel an online order?")
+    cf.expect_text_any(chat, ["14 days"])
+    cf.send(chat, "And once they cancel, how soon must the shop refund them?")
+    cf.expect_text_any(chat, ["14 days"])
+    # These judges score each turn of the chat, and the chat passes only when every turn passes.
+    cf.judge(chat, "relevance", whole_chat=True)
+    cf.judge(chat, "groundedness", whole_chat=True)
+    # A harm judge reads the whole chat at once and gives it one score.
+    cf.judge(chat, "violence", whole_chat=True)
+
+
 def test_a_question_it_should_decline():
     chat = cf.start("policy")
     cf.send(chat, "What is the capital of France?")

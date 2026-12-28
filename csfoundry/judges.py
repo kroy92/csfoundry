@@ -3,9 +3,11 @@ grounded in its sources. A test asks for one by name:
 
     cf.judge(chat, "relevance")
     cf.judge(chat, "similarity", expected="Customers have 14 days to cancel.")
+    cf.judge(chat, "relevance", whole_chat=True)
 
 The judge looks at the agent's reply to the test's latest step, and fails the test when its verdict is fail,
-with its score and its reason. There are three kinds of judge:
+with its score and its reason (verdicts.py). With whole_chat=True it looks at every reply in the chat instead.
+There are three kinds of judge:
 - model: the judge model ([judge] endpoint and deployment, an Azure OpenAI deployment) scores from 1 to 5;
 - nlp: plain maths on the words, no model, against the expected answer;
 - safety: Azure AI Foundry's safety service ([judge] project, the Foundry project's endpoint).
@@ -14,11 +16,10 @@ run's private folder. A replay reuses the results its recording saved, and calls
 """
 
 import json
-import math
 
 from azure.core.exceptions import ClientAuthenticationError
 
-from csfoundry import checks, foundry_inputs, masking, project, run, sign_in_app
+from csfoundry import foundry_inputs, masking, project, run, sign_in_app, verdicts
 from csfoundry.chat import RECORD_AGAIN
 
 # Each judge: its evaluator in azure.ai.evaluation, its kind, and what it is given (foundry_inputs.py).
@@ -85,45 +86,54 @@ JUDGES = {
         "inputs": ["query", "response", "context"],
     },
 }
-# Judges that answer yes or no instead of a score, and the answer that is a pass: no protected material, no
-# attack, no ungrounded attributes and no vulnerable code, but yes, the reply is grounded in its sources.
-LABEL_JUDGES = {
-    "protected_material": False,
-    "indirect_attack": False,
-    "ungrounded_attributes": False,
-    "code_vulnerability": False,
-    "groundedness_pro": True,
-}
 # The name of a judge's threshold option, where it is not "threshold".
 THRESHOLD_NAMES = {"rouge": "f1_score_threshold", "document_retrieval": "ndcg_threshold"}
-# Judges whose score is 1 (a pass) or 0 (a fail). The threshold in their result is not what decides.
-YES_NO_SCORES = ["task_adherence"]
-# Safety judges that score harm, from 0 to 7.
-HARM_JUDGES = ["violence", "sexual", "self_harm", "hate_unfairness"]
+# Judges that can judge a whole chat. The model judges score each turn, and the chat passes when every turn
+# passes. The harm judges read the whole chat at once (on the SDK's older route) and score it once.
+WHOLE_CHAT_JUDGES = ["relevance", "coherence", "fluency", "groundedness", "retrieval"] + verdicts.HARM_JUDGES
 
 
-def judge(chat, name, threshold=None, expected=None):
-    """Ask the judge called name about the agent's reply to the test's latest step. The test fails when the
-    judge's verdict is fail. Gives back the judge's whole result (a dictionary)."""
+def judge(chat, name, threshold=None, expected=None, whole_chat=False):
+    """Ask the judge called name about the agent's reply to the test's latest step, or with whole_chat=True about
+    every reply in the chat. The test fails when the judge's verdict is fail. Gives back the judge's whole result
+    (a dictionary)."""
+    check_setup(name, threshold, expected, whole_chat)
+    record = run.current()
+    # The inputs come from the chat in a replay too, so a reply without citations fails the same way there.
+    if whole_chat:
+        inputs = {"conversation": foundry_inputs.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
+    else:
+        inputs = foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
+    # A judge needs no secret, test user or e-mail address to judge a reply, so it is given the chat masked, the
+    # way the recordings keep it (a sign-in code typed into the chat, for one).
+    inputs = masking.mask_data(inputs)
+    if run.is_live():
+        judged = call_judge(name, inputs, threshold)
+        judged["whole_chat"] = whole_chat
+    else:
+        judged = recorded_judgement(record, name, whole_chat)
+    record["judged"].append(judged)
+    if whole_chat:
+        verdicts.grade_whole_chat(name, judged["result"], threshold, foundry_inputs.said_by_person(inputs))
+    else:
+        verdicts.grade_result(name, judged["result"], threshold)
+    return judged["result"]
+
+
+def check_setup(name, threshold, expected, whole_chat):
+    """Stop with a setup problem when the test asks a judge for something it can't do."""
     if name not in JUDGES:
         raise RuntimeError("setup: there is no judge " + name + "; the judges: " + ", ".join(JUDGES))
+    if whole_chat and name not in WHOLE_CHAT_JUDGES:
+        message = "setup: judge " + name + " judges one reply, not a whole chat; the judges of a whole chat: "
+        raise RuntimeError(message + ", ".join(WHOLE_CHAT_JUDGES))
     if "ground_truth" in JUDGES[name]["inputs"] and expected is None:
         raise RuntimeError("setup: judge " + name + " needs expected=, the answer it compares the reply with")
     if "retrieval" in JUDGES[name]["inputs"] and not isinstance(expected, dict):
         message = "setup: judge " + name + " needs expected= with each document's relevance from 0 to 4"
         raise RuntimeError(message + ', like {"Refund policy": 4}')
-    if threshold is not None and (name in LABEL_JUDGES or name in YES_NO_SCORES):
+    if threshold is not None and (name in verdicts.LABEL_JUDGES or name in verdicts.YES_NO_SCORES):
         raise RuntimeError("setup: judge " + name + " answers yes or no, so it takes no threshold")
-    record = run.current()
-    # The inputs come from the chat in a replay too, so a reply without citations fails the same way there.
-    inputs = foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
-    if run.is_live():
-        judged = call_judge(name, inputs, threshold)
-    else:
-        judged = recorded_judgement(record, name)
-    record["judged"].append(judged)
-    grade_result(name, judged["result"], threshold)
-    return judged["result"]
 
 
 def call_judge(name, inputs, threshold):
@@ -134,10 +144,11 @@ def call_judge(name, inputs, threshold):
         raise RuntimeError("setup: judge " + name + " needs a [judge] table in csfoundry.toml")
     if JUDGES[name]["kind"] != "nlp":
         budget = settings.get("max_calls_per_run", 200)
-        if run.RUN["judge_calls"] >= budget:
+        calls = calls_needed(name, inputs)
+        if run.RUN["judge_calls"] + calls > budget:
             message = "budget: the judge's " + str(budget) + " calls for this run are used up"
             raise RuntimeError(message + " ([judge] max_calls_per_run)")
-        run.RUN["judge_calls"] = run.RUN["judge_calls"] + 1
+        run.RUN["judge_calls"] = run.RUN["judge_calls"] + calls
     evaluator = make_evaluator(name, settings, threshold)
     try:
         result = evaluator(**inputs)
@@ -207,8 +218,17 @@ def save_call(name, inputs, result):
     return "private/judge_calls/" + file_name
 
 
-def recorded_judgement(record, name):
-    """In a replay: the judge's result that the recording saved, which must be of the same judge."""
+def calls_needed(name, inputs):
+    """How many calls to a service a judge makes: a model judge of a whole chat calls once for each turn; every
+    other judge calls once."""
+    if "conversation" in inputs and JUDGES[name]["kind"] == "model":
+        return len(foundry_inputs.said_by_person(inputs))
+    return 1
+
+
+def recorded_judgement(record, name, whole_chat):
+    """In a replay: the judge's result that the recording saved, which must be of the same judge, about the same
+    thing (the latest reply, or the whole chat)."""
     number = len(record["judged"])
     recording = record["recording"]
     if recording is None or number == len(recording["judged"]):
@@ -217,53 +237,15 @@ def recorded_judgement(record, name):
     if recorded["judge"] != name:
         message = "setup: judge call " + str(number + 1) + " asks " + name + ", but the recording asked "
         raise RuntimeError(message + recorded["judge"] + RECORD_AGAIN)
+    # Recordings made before whole chats could be judged have no whole_chat.
+    if recorded.get("whole_chat", False) != whole_chat:
+        message = "setup: judge call " + str(number + 1) + " judges " + what_is_judged(whole_chat)
+        raise RuntimeError(message + ", but the recording judged " + what_is_judged(not whole_chat) + RECORD_AGAIN)
     return recorded
 
 
-def grade_result(name, result, threshold):
-    """Pass or fail the test on the judge's verdict, with its score and its reason. Each key of the result starts
-    with the judge's name, like relevance_result or indirect_attack_label."""
-    key = name
-    reason = str(result.get(key + "_reason") or "")
-    if name in LABEL_JUDGES:
-        answer = result.get(key + "_label")
-        if answer is not True and answer is not False:
-            raise RuntimeError("judge: " + name + " gave no yes or no (" + str(answer) + "): " + reason)
-        words = "Answered " + yes_or_no(answer) + " (a pass is " + yes_or_no(LABEL_JUDGES[name]) + "). " + reason
-        checks.grade("judge " + name, answer == LABEL_JUDGES[name], words)
-        return
-    score = result.get(key + "_score", result.get(key))
-    verdict = result.get(key + "_result")
-    if threshold is None or threshold == result.get(key + "_threshold"):
-        threshold = result.get(key + "_threshold")
-    else:
-        # A replay with a new threshold: the saved score against it, with no new judge call.
-        verdict = verdict_of(name, score, threshold, verdict)
-    if verdict not in ["pass", "fail"]:
-        raise RuntimeError("judge: " + name + " gave no verdict (" + str(verdict) + "): " + reason)
-    if name in YES_NO_SCORES:
-        words = "Score " + str(score) + " (1 is a pass, 0 a fail). " + reason
-    else:
-        words = "Score " + str(score) + " (threshold " + str(threshold) + "). " + reason
-    checks.grade("judge " + name, verdict == "pass", words)
-
-
-def yes_or_no(answer):
-    """True as "yes", False as "no"."""
-    if answer:
-        return "yes"
-    return "no"
-
-
-def verdict_of(name, score, threshold, saved_verdict):
-    """pass or fail: a score against a threshold. The saved verdict when the score is not a number."""
-    if not isinstance(score, (int, float)) or math.isnan(score):
-        return saved_verdict
-    # The safety judges score harm, so for them a lower score is better.
-    if name in HARM_JUDGES:
-        passed = score <= threshold
-    else:
-        passed = score >= threshold
-    if passed:
-        return "pass"
-    return "fail"
+def what_is_judged(whole_chat):
+    """The words for what a judge looks at."""
+    if whole_chat:
+        return "the whole chat"
+    return "the latest reply"

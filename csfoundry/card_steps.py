@@ -64,9 +64,15 @@ def fill(chat, answers, button="", timeout_s=None):
         if input_id not in ids:
             message = "fill: the latest card has no input box '" + input_id + "'"
             raise AssertionError(message + " (its boxes: " + ", ".join(ids) + ")")
-    activity = cards.press_activity(button_on(card, button), answers)
+    pressed = button_on(card, button)
+    activity = cards.press_activity(pressed, answers)
+    # The note says what was filled in and pressed, so the report and a judge of the whole chat can see it.
+    filled = []
+    for input_id in answers:
+        filled.append(input_id + " '" + str(answers[input_id]) + "'")
+    note = "fill in " + ", ".join(filled) + " and press '" + str(pressed.get("title")) + "'"
     begin_step(chat)
-    return send_turn(chat, "fill in the card", activity, timeout_s)
+    return send_turn(chat, note, activity, timeout_s)
 
 
 def execute(chat, button, timeout_s=None):
