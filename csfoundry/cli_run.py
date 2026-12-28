@@ -1,11 +1,11 @@
-"""csfoundry run and csfoundry report: run a project's tests with pytest, and write a finished run's reports again
-or compare two runs (report.py, report_summary.py)."""
+"""csfoundry run, report and builtin-eval: run a project's tests with pytest, write a finished run's reports again or
+compare two runs (report.py, report_summary.py), and run Copilot Studio's own evaluation (builtin_eval.py)."""
 
 import subprocess
 import sys
 from pathlib import Path
 
-from csfoundry import exit_codes, masking, report, report_summary
+from csfoundry import builtin_eval, checked_project, exit_codes, masking, project, report, report_summary
 
 REPORT_USAGE = "Usage: csfoundry report <run folder, or runs/latest> [--compare <another run folder>]"
 
@@ -72,3 +72,19 @@ def find_run_folder(text):
     if not (folder / "share" / "results.json").is_file():
         return None
     return folder
+
+
+def builtin_eval_command(words):
+    """csfoundry builtin-eval <folder> --agent NAME (--export <file.csv> | --testset "name" --live [--published]):
+    Copilot Studio's own evaluation (builtin_eval.py)."""
+    if len(words) == 0 or words[0].startswith("--"):
+        print("Usage: csfoundry builtin-eval <project folder> --agent NAME --export <file.csv>")
+        print('   or: csfoundry builtin-eval <project folder> --agent NAME --testset "name" --live [--published]')
+        return exit_codes.CONFIG
+    settings = checked_project.read_checked(words[0])
+    if settings is None:
+        return exit_codes.CONFIG
+    # On a laptop the values come from the project's .env file; a pipeline's own variables win.
+    project.load_env_file(words[0])
+    project.hide_test_users(settings)
+    return builtin_eval.from_options(Path(words[0]).resolve(), settings, words[1:])

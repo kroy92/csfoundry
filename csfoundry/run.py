@@ -73,8 +73,9 @@ def current():
         raise RuntimeError("setup: csfoundry's steps and checks work inside a test that pytest runs")
     if name not in TESTS:
         record = {"name": name, "chats": [], "checks": [], "judged": [], "dataverse": [], "recording": None}
-        # The rows the side-effect checks saved for later queries (save_as).
+        # The rows the side-effect checks saved for later queries (save_as), and the Application Insights reads.
         record["saved"] = {}
+        record["app_insights"] = []
         if not is_live() and RUN["folder"] is not None:
             record["recording"] = recordings.load(recordings.path_of(RUN["folder"], name))
         TESTS[name] = record

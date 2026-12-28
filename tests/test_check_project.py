@@ -1,6 +1,7 @@
 """Tests for checking csfoundry.toml: each mistake gives one plain line that says where and what fits."""
 
-from csfoundry.check_project import AUTH_METHODS, check_settings
+from csfoundry.check_project import check_settings
+from csfoundry.sign_in_methods import AUTH_METHODS
 
 
 def good_settings():

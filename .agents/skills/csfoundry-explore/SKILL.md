@@ -5,7 +5,8 @@ description: Records real chats with a Copilot Studio agent through csfoundry, a
 
 # Explore the agent
 
-The four skills, in order: csfoundry-setup → **csfoundry-explore** → csfoundry-write-tests → csfoundry-run-tests.
+The five skills, in order: csfoundry-setup → **csfoundry-explore** → csfoundry-write-tests → csfoundry-run-tests →
+csfoundry-automate.
 This is the second one. Real chats show what the agent really does, so the checks test the right things. Each
 chat is recorded once; after that, every run replays it for free.
 

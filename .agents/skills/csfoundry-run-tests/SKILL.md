@@ -5,8 +5,9 @@ description: Runs csfoundry tests on a Copilot Studio agent - free replays first
 
 # Run csfoundry tests
 
-The four skills, in order: csfoundry-setup → csfoundry-explore → csfoundry-write-tests → **csfoundry-run-tests**.
-This is the last one.
+The five skills, in order: csfoundry-setup → csfoundry-explore → csfoundry-write-tests → **csfoundry-run-tests** →
+csfoundry-automate.
+This is the fourth one.
 
 ## Rules
 
@@ -95,7 +96,8 @@ Done when the run ends with exit code 0, or every failure is fixed or written do
 Tell the person, in a few short lines:
 
 - What you did, and which files changed.
-- Next: **csfoundry-write-tests**, to fix or add tests, or **csfoundry-explore** after the agent changes.
+- Next: **csfoundry-write-tests**, to fix or add tests, **csfoundry-explore** after the agent changes,
+  or **csfoundry-automate**, to run the tests in Azure Pipelines once they pass.
 - To improve this step: [How csfoundry works](https://github.com/kroy92/csfoundry/blob/main/docs/how-csfoundry-works.md) explains every part of a run. For a pipeline, pytest's own
   `--junitxml=results.xml` writes results a pipeline can show. If the Copilot Studio skills are installed, the
   Copilot Studio Advisor and Author can help fix the agent itself.

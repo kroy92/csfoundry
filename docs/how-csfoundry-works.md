@@ -6,7 +6,8 @@ This page follows one run from start to end, and names the file that does each p
 
 | File | Its job |
 |---|---|
-| `project.py`, `check_project.py` | Find the project, read `csfoundry.toml`, and find its mistakes. `env:NAME` values come from environment variables. |
+| `project.py`, `check_project.py`, `checked_project.py` | Find the project, read `csfoundry.toml`, and find its mistakes (and those in `rubrics.toml` and `grades.csv`). `env:NAME` values come from environment variables. |
+| `sign_in_methods.py` | Every way an agent signs in, and what each one needs. |
 | `masking.py` | Hide secrets, tokens, IDs, e-mail addresses and test users in everything printed or saved. |
 | `directline.py`, `agents_sdk.py` | The two channels to an agent: Direct Line 3.0, and the Agents SDK's `CopilotClient`. |
 | `sign_in_user.py`, `sign_in_app.py` | Sign in as the agent's test user (MSAL), or as an app, the judge or Dataverse (azure-identity). |
@@ -21,13 +22,16 @@ This page follows one run from start to end, and names the file that does each p
 | `judge_records.py` | Save each live judge call, masked, and find each judge's result in a recording for a replay. |
 | `check_judges.py` | Check the named judges, `[content_safety]` and rubrics.toml, beside `check_project.py`. |
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
+| `app_insights.py` | `cf.expect_answer_outcome`: the Result that Copilot Studio logged in Application Insights for a chat's generative answers. |
+| `builtin_eval.py` | `csfoundry builtin-eval`: a test set of Copilot Studio's own evaluation, run through the Power Platform API, as a csfoundry run. |
 | `outcomes.py` | How each test ends: failed checks, known defects, the triage of judged scores, and flaky tests found by repeats. |
 | `side_effects.py` | `cf.writes` and the limits on tests that change data, and the checks of what a chat saved: `expect_rows`, `expect_no_rows`, `expect_balanced`. |
 | `recordings.py` | Save and load each test's recording. |
 | `pytest_plugin.py` | Connects all of this to pytest: options, preflight, recordings, exit code and reports. |
 | `report.py`, `report_summary.py`, `report_html.py`, `timeline.py` | The run's files in `share/` and `private/`: `summary.md`, `report.html` (the private one with each chat as a timeline), `run.json`, `results.json` and `chats.json`. In a rejudge, each judge's old and new verdict side by side. |
 | `history.py`, `junit.py`, `calibration.py` | The project's history (`runs/history.jsonl` and `runs/trend.csv`), `junit.xml`, and how often each judge agrees with a person's `grades.csv`. |
-| `cli.py`, `cli_run.py`, `cli_doctor.py` | The `csfoundry` command: `cli_run.py` runs the tests and writes or compares reports, `cli_doctor.py` shows what a project would use. |
+| `cli.py`, `cli_run.py`, `cli_doctor.py` | The `csfoundry` command: `cli_run.py` runs the tests, writes or compares reports and runs the built-in evaluation, `cli_doctor.py` shows what a project would use. |
+| `templates/` | What `csfoundry new` writes (`project/`, and `pipelines/azure-pipelines.yml` with `--pipelines`), and the skills. |
 
 ## A run, step by step
 

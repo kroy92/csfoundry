@@ -4,7 +4,7 @@ own exit code (exit_codes.py). Nothing here opens a chat or asks the judge to sc
 - Each agent's sign-in gives a token: MSAL, azure-identity or Direct Line (3, or 4 when a service can't be
   reached). Its sign-in cards can be answered: an SSO sign-in is saved, a manual one has a person there (3).
 - The judge's service takes its sign-in: it lists its models, which costs nothing (3, or 4).
-- Dataverse's sign-in gives a token (3).
+- Dataverse's and Application Insights' sign-ins give a token (3).
 A rejudge (pytest --rejudge) replays the chats and calls only the judges, so its preflight checks only the judge:
 its variables and its sign-in.
 """
@@ -55,6 +55,12 @@ def preflight(settings, folder, attended, agent_names=None):
             dataverse_token(settings["dataverse"])
         except RuntimeError as error:
             problems.append([exit_codes.code_of(str(error)), "Dataverse: " + str(error)])
+    # Application Insights' sign-in, for expect_answer_outcome: a token, without reading anything.
+    if "app_insights" in settings:
+        try:
+            sign_in_app.service_token(settings["app_insights"], "https://api.applicationinsights.io/.default")
+        except RuntimeError as error:
+            problems.append([exit_codes.code_of(str(error)), "Application Insights: " + str(error)])
     return problems
 
 

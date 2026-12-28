@@ -1,0 +1,54 @@
+# CI guide (Azure Pipelines)
+
+Two kinds of pipeline use csfoundry: csfoundry's own checks, and the pipeline of a repository that tests its agent.
+
+## csfoundry itself
+
+`pipelines/csfoundry-ci.yml` runs on every pull request to main and on main itself, on Windows and Linux: lint and
+format, the offline tests (nothing is called), the example project checked and replayed, and the wheel installed
+in a clean folder, where it makes a project with `csfoundry new --pipelines` and checks it. Packages come only from
+the approved feed (`PIP_INDEX_URL`), which answers without a sign-in, so Microsoft-hosted agents can use it.
+
+```powershell
+az pipelines create --name "csfoundry CI" --repository csfoundry --repository-type tfsgit --branch main --yml-path pipelines/csfoundry-ci.yml --org https://dev.azure.com/<organization> --project <project>
+```
+
+## A repository that tests its agent
+
+`csfoundry new <folder> --pipelines` writes `azure-pipelines.yml` into the project. It names every variable the
+project uses, because Azure Pipelines gives a script its secret variables only when they are named. Set the names
+marked "yours" in it.
+
+| Stage | When | What it does |
+|---|---|---|
+| replay | Every pull request | Installs csfoundry, runs `csfoundry check`, and replays every test. Each test shows in the Tests tab (`share/junit.xml`). No secrets, nothing is called. |
+| live | Nightly, or started by hand | `csfoundry check --preflight`, then `csfoundry run --live`. Each test shows in the Tests tab, and the run's `share` folder (never `private`) is kept as an artifact. |
+
+- **Where csfoundry comes from.** The `csfoundrySource` variable: its repository at a version you have tried. The
+  packages it needs come only from the approved feed.
+- **The variables.** Keep the project's IDs and secrets in a variable group linked to Key Vault (`csfoundry-tests`
+  in the file).
+- **One live run at a time.** The live stage is a deployment job to an environment. Give that environment an
+  **Exclusive lock** check (Pipelines > Environments > Approvals and checks), so two runs never share the agent's
+  message limits. Tests that change data run live only within `[limits] max_write_tests_per_run`.
+- **What is published.** The run's `share` folder: `summary.md`, `report.html`, `run.json`, `results.json` and
+  `junit.xml`, with no chat text unless `[privacy] share_chat_text = true`. The chats and the judge calls stay in
+  `private` on the agent.
+
+| The agent's sign-in | What the live stage needs |
+|---|---|
+| Direct Line (`directline_token_endpoint`, `directline_secret`) | Any agent pool; the token endpoint or secret as a secret variable. |
+| A signed-in test user (`user_cached`) | A self-hosted Windows agent whose service account ran `csfoundry signin` once; the saved sign-in is encrypted for that account. |
+| An app (`app_azure_pipelines`) | Any agent pool; a service connection with workload identity federation, its ids as variables. No stored secret. |
+| The judge, Dataverse and Application Insights (`auth = "azure_pipelines"`) | The same kind of service connection, with only the roles they need. |
+
+Each pipeline run starts with an empty `runs` folder, so the trend in its report has one row. Keep the trend with
+the reports artifacts, or run live from one self-hosted agent whose workspace is kept.
+
+To try the steps of a live run on your own computer first:
+
+```powershell
+csfoundry doctor examples\shop
+csfoundry check examples\shop --preflight
+csfoundry run examples\shop
+```

@@ -5,7 +5,8 @@ description: Start here to test a Copilot Studio agent with csfoundry, which tes
 
 # Set up csfoundry
 
-The four skills, in order: **csfoundry-setup** → csfoundry-explore → csfoundry-write-tests → csfoundry-run-tests.
+The five skills, in order: **csfoundry-setup** → csfoundry-explore → csfoundry-write-tests → csfoundry-run-tests →
+csfoundry-automate.
 This is the first one. It ends when csfoundry can sign in to the agent and to the judge.
 
 ## Rules

@@ -82,7 +82,7 @@ and CSE-Orders over the Agents SDK as a signed-in test user. Its 22 tests were r
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 
-Four skills walk an AI coding assistant through testing an agent, in short plain steps. Each one ends by naming
+Five skills walk an AI coding assistant through testing an agent, in short plain steps. Each one ends by naming
 the next skill to use, or a skill that can improve its step.
 
 | Order | Skill | What it does |
@@ -91,6 +91,7 @@ the next skill to use, or a skill that can improve its step.
 | 2 | `csfoundry-explore` | Records real chats as tests with steps only, to see what the agent really does |
 | 3 | `csfoundry-write-tests` | Adds checks and judges to the tests, and tries them on free replays |
 | 4 | `csfoundry-run-tests` | Runs the tests, fixes or logs each failure, and writes the go or no-go |
+| 5 | `csfoundry-automate` | Runs the tests in Azure Pipelines: a replay on every pull request, a live run every night |
 
 They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a folder: Claude Code reads them from
 `.claude/skills/`, Codex from `.agents/skills/`, and GitHub Copilot from either. Run it again after an upgrade.
@@ -152,6 +153,7 @@ Each step that sends something also takes `timeout_s=`. Messages keep to `[limit
 | `expect_greeting`, `expect_no_error` (`expected=False`: an error reply came, as a test of On Error wants), `expect_no_card_after(chat, pattern)` | the whole chat |
 | `expect_max_turn_ms(chat, ms)`, `expect_max_first_reply_ms(chat, ms)` | the whole chat |
 | `expect_rows(chat, query, at_least=1, at_most=None, not_null=[...], wait_s=0, save_as="")`, `expect_no_rows(chat, query)`, `expect_balanced(chat, query, column, values, max_run)` | what the chat saved in Dataverse (below) |
+| `expect_answer_outcome(chat, result_has, wait_s=300)` | the chat's generative answers in Application Insights ([Running without a person](#running-without-a-person)) |
 
 ### What a chat saved in Dataverse
 
@@ -360,6 +362,30 @@ when they are used up (exit code 5). The tokens are the ones each judge's result
 the same in `[judges.<name>]` and `[content_safety]`) is how long one call of a rubric judge may take; the SDK's own
 evaluators keep their own limit (10 minutes, with retries).
 
+## Running without a person
+
+- **Azure Pipelines.** `csfoundry new <folder> --pipelines` adds `azure-pipelines.yml`: every pull request
+  replays the recordings (offline, free) and shows each test in the Tests tab; every night, and when started by
+  hand, the preflight runs, then the tests run live through an environment with an Exclusive lock (one live run
+  at a time), and only the run's `share` folder is kept. The `csfoundry-automate` skill and
+  [docs/ci.md](docs/ci.md) explain each setting. csfoundry's own checks are in `pipelines/csfoundry-ci.yml`.
+- **Copilot Studio's own evaluation.** `csfoundry builtin-eval <folder> --agent NAME --testset "name" --live`
+  runs a test set of the agent's Evaluation tab through the Power Platform API, and makes a csfoundry run of its
+  results, with the usual reports and a row in the trend. `--export <file.csv>` writes a test set from the
+  recorded one-message chats, to upload there. [docs/builtin-eval.md](docs/builtin-eval.md) has the setup.
+- **Generative answers' outcomes from Application Insights.** When the agent sends its telemetry to Application
+  Insights, `cf.expect_answer_outcome(chat, "Filtered")` checks the Result that Copilot Studio logged for the
+  chat's latest generative answer, like "Filtered by content moderation": what the chat itself can't show, like the
+  Copilot Studio Kit's Generative answers outcome. Telemetry comes a few minutes late, so it reads again every 30
+  seconds for up to `wait_s`. A failed check shows the Result it found, so the words of each outcome are easy to
+  learn. It needs `[app_insights]`, read only:
+
+```toml
+[app_insights]
+app_id = "env:APP_INSIGHTS_APP_ID"   # the resource's Application ID (API Access)
+auth = "azure_cli"                    # with the Monitoring Reader role on the resource
+```
+
 ## Exit codes
 
 | Code | Meaning |
@@ -380,12 +406,13 @@ so it keeps pytest's 4.
 
 | Command | What it does |
 |---|---|
-| `csfoundry new <folder> [--auth METHOD]` | Makes a project: `csfoundry.toml`, `tests/`, `.env.example`, `pytest.ini` and `.gitignore`. |
+| `csfoundry new <folder> [--auth METHOD] [--pipelines]` | Makes a project: `csfoundry.toml`, `rubrics.toml`, `tests/`, `.env.example`, `pytest.ini` and `.gitignore`, and with `--pipelines` `azure-pipelines.yml`. |
 | `csfoundry check <folder> [--preflight]` | Checks `csfoundry.toml`. With `--preflight`, also the variables, sign-ins and judge. |
 | `csfoundry doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
 | `csfoundry signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
 | `csfoundry run <folder> [--live \| --rejudge] [--record] [--repeat N]` | Runs the project's tests with pytest. |
 | `csfoundry report <run folder> [--compare <run folder>]` | Writes a run's reports again (`runs/latest` for the newest), or compares two runs. |
+| `csfoundry builtin-eval <folder> --agent NAME (--export <file.csv> \| --testset "name" --live [--published])` | Copilot Studio's own evaluation: a test set's CSV, or a run of it. |
 | `csfoundry skills <folder>` | Writes the skills for Claude Code, Codex and GitHub Copilot into a folder. |
 
 ## Work on csfoundry itself

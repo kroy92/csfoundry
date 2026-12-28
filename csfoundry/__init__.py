@@ -11,6 +11,7 @@ A test imports it as cf and uses its steps and checks, which are plain functions
         cf.expect_text_any(chat, ["14 days"])
 """
 
+from csfoundry.app_insights import expect_answer_outcome
 from csfoundry.card_steps import answer_cards, click, execute, fill, press
 from csfoundry.chat import abort_if_text, answer_text, end, event, send, start, wait_for_text
 from csfoundry.checks import (
@@ -113,5 +114,6 @@ __all__ = [
     "expect_rows",
     "expect_no_rows",
     "expect_balanced",
+    "expect_answer_outcome",
     "judge",
 ]

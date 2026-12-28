@@ -15,29 +15,28 @@ from pathlib import Path
 import csfoundry
 from csfoundry import (
     agents_sdk,
-    calibration,
-    check_judges,
-    check_project,
+    checked_project,
     cli_doctor,
     cli_run,
     exit_codes,
     masking,
     preflight,
     project,
-    rubrics,
     sign_in_user,
 )
-from csfoundry.check_project import AUTH_METHODS
+from csfoundry.sign_in_methods import AUTH_METHODS
 
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "project"
 SKILLS_TEMPLATE = Path(__file__).resolve().parent / "templates" / "skills"
+PIPELINES_TEMPLATE = Path(__file__).resolve().parent / "templates" / "pipelines"
 DIRECT_LINE = ["directline_token_endpoint", "directline_secret"]
 
 HELP_TEXT = """csfoundry: code-first tests for Copilot Studio agents, judged with the Azure AI Evaluation SDK.
 
 Commands:
   csfoundry --version            show the version
-  csfoundry new <folder>         make a new project (--auth METHOD: how the agent signs in)
+  csfoundry new <folder>         make a new project (--auth METHOD: how the agent signs in;
+                                 --pipelines: with azure-pipelines.yml)
   csfoundry check <folder>       check csfoundry.toml for mistakes (nothing is sent anywhere)
       --preflight                also check the variables, sign-ins and judge a live run needs
   csfoundry doctor <folder>      show the versions, each sign-in, and which variables are set
@@ -49,6 +48,7 @@ Commands:
       --repeat N                 with --live: run each test N times, to find flaky ones
   csfoundry report <run folder>  write a finished run's reports again (runs/latest: the newest run)
       --compare <run folder>     compare it with another run, in its share/compare.md
+  csfoundry builtin-eval <folder> run a test set in Copilot Studio's own evaluation (docs/builtin-eval.md)
   csfoundry skills <folder>      write the skills for Claude Code, Codex and GitHub Copilot into a folder
 """
 
@@ -78,6 +78,7 @@ def main(words=None):
         "signin": signin_command,
         "run": cli_run.run_command,
         "report": cli_run.report_command,
+        "builtin-eval": cli_run.builtin_eval_command,
         "skills": skills_command,
     }
     if command in commands:
@@ -88,16 +89,25 @@ def main(words=None):
 
 
 def new_command(words):
-    """csfoundry new <folder> [--auth METHOD]. Exit code 0 when the project was made, 2 for a mistake."""
-    if len(words) == 3 and words[1] == "--auth":
-        folder = Path(words[0])
-        method = words[2]
-    elif len(words) == 1:
-        folder = Path(words[0])
-        method = "directline_token_endpoint"
-    else:
-        print("Usage: csfoundry new <new project folder> [--auth METHOD]")
+    """csfoundry new <folder> [--auth METHOD] [--pipelines]. Exit code 0 when the project was made, 2 for a
+    mistake."""
+    if len(words) == 0 or words[0].startswith("--"):
+        print("Usage: csfoundry new <new project folder> [--auth METHOD] [--pipelines]")
         return exit_codes.CONFIG
+    folder = Path(words[0])
+    method = "directline_token_endpoint"
+    pipelines = False
+    number = 1
+    while number < len(words):
+        if words[number] == "--auth" and number + 1 < len(words):
+            method = words[number + 1]
+            number = number + 2  # --auth and its method
+        elif words[number] == "--pipelines":
+            pipelines = True
+            number = number + 1
+        else:
+            print("Usage: csfoundry new <new project folder> [--auth METHOD] [--pipelines]")
+            return exit_codes.CONFIG
     if method not in AUTH_METHODS:
         masking.say("Unknown sign-in method " + method + ". Known: " + ", ".join(AUTH_METHODS) + ".")
         return exit_codes.CONFIG
@@ -111,6 +121,9 @@ def new_command(words):
     settings_file.write_text(text, encoding="utf-8")
     (folder / ".env.example").write_text(env_example(text), encoding="utf-8")
     (folder / ".gitignore").write_text(".env\nruns/\n", encoding="utf-8")
+    if pipelines:
+        (folder / "azure-pipelines.yml").write_text(pipeline_text(text), encoding="utf-8")
+        masking.say("Wrote azure-pipelines.yml: a replay on every pull request, and a live run every night.")
     masking.say("Made a csfoundry project in " + str(folder) + " (the agent signs in with " + method + ").")
     masking.say("Next: copy .env.example to .env and fill it in, then write your tests in the tests folder.")
     masking.say("Check it with: csfoundry check " + str(folder))
@@ -152,26 +165,15 @@ def env_example(text):
     return "\n".join(lines) + "\n"
 
 
-def load_checked(folder):
-    """Read and check a project's csfoundry.toml, printing every problem. Gives back the settings or None."""
-    settings, problem = project.read_project(folder)
-    if settings is None:
-        masking.say(problem)
-        return None
-    rubric_data, problem = rubrics.read_rubrics(folder)
-    if problem != "":
-        masking.say(problem)
-        return None
-    problems = check_project.check_settings(settings) + check_judges.problems_of(settings, rubric_data)
-    problem = calibration.read_grades(Path(folder))[1]
-    if problem != "":
-        problems.append(problem)
-    for problem in problems:
-        masking.say(problem)
-    if len(problems) > 0:
-        masking.say(str(len(problems)) + " problem(s) found.")
-        return None
-    return settings
+def pipeline_text(settings_text):
+    """azure-pipelines.yml for a new project: the template, with each variable the settings use named in the live
+    steps, because Azure Pipelines gives a script its secret variables only when they are named."""
+    lines = []
+    for line in env_example(settings_text).splitlines()[1:]:
+        name = line.rstrip("=")
+        lines.append("                    " + name + ": $(" + name + ")")
+    template = (PIPELINES_TEMPLATE / "azure-pipelines.yml").read_text(encoding="utf-8")
+    return template.replace("{variables}", "\n".join(lines))
 
 
 def check_command(words):
@@ -180,7 +182,7 @@ def check_command(words):
     if len(words) == 0 or len(words) > 2 or (len(words) == 2 and words[1] != "--preflight"):
         print("Usage: csfoundry check <project folder> [--preflight]")
         return exit_codes.CONFIG
-    settings = load_checked(words[0])
+    settings = checked_project.read_checked(words[0])
     if settings is None:
         return exit_codes.CONFIG
     masking.say("OK: " + str(len(settings["agents"])) + " agent(s), judge " + judge_about(settings))
@@ -194,7 +196,7 @@ def signin_command(words):
     if len(words) == 0 or (len(words) > 1 and (len(words) != 3 or words[1] != "--agent")):
         print("Usage: csfoundry signin <project folder> [--agent NAME]")
         return exit_codes.CONFIG
-    settings = load_checked(words[0])
+    settings = checked_project.read_checked(words[0])
     if settings is None:
         return exit_codes.CONFIG
     project.load_env_file(words[0])
@@ -260,7 +262,7 @@ def doctor_command(words):
     if len(words) != 1:
         print("Usage: csfoundry doctor <project folder>")
         return exit_codes.CONFIG
-    settings = load_checked(words[0])
+    settings = checked_project.read_checked(words[0])
     if settings is None:
         return exit_codes.CONFIG
     # On a laptop the values come from the project's .env file; a pipeline's own variables win.

@@ -18,7 +18,7 @@ import msal
 from msal_extensions import PersistedTokenCache, build_encrypted_persistence
 
 from csfoundry import project
-from csfoundry.check_project import SIGN_IN_HOSTS
+from csfoundry.sign_in_methods import SIGN_IN_HOSTS
 
 
 def get_token(agent, scope, may_ask):

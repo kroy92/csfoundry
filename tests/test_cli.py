@@ -2,7 +2,7 @@
 
 import csfoundry
 from csfoundry import cli
-from csfoundry.check_project import AUTH_METHODS
+from csfoundry.sign_in_methods import AUTH_METHODS
 
 
 def test_version_and_help(capsys):

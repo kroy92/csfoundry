@@ -5,7 +5,8 @@ description: Writes csfoundry tests for a Copilot Studio agent - short Python te
 
 # Write csfoundry tests
 
-The four skills, in order: csfoundry-setup → csfoundry-explore → **csfoundry-write-tests** → csfoundry-run-tests.
+The five skills, in order: csfoundry-setup → csfoundry-explore → **csfoundry-write-tests** → csfoundry-run-tests →
+csfoundry-automate.
 This is the third one. A test is a plain Python function: it starts a chat, takes some steps, and checks the
 agent's reply. A check that fails says what was expected and what was found.
 
@@ -48,6 +49,7 @@ agent's reply. A check that fails says what was expected and what was found.
    | Sources | `expect_citations(chat, at_least=1, source="")` |
    | Tools (Agents SDK only; `whole_chat=True` for the whole chat; `at_least=80` for a share of the tools) | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden`, `expect_tool_args`, `expect_tool_outcome` |
    | The whole chat | `expect_greeting`, `expect_no_error`, `expect_no_card_after`, `expect_max_turn_ms`, `expect_max_first_reply_ms` |
+   | What Copilot Studio logged in Application Insights (needs `[app_insights]`) | `expect_answer_outcome(chat, "Filtered")`, for a generative answer the content filter stopped |
    | What the chat saved in Dataverse (a query with `{chat_started}` and `{chat_finished}`, or a row saved with `save_as`) | `expect_rows(chat, query, at_least=1, at_most=None, not_null=[...], wait_s=0, save_as="")`, `expect_no_rows`, `expect_balanced` |
 
    Phrases are a list, like `["60 days", "two months"]`, in any letter case. The yes-or-no checks take

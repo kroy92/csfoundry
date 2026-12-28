@@ -42,7 +42,7 @@ packages = ["csfoundry"]
 
 # The project template that "csfoundry new" copies, and the skills "csfoundry skills" writes, ship inside the package.
 [tool.setuptools.package-data]
-csfoundry = ["templates/project/*", "templates/project/tests/*", "templates/skills/*/*"]
+csfoundry = ["templates/project/*", "templates/project/tests/*", "templates/skills/*/*", "templates/pipelines/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "csfoundry.__version__" }

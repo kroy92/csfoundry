@@ -1,0 +1,128 @@
+# The pipeline of a csfoundry project (csfoundry new --pipelines wrote it). Every pull request replays the
+# recordings: offline, free, and nothing is called. Every night, and when started by hand, it runs the tests
+# against the real agent and judge. Change the names marked "yours". csfoundry's docs/ci.md explains each setting.
+
+trigger: none
+
+pr:
+  branches:
+    include:
+      - main
+
+schedules:
+  - cron: "0 2 * * *" # 02:00 UTC
+    displayName: Nightly live run
+    branches:
+      include:
+        - main
+    always: true
+
+variables:
+  # The project's IDs and secrets, from a variable group linked to Key Vault (yours).
+  - group: csfoundry-tests
+  # The csfoundry project's folder in this repository (yours, if it is not the repository's root).
+  - name: project
+    value: "."
+  # Where csfoundry comes from: its repository, at a version you have tried (yours).
+  - name: csfoundrySource
+    value: "git+https://github.com/kroy92/csfoundry@main"
+
+stages:
+  - stage: replay
+    displayName: Replay the recordings
+    jobs:
+      - job: replay
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: UsePythonVersion@0
+            displayName: Use Python 3.13
+            inputs:
+              versionSpec: "3.13"
+
+          # csfoundry from its repository, and every package it needs only from the approved feed.
+          - script: python -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ "csfoundry @ $(csfoundrySource)"
+            displayName: Install csfoundry
+
+          - script: csfoundry check $(project)
+            displayName: Check the settings and grades
+
+          - script: csfoundry run $(project)
+            displayName: Replay every test
+
+          # Even when a test failed: each test is a test in the Tests tab.
+          - task: PublishTestResults@2
+            displayName: Publish the results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: $(project)/runs/*/share/junit.xml
+              testRunTitle: csfoundry replay
+
+  - stage: live
+    displayName: Run against the real agent
+    # Never for a pull request: only at night or when started by hand.
+    condition: and(succeeded(), in(variables['Build.Reason'], 'Schedule', 'Manual'))
+    jobs:
+      # A deployment job, so the run goes through an environment. Give it an "Exclusive lock" check (Pipelines >
+      # Environments > Approvals and checks): then only one live run talks to the agent at a time, and its message
+      # limits hold.
+      - deployment: live
+        environment: copilot-studio-test-agent # yours
+        # Direct Line and app sign-ins run on a Microsoft-hosted agent. A signed-in test user (auth = "user_cached")
+        # needs your self-hosted Windows agent, where csfoundry signin was run once as its service account.
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: UsePythonVersion@0
+                  displayName: Use Python 3.13
+                  inputs:
+                    versionSpec: "3.13"
+
+                - script: python -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ "csfoundry @ $(csfoundrySource)"
+                  displayName: Install csfoundry
+
+                # Variables, sign-ins and the judge, before any chat. Its exit code says what to fix. Azure Pipelines
+                # gives a script its secret variables only when they are named, so each one the project uses is here.
+                - script: csfoundry check $(project) --preflight
+                  displayName: Preflight
+                  env:
+                    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+{variables}
+
+                - script: csfoundry run $(project) --live
+                  displayName: Run the tests against the real agent
+                  env:
+                    CSFOUNDRY_LIVE: "1"
+                    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+{variables}
+
+                - task: PublishTestResults@2
+                  displayName: Publish the results
+                  condition: succeededOrFailed()
+                  inputs:
+                    testResultsFormat: JUnit
+                    testResultsFiles: $(project)/runs/*/share/junit.xml
+                    testRunTitle: csfoundry live
+
+                # Only the run's share folder is published. Its private folder (the chats and the judge calls)
+                # stays on the agent.
+                - task: CopyFiles@2
+                  displayName: Collect the shareable reports
+                  condition: succeededOrFailed()
+                  inputs:
+                    sourceFolder: $(project)/runs
+                    contents: "*/share/**"
+                    targetFolder: $(Build.ArtifactStagingDirectory)/csfoundry
+
+                - task: PublishPipelineArtifact@1
+                  displayName: Keep the reports (summary.md, report.html, junit.xml)
+                  condition: succeededOrFailed()
+                  inputs:
+                    targetPath: $(Build.ArtifactStagingDirectory)/csfoundry
+                    artifact: csfoundry-reports-$(System.JobAttempt)

@@ -10,7 +10,7 @@ from csfoundry import cli, judges, rubrics
 
 FOLDER = Path(__file__).resolve().parent.parent
 # In the order a team uses them.
-SKILLS = ["csfoundry-setup", "csfoundry-explore", "csfoundry-write-tests", "csfoundry-run-tests"]
+SKILLS = ["csfoundry-setup", "csfoundry-explore", "csfoundry-write-tests", "csfoundry-run-tests", "csfoundry-automate"]
 
 
 def skill_names(skills_folder):

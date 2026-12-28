@@ -7,7 +7,7 @@ from importlib.metadata import version
 
 import csfoundry
 from csfoundry import exit_codes, masking, project
-from csfoundry.check_project import AUTH_METHODS, SIGN_IN
+from csfoundry.sign_in_methods import AUTH_METHODS, SIGN_IN
 
 PACKAGES = ["azure-ai-evaluation", "microsoft-agents-copilotstudio-client", "msal", "azure-identity"]
 # What the judge's or Dataverse's auth signs in with.

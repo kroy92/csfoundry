@@ -91,9 +91,11 @@ def hide_test_users(settings):
     """Hide each agent's test user (its user setting), and the values of the variables in [privacy] hide_names
     (like a test user's display name), from everything printed or saved."""
     for name in settings.get("agents", {}):
-        user = settings["agents"][name].get("user", "")
-        if user.startswith("env:") and os.environ.get(user[4:]):
-            masking.hide(os.environ[user[4:]], "<test user>")
+        agent = settings["agents"][name]
+        # The maker who runs Copilot Studio's own evaluation (csfoundry builtin-eval) is hidden too.
+        for user in [agent.get("user", ""), agent.get("builtin_eval", {}).get("user", "")]:
+            if user.startswith("env:") and os.environ.get(user[4:]):
+                masking.hide(os.environ[user[4:]], "<test user>")
     for variable in settings.get("privacy", {}).get("hide_names", []):
         if os.environ.get(variable):
             masking.hide(os.environ[variable], "<test user>")
@@ -126,7 +128,7 @@ def variables_of(settings, agent_names=None):
     for name in settings.get("agents", {}):
         if agent_names is None or name in agent_names:
             names = names + agent_variables(settings["agents"][name])
-    for table in ["judge", "dataverse", "content_safety"]:
+    for table in ["judge", "dataverse", "content_safety", "app_insights"]:
         if table in settings:
             names = names + service_variables(settings[table])
     for name in settings.get("judges", {}):

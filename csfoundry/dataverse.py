@@ -33,6 +33,11 @@ def get_rows(query):
     table = run.RUN["settings"].get("dataverse")
     if table is None:
         raise RuntimeError("setup: reading Dataverse needs a [dataverse] table in csfoundry.toml")
+    return rows_from(table, query)
+
+
+def rows_from(table, query):
+    """One GET request to the Dataverse that a [dataverse] table names. Gives back the rows it found."""
     url = project.get_value(table["url"]).rstrip("/")
     token = sign_in_app.service_token(table, url + "/.default")
     headers = {"Authorization": "Bearer " + token, "Accept": "application/json"}

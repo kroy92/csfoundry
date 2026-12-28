@@ -1,80 +1,32 @@
 """Check csfoundry.toml: known settings, allowed values, env:NAME for every ID and secret, and what each sign-in
-method needs. Every problem is one line of plain text: where, what is wrong, and what would fit.
-
-This is also where the ways an agent signs in are listed: what each one needs and what it signs in with.
+method needs (sign_in_methods.py lists them). Every problem is one line of plain text: where, what is wrong, and
+what would fit.
 """
 
 import difflib
 
+from csfoundry.sign_in_methods import AUTH_METHODS, SIGN_IN, SIGN_IN_HOSTS
+
 TOP_KEYS = ["schema", "agents", "judge", "dataverse", "limits", "privacy", "run", "judges", "content_safety"]
-TOP_KEYS = TOP_KEYS + ["defaults", "triage"]
+TOP_KEYS = TOP_KEYS + ["defaults", "triage", "app_insights"]
 # [run] keep_going = false stops a test at its first failed check (every check and judge runs by default).
 RUN_KEYS = ["keep_going"]
 AGENT_KEYS = ["role", "transport", "cloud", "agent_type", "environment_id", "schema_name", "connection_url"]
 AGENT_KEYS = AGENT_KEYS + ["custom_cloud", "token_endpoint", "region", "locale", "turn_timeout_s", "quiet_s", "auth"]
 AGENT_KEYS = AGENT_KEYS + ["tenant_id", "client_id", "user", "authority_host", "secret", "certificate"]
 AGENT_KEYS = AGENT_KEYS + ["service_connection_id", "sign_in", "sso_tenant_id", "sso_client_id", "sso_scope"]
-AGENT_KEYS = AGENT_KEYS + ["sso_token", "writes_allowed"]
+AGENT_KEYS = AGENT_KEYS + ["sso_token", "writes_allowed", "builtin_eval"]
+# [agents.<name>.builtin_eval]: what csfoundry builtin-eval needs (docs/builtin-eval.md).
+BUILTIN_EVAL_KEYS = ["environment_id", "bot_id", "tenant_id", "client_id", "user"]
 JUDGE_KEYS = ["endpoint", "deployment", "api_version", "reasoning_model", "auth", "api_key", "tenant_id"]
 JUDGE_KEYS = JUDGE_KEYS + ["client_id", "service_connection_id", "project", "max_calls_per_run", "reasoning_effort"]
 JUDGE_KEYS = JUDGE_KEYS + ["max_tokens_per_run", "timeout_s"]
 DATAVERSE_KEYS = ["url", "auth", "tenant_id", "client_id", "service_connection_id"]
+APP_INSIGHTS_KEYS = ["app_id", "auth", "tenant_id", "client_id", "service_connection_id"]
 LIMIT_KEYS = ["max_messages_per_minute", "max_write_tests_per_run"]
 PRIVACY_KEYS = ["keep_private_days", "share_chat_text", "hide_names"]
 
 TRANSPORTS = ["agents_sdk", "directline"]
-USER_NEEDS = ["tenant_id", "client_id", "user"]
-# Every way an agent signs in (its auth setting): the settings it needs, and what it signs in with. user_
-# methods sign in the agent's test user (sign_in_user.py), app_ methods the agent's app (sign_in_app.py), and
-# directline_ methods get a Direct Line token (no sign-in).
-AUTH_METHODS = {
-    "user_device_code": {"needs": USER_NEEDS, "uses": "MSAL: a device code once, then the saved sign-in"},
-    "user_browser": {"needs": USER_NEEDS, "uses": "MSAL: a browser window once, then the saved sign-in"},
-    "user_cached": {"needs": USER_NEEDS, "uses": "MSAL: only the sign-in that csfoundry signin saved"},
-    "app_secret": {
-        "needs": ["tenant_id", "client_id", "secret"],
-        "uses": "azure-identity ClientSecretCredential",
-    },
-    "app_certificate": {
-        "needs": ["tenant_id", "client_id", "certificate"],
-        "uses": "azure-identity CertificateCredential",
-    },
-    "app_managed_identity": {"needs": [], "uses": "azure-identity ManagedIdentityCredential"},
-    "app_workload_identity": {
-        "needs": ["tenant_id", "client_id"],
-        "uses": "azure-identity WorkloadIdentityCredential",
-    },
-    "app_azure_pipelines": {
-        "needs": ["tenant_id", "client_id", "service_connection_id"],
-        "uses": "azure-identity AzurePipelinesCredential",
-    },
-    "directline_token_endpoint": {"needs": [], "uses": "a Direct Line token from the agent's token endpoint"},
-    "directline_secret": {
-        "needs": ["secret"],
-        "uses": "a Direct Line token made from the Direct Line secret",
-    },
-}
-# Every way the agent's sign-in cards can be answered (its sign_in setting, sign_in_cards.py).
-SIGN_IN = {
-    "sso": {
-        "needs": ["sso_tenant_id", "sso_client_id", "sso_scope", "user"],
-        "uses": "SSO token exchange with the test user's saved sign-in",
-    },
-    "token_post": {
-        "needs": ["sso_token"],
-        "uses": "the token in sso_token, posted to the card's secure address",
-    },
-    "manual": {"needs": [], "uses": "a person signs in and types the validation code (never unattended)"},
-}
-# The Microsoft Entra ID sign-in host of each cloud. GCC ("Gov") signs in worldwide; GCC High and DoD do not.
-SIGN_IN_HOSTS = {
-    "Prod": "login.microsoftonline.com",
-    "FirstRelease": "login.microsoftonline.com",
-    "Gov": "login.microsoftonline.com",
-    "High": "login.microsoftonline.us",
-    "DoD": "login.microsoftonline.us",
-    "Mooncake": "login.partner.microsoftonline.cn",
-}
 CLOUDS = ["Prod", "FirstRelease", "Gov", "GovFR", "High", "DoD", "Mooncake", "Ex", "Rx", "Other"]
 AGENT_TYPES = ["published", "prebuilt"]
 # How bad a test's failure is (outcomes.py).
@@ -84,7 +36,16 @@ SERVICE_SIGN_IN = ["azure_cli", "managed_identity", "azure_pipelines"]
 JUDGE_SIGN_IN = SERVICE_SIGN_IN + ["api_key"]
 
 # These name an agent, a user, an address or a secret, so they must come from environment variables.
-MUST_USE_ENV = ["environment_id", "schema_name", "connection_url", "token_endpoint", "tenant_id", "client_id"]
+MUST_USE_ENV = [
+    "app_id",
+    "bot_id",
+    "environment_id",
+    "schema_name",
+    "connection_url",
+    "token_endpoint",
+    "tenant_id",
+    "client_id",
+]
 MUST_USE_ENV = MUST_USE_ENV + ["user", "secret", "certificate", "service_connection_id", "sso_tenant_id"]
 MUST_USE_ENV = MUST_USE_ENV + ["sso_client_id", "sso_scope", "sso_token", "endpoint", "api_key", "project", "url"]
 
@@ -150,7 +111,11 @@ def check_settings(settings):
     if "judge" in settings:
         check_judge(where + " [judge]", table_at(where, settings, "judge", problems), problems)
     if "dataverse" in settings:
-        check_dataverse(where + " [dataverse]", table_at(where, settings, "dataverse", problems), problems)
+        dataverse = table_at(where, settings, "dataverse", problems)
+        check_read_only(where + " [dataverse]", dataverse, DATAVERSE_KEYS, "url", problems)
+    if "app_insights" in settings:
+        app_insights = table_at(where, settings, "app_insights", problems)
+        check_read_only(where + " [app_insights]", app_insights, APP_INSIGHTS_KEYS, "app_id", problems)
     limits = table_at(where, settings, "limits", problems)
     check_keys(where + " [limits]", limits, LIMIT_KEYS, problems)
     most = limits.get("max_write_tests_per_run", 0)
@@ -200,6 +165,13 @@ def check_agent(where, agent, problems):
         check_choice(where + " sign_in", agent["sign_in"], list(SIGN_IN), problems)
     if not isinstance(agent.get("writes_allowed", False), bool):
         problems.append(where + ": writes_allowed must be true or false")
+    if "builtin_eval" in agent:
+        table = table_at(where, agent, "builtin_eval", problems)
+        check_keys(where + " builtin_eval", table, BUILTIN_EVAL_KEYS, problems)
+        for key in BUILTIN_EVAL_KEYS:
+            if key not in table:
+                problems.append(where + " builtin_eval: needs " + key)
+        check_env(where + " builtin_eval", table, problems)
     check_env(where, agent, problems)
     check_sign_in(where, agent, problems)
     check_channel(where, agent, problems)
@@ -264,14 +236,15 @@ def check_judge(where, judge, problems):
         problems.append(where + ": timeout_s must be a number of seconds above 0, like timeout_s = 120")
 
 
-def check_dataverse(where, dataverse, problems):
-    """Dataverse, read only: its address and a sign-in with what it needs."""
-    check_keys(where, dataverse, DATAVERSE_KEYS, problems)
-    if "url" not in dataverse:
-        problems.append(where + ": needs url, like https://org1234.crm.dynamics.com")
-    check_choice(where + " auth", dataverse.get("auth", "azure_cli"), SERVICE_SIGN_IN, problems)
-    check_env(where, dataverse, problems)
-    check_service_sign_in(where, dataverse, problems)
+def check_read_only(where, table, known_keys, needed, problems):
+    """Dataverse or Application Insights, both read only: its known settings, the one that says where it is
+    (needed: url or app_id), and a sign-in with what it needs."""
+    check_keys(where, table, known_keys, problems)
+    if needed not in table:
+        problems.append(where + ": needs " + needed + ", as env:NAME")
+    check_choice(where + " auth", table.get("auth", "azure_cli"), SERVICE_SIGN_IN, problems)
+    check_env(where, table, problems)
+    check_service_sign_in(where, table, problems)
 
 
 def check_service_sign_in(where, table, problems):
