@@ -59,6 +59,9 @@ def judged_of(record, mode):
         name = judged["judge"]
         item = {"judge": name, "whole_chat": judged.get("whole_chat", False)}
         item["verdict"] = verdicts.short_verdict(name, judged["result"])
+        # The verdict as the test graded it, when the run kept it: a replay may give a new threshold or answer.
+        if number < len(record.get("verdicts", [])):
+            item["verdict"] = record["verdicts"][number]
         # The tokens this run used: a replay's verdicts come from the recording, so they cost nothing now.
         item["tokens"] = 0
         if mode != "replay":

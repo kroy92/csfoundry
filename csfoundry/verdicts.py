@@ -36,16 +36,14 @@ def grade_result(name, result, threshold, critical=True, expected=None):
         words = "Answered " + yes_or_no(answer) + " (a pass is " + yes_or_no(LABEL_JUDGES[name]) + "). " + reason
         checks.grade("judge " + name, answer == LABEL_JUDGES[name], words, critical)
         return
+    # A replay may give a new threshold or expected answer: the saved result is graded with them (regraded).
+    result = regraded(name, result, threshold, expected)
     if key + "_answer" in result:
-        grade_answer(name, result, expected, critical)
+        grade_answer(name, result, critical)
         return
     score = result.get(key + "_score", result.get(key))
     verdict = result.get(key + "_result")
-    if threshold is None or threshold == result.get(key + "_threshold"):
-        threshold = result.get(key + "_threshold")
-    else:
-        # A replay with a new threshold: the saved score against it, with no new judge call.
-        verdict = verdict_of(name, score, threshold, verdict, result.get(key + "_lower_is_better", False))
+    threshold = result.get(key + "_threshold")
     if verdict == "not_applicable":
         checks.not_applicable("judge " + name, reason)
         return
@@ -59,18 +57,12 @@ def grade_result(name, result, threshold, critical=True, expected=None):
     checks.grade("judge " + name, verdict == "pass", words, critical)
 
 
-def grade_answer(name, result, expected, critical):
-    """Pass or fail an answer rubric: the judge's answer against the expected one (any letter case). A replay with
-    a new expected= compares the saved answer with it, with no new judge call."""
+def grade_answer(name, result, critical):
+    """Pass or fail an answer rubric: the judge's answer against the expected one (any letter case)."""
     answer = result.get(name + "_answer")
     reason = str(result.get(name + "_reason") or "")
     verdict = result.get(name + "_result")
-    if expected is None:
-        expected = result.get(name + "_expected")
-    elif expected != result.get(name + "_expected") and isinstance(answer, str):
-        verdict = "fail"
-        if answer.strip().lower() == str(expected).strip().lower():
-            verdict = "pass"
+    expected = result.get(name + "_expected")
     if verdict == "not_applicable":
         checks.not_applicable("judge " + name, reason)
         return
@@ -98,12 +90,14 @@ def grade_whole_chat(name, result, threshold, questions, critical=True):
     if per_turn is None or name in HARM_JUDGES:
         grade_result(name, result, threshold, critical)
         return
+    per_turn = regraded(name, result, threshold, None)["evaluation_per_turn"]
     scores = per_turn.get(name + "_score", per_turn.get(name))
     shown = []
     failed = []
     for number in range(len(scores)):
         question = "'" + questions[number] + "'"
-        verdict, turn_threshold = turn_verdict(name, per_turn, number, threshold)
+        verdict = per_turn[name + "_result"][number]
+        turn_threshold = per_turn[name + "_threshold"][number]
         reason = str(per_turn[name + "_reason"][number] or "")
         if verdict == "not_applicable":
             shown.append(question + " n/a")
@@ -120,15 +114,45 @@ def grade_whole_chat(name, result, threshold, questions, critical=True):
     checks.grade("judge " + name, len(failed) == 0, words, critical)
 
 
-def turn_verdict(name, per_turn, number, threshold):
-    """One turn's verdict and the threshold it was judged against. A replay with a new threshold scores the saved
-    score against it."""
-    saved_threshold = per_turn[name + "_threshold"][number]
-    verdict = per_turn[name + "_result"][number]
-    if threshold is None or threshold == saved_threshold:
-        return verdict, saved_threshold
-    score = per_turn.get(name + "_score", per_turn.get(name))[number]
-    return verdict_of(name, score, threshold, verdict), threshold
+def regraded(name, result, threshold, expected):
+    """A judge's result as this test grades it: a copy, with the test's own threshold or expected answer when a
+    replay gives new ones, the saved score or answer judged again against them, with no new judge call. The
+    checks and the reports' verdicts both read it, so they always agree."""
+    graded = dict(result)
+    answer = result.get(name + "_answer")
+    if expected is not None and isinstance(answer, str) and expected != result.get(name + "_expected"):
+        graded[name + "_expected"] = expected
+        graded[name + "_result"] = "fail"
+        if answer.strip().lower() == str(expected).strip().lower():
+            graded[name + "_result"] = "pass"
+    if threshold is None or name in LABEL_JUDGES:
+        return graded
+    per_turn = result.get("evaluation_per_turn")
+    if per_turn is not None and name not in HARM_JUDGES:
+        graded["evaluation_per_turn"] = regraded_turns(name, per_turn, threshold)
+    elif threshold != result.get(name + "_threshold"):
+        score = result.get(name + "_score", result.get(name))
+        lower_is_better = result.get(name + "_lower_is_better", False)
+        graded[name + "_result"] = verdict_of(name, score, threshold, result.get(name + "_result"), lower_is_better)
+        graded[name + "_threshold"] = threshold
+    return graded
+
+
+def regraded_turns(name, per_turn, threshold):
+    """A whole chat's results, turn by turn, judged again against a new threshold."""
+    turns = dict(per_turn)
+    scores = per_turn.get(name + "_score", per_turn.get(name))
+    results = []
+    thresholds = []
+    for number in range(len(scores)):
+        verdict = per_turn[name + "_result"][number]
+        if threshold != per_turn[name + "_threshold"][number]:
+            verdict = verdict_of(name, scores[number], threshold, verdict)
+        results.append(verdict)
+        thresholds.append(threshold)
+    turns[name + "_result"] = results
+    turns[name + "_threshold"] = thresholds
+    return turns
 
 
 def short_verdict(name, result):

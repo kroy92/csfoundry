@@ -149,6 +149,10 @@ def judge(
     else:
         judged = judge_records.recorded_judgement(record, name, whole_chat)
     record["judged"].append(judged)
+    # The reports show the verdict as this test graded it: a replay may give a new threshold or expected answer.
+    record["verdicts"].append(
+        verdicts.short_verdict(name, verdicts.regraded(name, judged["result"], threshold, expected))
+    )
     if whole_chat:
         questions = foundry_inputs.said_by_person(inputs)
         verdicts.grade_whole_chat(name, judged["result"], threshold, questions, critical)

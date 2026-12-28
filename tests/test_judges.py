@@ -13,7 +13,7 @@ from chat_fakes import fake_agent, message, new_run
 from judge_fakes import CITATION, JUDGE, answered_chat, fake_judges, judged_project, scored
 
 import csfoundry as cf
-from csfoundry import foundry_inputs, judges, masking, recordings, run, sign_in_app, verdicts
+from csfoundry import foundry_inputs, judges, masking, recordings, report, run, sign_in_app, verdicts
 
 
 def test_a_live_judge_call_is_saved_and_its_recording_replays_it(monkeypatch, tmp_path):
@@ -55,6 +55,26 @@ def test_a_fail_verdict_fails_the_test_and_a_replay_can_try_a_new_threshold(monk
     chat = answered_chat(monkeypatch, tmp_path, "replay")
     with pytest.raises(AssertionError, match=r"^judge relevance: Score 4.0 \(threshold 5\). On topic.$"):
         cf.judge(chat, "relevance", threshold=5)
+
+
+def test_the_reports_show_the_verdict_a_replay_graded(monkeypatch, tmp_path):
+    fake_judges(monkeypatch, [scored("relevance", 4.0, "pass", "On topic.")])
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    cf.judge(chat, "relevance")
+    recordings.save(recordings.path_of(tmp_path, run.test_name()), run.current())
+    chat = answered_chat(monkeypatch, tmp_path, "replay")
+    run.RUN["keep_going"] = True
+    cf.judge(chat, "relevance", threshold=5)
+    ending = {run.test_name(): {"outcome": "failed", "code": 1, "reason": ""}}
+    results = report.test_results(ending, run.TESTS, "replay")
+    # The check and the reports agree: the saved score against the test's new threshold.
+    assert run.current()["checks"][-1]["result"] == "fail"
+    assert results[0]["judged"][0]["verdict"] == "fail, score 4.0 (threshold 5)"
+    # An answer rubric recorded with another expected answer, as a replay grades it with the test's own.
+    language = {"language_answer": "English", "language_expected": "French", "language_result": "fail"}
+    graded = verdicts.regraded("language", language, None, "English")
+    assert verdicts.short_verdict("language", graded) == "pass, answered 'English'"
+    assert language["language_result"] == "fail"  # the saved result itself stays as it was
 
 
 def test_yes_or_no_judges_pass_on_their_own_answer(monkeypatch, tmp_path):
