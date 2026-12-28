@@ -9,11 +9,10 @@ import os
 import platform
 import re
 import shutil
+import subprocess
 import sys
 from importlib.metadata import version
 from pathlib import Path
-
-import pytest
 
 import csfoundry
 from csfoundry import agents_sdk, check_project, exit_codes, masking, preflight, project, sign_in_user
@@ -224,8 +223,10 @@ def run_command(words):
         if word not in ["--live", "--record"]:
             print("Unknown option " + word + ". csfoundry run knows --live and --record.")
             return exit_codes.CONFIG
-    # The folder's pytest.ini makes it pytest's root, where the plugin finds csfoundry.toml.
-    return int(pytest.main(words))
+    # pytest runs in a process of its own, so it loads csfoundry's plugin itself (this process has already
+    # imported csfoundry). The folder's pytest.ini makes it pytest's root, where the plugin finds csfoundry.toml.
+    finished = subprocess.run([sys.executable, "-m", "pytest"] + words)
+    return finished.returncode
 
 
 def judge_about(settings):
