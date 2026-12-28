@@ -1,6 +1,10 @@
-# csfoundry's own checks, on every pull request to main and on main itself, on Windows and Linux: lint and format,
-# the offline tests (nothing is called), the example project checked and replayed, and a wheel installed in a clean
-# folder that makes and checks a new project.
+# csfoundry's own checks, on main and on pull requests to main, on Windows and Linux: lint and format, the offline
+# tests (nothing is called), the example project checked and replayed, and a wheel installed in a clean folder that
+# makes and checks a new project. In Azure Repos a pull request runs it only through a build-validation branch policy
+# on main (Azure Repos ignores the pr: trigger below; GitHub uses it).
+#
+# A step with several commands joins them with &&: on Windows a step's script fails only when its last command
+# fails, so && stops at the first one that fails, on both systems.
 
 trigger:
   branches:
@@ -38,10 +42,11 @@ steps:
   - script: python -m pip install --no-deps -e .
     displayName: Install csfoundry from this checkout
 
-  - script: |
-      python -m ruff check csfoundry tests examples
-      python -m ruff format --check csfoundry tests examples
-    displayName: Lint and format
+  - script: python -m ruff check csfoundry tests examples
+    displayName: Lint (ruff check)
+
+  - script: python -m ruff format --check csfoundry tests examples
+    displayName: Format (ruff format --check)
 
   - script: python -m pytest --junitxml=$(Agent.TempDirectory)/csfoundry-tests.xml
     displayName: The offline tests
@@ -54,27 +59,27 @@ steps:
       testResultsFiles: $(Agent.TempDirectory)/csfoundry-tests.xml
       testRunTitle: csfoundry $(imageName)
 
-  - script: |
-      csfoundry check examples/shop
-      csfoundry run examples/shop
+  - script: csfoundry check examples/shop && csfoundry run examples/shop
     displayName: Check and replay the example project
 
   # The wheel, installed in a clean folder like a team would, makes a new project and checks it.
-  - script: |
-      python -m pip wheel --no-deps -w $(Agent.TempDirectory)/dist .
-      python -m venv $(Agent.TempDirectory)/clean
+  - script: python -m pip wheel --no-deps -w $(Agent.TempDirectory)/dist . && python -m venv $(Agent.TempDirectory)/clean
     displayName: Build the wheel
 
-  - script: |
-      $(Agent.TempDirectory)/clean/Scripts/python -m pip install $(Agent.TempDirectory)/dist/csfoundry-0.1.0-py3-none-any.whl
-      $(Agent.TempDirectory)/clean/Scripts/csfoundry new $(Agent.TempDirectory)/made --pipelines
-      $(Agent.TempDirectory)/clean/Scripts/csfoundry check $(Agent.TempDirectory)/made
+  # The packages come from the lock file (the approved feed), and csfoundry only from the wheel just built
+  # (--no-index), whatever its version: never a package of the same name from a feed.
+  - script: >-
+      $(Agent.TempDirectory)\clean\Scripts\python -m pip install -r requirements.lock.txt &&
+      $(Agent.TempDirectory)\clean\Scripts\python -m pip install --no-index --find-links $(Agent.TempDirectory)\dist --no-deps csfoundry &&
+      $(Agent.TempDirectory)\clean\Scripts\csfoundry new $(Agent.TempDirectory)\made --pipelines &&
+      $(Agent.TempDirectory)\clean\Scripts\csfoundry check $(Agent.TempDirectory)\made
     displayName: The wheel makes a project (Windows)
     condition: eq(variables['Agent.OS'], 'Windows_NT')
 
-  - script: |
-      $(Agent.TempDirectory)/clean/bin/python -m pip install $(Agent.TempDirectory)/dist/csfoundry-0.1.0-py3-none-any.whl
-      $(Agent.TempDirectory)/clean/bin/csfoundry new $(Agent.TempDirectory)/made --pipelines
+  - script: >-
+      $(Agent.TempDirectory)/clean/bin/python -m pip install -r requirements.lock.txt &&
+      $(Agent.TempDirectory)/clean/bin/python -m pip install --no-index --find-links $(Agent.TempDirectory)/dist --no-deps csfoundry &&
+      $(Agent.TempDirectory)/clean/bin/csfoundry new $(Agent.TempDirectory)/made --pipelines &&
       $(Agent.TempDirectory)/clean/bin/csfoundry check $(Agent.TempDirectory)/made
     displayName: The wheel makes a project (Linux)
     condition: ne(variables['Agent.OS'], 'Windows_NT')
