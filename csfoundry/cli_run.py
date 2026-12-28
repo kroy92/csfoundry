@@ -97,7 +97,9 @@ def selftest_command(words):
     if not (root / "tests").is_dir():
         print("csfoundry selftest runs the tests of a checkout of csfoundry's repository; " + str(root) + " has none.")
         return exit_codes.CONFIG
-    # pytest's temporary folders go in the checkout's .tmp, which every computer lets the tests write to.
+    # pytest's temporary folders go in the checkout's .tmp, which every computer lets the tests write to. A fresh
+    # checkout has no .tmp yet (it is git-ignored), and pytest makes only the last folder of --basetemp.
+    (root / ".tmp").mkdir(exist_ok=True)
     options = [str(root / "tests"), "--rootdir", str(root), "--basetemp", str(root / ".tmp" / "selftest")]
     finished = subprocess.run([sys.executable, "-m", "pytest"] + options + words)
     return finished.returncode

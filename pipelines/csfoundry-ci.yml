@@ -3,6 +3,7 @@
 # makes and checks a new project. In Azure Repos a pull request runs it only through a build-validation branch policy
 # on main (Azure Repos ignores the pr: trigger below; GitHub uses it).
 #
+# A step's own condition says succeeded() too, or it would run after an earlier step failed.
 # A step with several commands joins them with &&: on Windows a step's script fails only when its last command
 # fails, so && stops at the first one that fails, on both systems.
 
@@ -74,7 +75,7 @@ steps:
       $(Agent.TempDirectory)\clean\Scripts\csfoundry new $(Agent.TempDirectory)\made --pipelines &&
       $(Agent.TempDirectory)\clean\Scripts\csfoundry check $(Agent.TempDirectory)\made
     displayName: The wheel makes a project (Windows)
-    condition: eq(variables['Agent.OS'], 'Windows_NT')
+    condition: and(succeeded(), eq(variables['Agent.OS'], 'Windows_NT'))
 
   - script: >-
       $(Agent.TempDirectory)/clean/bin/python -m pip install -r requirements.lock.txt &&
@@ -82,4 +83,4 @@ steps:
       $(Agent.TempDirectory)/clean/bin/csfoundry new $(Agent.TempDirectory)/made --pipelines &&
       $(Agent.TempDirectory)/clean/bin/csfoundry check $(Agent.TempDirectory)/made
     displayName: The wheel makes a project (Linux)
-    condition: ne(variables['Agent.OS'], 'Windows_NT')
+    condition: and(succeeded(), ne(variables['Agent.OS'], 'Windows_NT'))
