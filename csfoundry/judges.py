@@ -27,6 +27,7 @@ from csfoundry import (
     foundry_inputs,
     judge_records,
     masking,
+    outcomes,
     project,
     rubric_judges,
     rubrics,
@@ -104,7 +105,6 @@ THRESHOLD_NAMES = {"rouge": "f1_score_threshold", "document_retrieval": "ndcg_th
 # Judges that can judge a whole chat. The model judges score each turn, and the chat passes when every turn
 # passes. The harm judges read the whole chat at once (on the SDK's older route) and score it once.
 WHOLE_CHAT_JUDGES = ["relevance", "coherence", "fluency", "groundedness", "retrieval"] + verdicts.HARM_JUDGES
-# A replay reached this judge call, so its chats are as recorded: only the judges need calling again.
 
 
 def judge(
@@ -153,6 +153,11 @@ def judge(
         verdicts.grade_whole_chat(name, judged["result"], threshold, questions, critical)
     else:
         verdicts.grade_result(name, judged["result"], threshold, critical, expected)
+    # Triage: a score below full marks needs a person's eyes, and may be a likely defect (outcomes.py).
+    kind = "rubric"
+    if rubric is None:
+        kind = JUDGES[name]["kind"]
+    outcomes.triage_judge(name, judged["result"], kind)
     return judged["result"]
 
 

@@ -52,6 +52,7 @@ from csfoundry.checks_tools import (
 )
 from csfoundry.dataverse import read_rows
 from csfoundry.judges import judge
+from csfoundry.outcomes import known_defect, severity
 from csfoundry.side_effects import expect_balanced, expect_no_rows, expect_rows, writes
 from csfoundry.sign_in_cards import sign_in
 from csfoundry.trace import trace_of
@@ -75,6 +76,8 @@ __all__ = [
     "abort_if_text",
     "read_rows",
     "writes",
+    "known_defect",
+    "severity",
     "trace_of",
     "check",
     "expect_text_all",

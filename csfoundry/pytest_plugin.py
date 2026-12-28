@@ -4,21 +4,20 @@ point pytest11), and it acts only when pytest's root folder, or one above it, ha
 - Options: --live talks to the real agents and judges, and only with CSFOUNDRY_LIVE=1, so nobody calls them by
   accident. --rejudge replays the chats but calls the real judges, also only with CSFOUNDRY_LIVE=1. --record
   saves each test's chats as its recording (with --live), or its new judge results (with --rejudge). Without
-  them, every test replays its recording: free, offline and quick.
+  them, every test replays its recording: free, offline and quick. --repeat 3 (with --live) runs each test three
+  times, to find flaky ones.
 - At the start: csfoundry.toml is read and checked. Once the tests are chosen, the preflight checks the sign-ins
   of the agents they start (a live run), or only the judge (a rejudge). A problem stops the run at once.
-- Each test: its checks and judges keep going after a failure ([run] keep_going), and at its end every chat is
-  checked for an error reply (unless the test checked that itself) and the test fails if a check failed.
+- Each test: its checks and judges keep going after a failure ([run] keep_going), and at its end outcomes.py
+  decides how it ends: a failed check, a likely defect in a critical test, or a known defect.
 - After each test: how it ended, and in a recording run, its recording.
-- At the end: csfoundry's exit code (exit_codes.py) in place of pytest's own, the run's reports (report.py) and
-  run.json, also when the run was stopped with Ctrl+C.
+- At the end: the flaky tests, csfoundry's exit code (exit_codes.py) in place of pytest's own, the run's reports
+  (report.py) and run.json, also when the run was stopped with Ctrl+C.
 """
 
 import os
-import re
 import sys
 import time
-from pathlib import Path
 
 import pytest
 
@@ -28,6 +27,7 @@ from csfoundry import (
     checks,
     exit_codes,
     masking,
+    outcomes,
     preflight,
     project,
     recordings,
@@ -38,18 +38,16 @@ from csfoundry import (
 
 # Whether the plugin acts in this pytest run (a project was found). At the end: the run's exit code, its report,
 # and how many old private folders were deleted.
-PLUGIN = {"active": False, "code": 0, "removed": 0, "stopped": None}
+PLUGIN = {"active": False, "code": 0, "removed": 0, "stopped": None, "flaky": []}
 # The problem each failed test phase raised, by "<test> <phase>": its exit code and its words.
 ERRORS = {}
-# How each test ended, by its name: {"outcome": "passed", "failed" or "skipped", "code": ..., "reason": ...}.
+# How each test ended, by its name: {"outcome": "passed", "failed", "skipped" or "known defect", "code": ...,
+# "reason": ...}.
 ENDINGS = {}
 # The tests a recording run saved, and the ones a problem stopped (their old recordings stay).
 RECORDED = {"saved": [], "kept": []}
 # The modes that save each test's recording when it is over.
 RECORDING_MODES = ["record", "rejudge and record"]
-# A test opens a chat with cf.start("name"): the preflight reads these to know which agents a run needs.
-START_CALL = re.compile(r"""cf\.start\(\s*["']([^"']+)["']""")
-ANY_START = re.compile(r"cf\.start\(")
 
 
 def pytest_addoption(parser):
@@ -64,6 +62,9 @@ def pytest_addoption(parser):
         action="store_true",
         help="with --live: save each test's chats for later replays; with --rejudge: save the new judge results",
     )
+    group.addoption(
+        "--repeat", type=int, default=1, help="with --live: run each test this many times, to find flaky ones"
+    )
 
 
 def pytest_configure(config):
@@ -72,6 +73,9 @@ def pytest_configure(config):
     if folder is None:
         return
     mode = choose_mode(config)
+    if config.getoption("repeat") > 1 and mode != "live":
+        message = "--repeat runs each test again against the real agents, so it needs --live, and not --record"
+        pytest.exit(message + " (a test has one recording)", returncode=exit_codes.CONFIG)
     settings, problem = project.read_project(folder)
     if settings is None:
         pytest.exit(problem, returncode=exit_codes.CONFIG)
@@ -118,6 +122,22 @@ def choose_mode(config):
     return "live"
 
 
+# pytest needs this decorator so the repeat comes after a test's own parameters, like test[a-r2].
+@pytest.hookimpl(trylast=True)
+def pytest_generate_tests(metafunc):
+    """With --repeat N, pytest runs each test N times, named test[r1], test[r2], ..."""
+    count = metafunc.config.getoption("repeat")
+    if not PLUGIN["active"] or count < 2:
+        return
+    numbers = []
+    names = []
+    for number in range(1, count + 1):
+        numbers.append(number)
+        names.append("r" + str(number))
+    metafunc.fixturenames.append("csfoundry_repeat")
+    metafunc.parametrize("csfoundry_repeat", numbers, ids=names)
+
+
 def pytest_collection_finish(session):
     """Once the tests are chosen, before a run calls anything real: the preflight, for the agents the chosen tests
     start. A problem stops the run with its exit code."""
@@ -126,7 +146,7 @@ def pytest_collection_finish(session):
     if run.is_live():
         # Someone can answer a sign-in only when pytest leaves the keyboard alone (pytest -s) in a terminal.
         attended = session.config.getoption("capture") == "no" and sys.__stdin__.isatty()
-        names = agents_started(session.items)
+        names = preflight.agents_started(session.items)
         problems = preflight.preflight(run.RUN["settings"], run.RUN["folder"], attended, names)
     else:
         # A rejudge replays the chats, so only the judge needs checking.
@@ -140,27 +160,6 @@ def pytest_collection_finish(session):
         stop("The preflight found problems:\n" + "\n".join(lines), exit_codes.first_to_fix(codes))
 
 
-def agents_started(items):
-    """The agents the chosen tests' files start with cf.start("..."). None (every agent) when a file starts a chat
-    some other way, like cf.start(name), or when none is found."""
-    names = []
-    files = []
-    for item in items:
-        if str(item.path) not in files:
-            files.append(str(item.path))
-    for file in files:
-        text = Path(file).read_text(encoding="utf-8")
-        found = START_CALL.findall(text)
-        if len(found) != len(ANY_START.findall(text)):
-            return None
-        for name in found:
-            if name not in names:
-                names.append(name)
-    if len(names) == 0:
-        return None
-    return names
-
-
 def stop(message, code):
     """Stop the run at once, with csfoundry's own exit code."""
     PLUGIN["stopped"] = code
@@ -170,22 +169,16 @@ def stop(message, code):
 # pytest needs this decorator for a hook that wraps the running of each test.
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_call(item):
-    """Run a test. When it ends well: check every chat for an error reply (unless the test checked that itself),
-    then fail the test if a check failed while the run kept going, with every failed check listed."""
-    result = yield
-    if not PLUGIN["active"] or item.nodeid not in run.TESTS:
-        return result
-    record = run.TESTS[item.nodeid]
-    checked = False
-    for check in record["checks"]:
-        if check["check"] == "expect_no_error":
-            checked = True
-    if not checked:
-        for chat in record["chats"]:
-            checks.expect_no_error(chat)
-    failed = checks.failed_checks(record)
-    if failed != "":
-        raise AssertionError(failed)
+    """Run a test, then let outcomes.py decide how it ends: it fails on a failed check (listing each one) or a
+    likely defect in a critical test, and a known defect makes its failure expected."""
+    try:
+        result = yield
+    except AssertionError as error:
+        if PLUGIN["active"] and item.nodeid in run.TESTS:
+            outcomes.end_test(run.TESTS[item.nodeid], True, str(error))
+        raise
+    if PLUGIN["active"] and item.nodeid in run.TESTS:
+        outcomes.end_test(run.TESTS[item.nodeid], False, "")
     return result
 
 
@@ -219,6 +212,10 @@ def pytest_runtest_logreport(report):
         return
     if report.when == "call" or report.failed or report.skipped:
         ending = {"outcome": report.outcome, "code": exit_codes.PASSED, "reason": ""}
+        # pytest marks an expected failure (outcomes.py, a known defect) with wasxfail.
+        if hasattr(report, "wasxfail"):
+            ending["outcome"] = "known defect"
+            ending["reason"] = report.wasxfail
         if report.failed:
             error = ERRORS.get(report.nodeid + " " + report.when, {"code": exit_codes.CONFIG, "reason": ""})
             ending["code"] = error["code"]
@@ -257,11 +254,16 @@ def pytest_sessionfinish(session, exitstatus):
         codes.append(exit_codes.CONFIG)
     PLUGIN["code"] = exit_codes.first_to_fix(codes)
     session.exitstatus = PLUGIN["code"]
-    code_line = "Exit code " + str(PLUGIN["code"]) + ": " + meaning(PLUGIN["code"]) + "."
+    code_line = "Exit code " + str(PLUGIN["code"]) + ": " + exit_codes.MEANINGS[PLUGIN["code"]] + "."
     if interrupted:
         code_line = "Exit code 2: the run was stopped before its end, so only the tests that finished are here."
-    report.write_run_json(run.RUN["run_folder"], run.RUN["mode"], PLUGIN["code"], code_line, ENDINGS)
-    PLUGIN["report"] = report.write_reports(run.RUN["run_folder"], run.RUN["mode"], code_line, ENDINGS, run.TESTS)
+    if session.config.getoption("repeat") > 1:
+        PLUGIN["flaky"] = outcomes.flaky_tests(run.TESTS)
+    report.write_run_json(run.RUN["run_folder"], run.RUN["mode"], PLUGIN["code"], code_line, ENDINGS, PLUGIN["flaky"])
+    reports = report.write_reports(
+        run.RUN["run_folder"], run.RUN["mode"], code_line, ENDINGS, run.TESTS, PLUGIN["flaky"]
+    )
+    PLUGIN["report"] = reports
     days = run.RUN["settings"].get("privacy", {}).get("keep_private_days")
     PLUGIN["removed"] = report.remove_old_private_folders(run.RUN["folder"] / "runs", days)
 
@@ -272,8 +274,12 @@ def pytest_terminal_summary(terminalreporter):
     if not PLUGIN["active"] or "report" not in PLUGIN:
         return
     code = PLUGIN["code"]
-    terminalreporter.write_line("csfoundry: " + run.RUN["mode"] + " run, exit code " + str(code) + ": " + meaning(code))
+    terminalreporter.write_line(
+        "csfoundry: " + run.RUN["mode"] + " run, exit code " + str(code) + ": " + exit_codes.MEANINGS[code]
+    )
     terminalreporter.write_line("Report: " + str(PLUGIN["report"]))
+    if len(PLUGIN["flaky"]) > 0:
+        terminalreporter.write_line("Flaky (some repeats passed and some failed): " + ", ".join(PLUGIN["flaky"]))
     if run.RUN["mode"] in RECORDING_MODES:
         what = "Recorded " + str(len(RECORDED["saved"])) + " test(s)"
         if run.RUN["mode"] == "rejudge and record":
@@ -286,16 +292,3 @@ def pytest_terminal_summary(terminalreporter):
     if PLUGIN["removed"] > 0:
         message = "Deleted the private folders of " + str(PLUGIN["removed"]) + " old run(s)"
         terminalreporter.write_line(message + " ([privacy] keep_private_days).")
-
-
-def meaning(code):
-    """What an exit code means, in a few words."""
-    words = {
-        exit_codes.PASSED: "everything passed",
-        exit_codes.FAILED: "the agent failed a check",
-        exit_codes.CONFIG: "a mistake in the settings or a test",
-        exit_codes.SIGN_IN: "a sign-in problem",
-        exit_codes.SERVICE: "a service problem",
-        exit_codes.BUDGET: "the judge's call budget ran out",
-    }
-    return words[code]

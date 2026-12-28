@@ -114,6 +114,8 @@ They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a f
 | `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says `text`. |
 | `cf.read_rows(query)` | Reads Dataverse rows with a GET, like `"accounts?$top=1"`. Nothing is ever written. |
 | `cf.writes(why)` | Marks a test that changes data, like a ticket the agent opens. Call it before `cf.start` (below). |
+| `cf.known_defect(why)` | Marks a test the agent is known to fail, like `"BUG-12: quotes the wrong refund window"` (below). |
+| `cf.severity(level)` | How bad the test's failure is: `critical`, `major` or `minor` (below). |
 
 Each step that sends something also takes `timeout_s=`. Messages keep to `[limits] max_messages_per_minute`.
 
@@ -297,12 +299,39 @@ model, a new `threshold=` or a new SDK version on the very chats the recordings 
 - As in every run, every check and judge of a test runs, even after one fails (unless `[run] keep_going =
   false`).
 
+## Answers that change from run to run
+
+An agent's answer, and a judge's verdict, can change from one run to the next.
+
+- **Repeats.** `pytest --live --repeat 3` runs each test three times, as `test[r1]`, `test[r2]` and `test[r3]`. A
+  test whose repeats disagree (some passed, some failed because of the agent) is flaky: the reports and the end of
+  pytest's output list it, and its failed repeats still fail the run. Repeats are live only, and not with
+  `--record` (a test has one recording).
+- **Known defects.** `cf.known_defect("BUG-12: ...")` at a test's start: when the agent fails the test, it is a
+  known defect (pytest's xfail) and doesn't fail the run. When it passes, the run fails until the mark is removed,
+  because the defect may be fixed.
+- **Triage.** A judged score below full marks (5 for the model judges, 10 for a rubric's steps, 0 for harm) is
+  marked "needs review" in the reports. When the judge's reason for it has one of `[triage] critical_phrases`, it
+  is a "likely defect", which fails a test whose severity is critical: `cf.severity("critical")`, or
+  `[defaults] severity` for every test (major when neither says).
+
+```toml
+[defaults]
+severity = "major"
+
+[triage]
+critical_phrases = ["even though", "should have", "misstated", "incorrect"]
+```
+
+`summary.md` and `report.html` list what a person should look at: the flaky tests, the known defects, then the
+likely defects and the scores that need review.
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | Everything passed. |
-| 1 | The agent failed a check or a judge. |
+| 0 | Everything passed (a known defect that showed doesn't count as a failure). |
+| 1 | The agent failed a check or a judge, a likely defect showed in a critical test, or a known defect didn't show. |
 | 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording. |
 | 3 | A sign-in problem, or a variable that is not set. |
 | 4 | A service problem: an agent, the judge or Dataverse could not be reached, or was throttled (a reply that says the agent was throttled or reached its usage limit stops its test with 4, not 1). |
@@ -321,7 +350,7 @@ so it keeps pytest's 4.
 | `csfoundry check <folder> [--preflight]` | Checks `csfoundry.toml`. With `--preflight`, also the variables, sign-ins and judge. |
 | `csfoundry doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
 | `csfoundry signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
-| `csfoundry run <folder> [--live \| --rejudge] [--record]` | Runs the project's tests with pytest. |
+| `csfoundry run <folder> [--live \| --rejudge] [--record] [--repeat N]` | Runs the project's tests with pytest. |
 | `csfoundry skills <folder>` | Writes the skills for Claude Code, Codex and GitHub Copilot into a folder. |
 
 ## Work on csfoundry itself

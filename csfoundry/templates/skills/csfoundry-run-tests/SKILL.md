@@ -42,8 +42,8 @@ This is the last one.
 
    | Code | It means | Do this |
    |---|---|---|
-   | 0 | Every test passed | Go to step 8 |
-   | 1 | The agent failed a check or a judge | Go to step 5 |
+   | 0 | Every test passed (a known defect that showed doesn't count) | Go to step 8 |
+   | 1 | The agent failed a check or a judge, a likely defect showed in a critical test, or a known defect didn't show | Go to step 5 |
    | 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording | Fix it; record the test if it needs it |
    | 3 | A sign-in failed, or a variable is not set | Use csfoundry-setup |
    | 4 | The agent, the judge or Dataverse could not be reached, or too many messages | Wait, lower `[limits] max_messages_per_minute`, run again |
@@ -53,14 +53,21 @@ This is the last one.
 
 5. **Look at each failing test.** The run's folder is the newest one in `runs\`. Read:
    - the test's lines in pytest's output: which check failed, what was expected, what was found;
-   - `summary.md`, the tests that did not pass, with their reasons;
+   - `summary.md`, the tests that did not pass, with their reasons, and what a person should look at: flaky
+     tests, known defects, likely defects and judged scores that need review;
    - `report.html`, each test's checks and judges, and its chat as a timeline.
 
 6. **Decide what it is, then act:**
    - The test is wrong: fix it (csfoundry-write-tests), then replay.
    - The agent is wrong: write a short note for the agent's owner with the test's name, what was expected and
-     what the agent did. Keep the test as it is: it fails until the agent is fixed.
-   - It passes only sometimes: make the check less strict, or use a judge.
+     what the agent did. Keep the test as it is: it fails until the agent is fixed. If the owner logs it as a bug
+     that won't be fixed soon, add `cf.known_defect("BUG-12: ...")` at the test's start: its failure then doesn't
+     fail the run, and its pass does, so the mark is removed once the bug is fixed.
+   - It passes only sometimes: ask first, then run it a few times live, like
+     `csfoundry run <folder> --live --repeat 3`. The reports list it as flaky when its repeats disagree. Make the
+     check less strict, or use a judge.
+   - A judged score marked "likely defect" (`[triage] critical_phrases` in the judge's reason): read the reason.
+     It fails only a test whose severity is critical (`cf.severity("critical")`).
 
 7. **If a judge looks wrong:** read its whole question and answer in `private\judge_calls\` in the run's
    folder. Try another `threshold=` on the replay, which reuses the saved score and calls nothing. Remember

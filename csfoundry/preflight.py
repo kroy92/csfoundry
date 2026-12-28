@@ -9,10 +9,17 @@ A rejudge (pytest --rejudge) replays the chats and calls only the judges, so its
 its variables and its sign-in.
 """
 
+import re
+from pathlib import Path
+
 import requests
 
 from csfoundry import agents_sdk, directline, exit_codes, masking, project, sign_in_app, sign_in_user
 from csfoundry.exit_codes import problem_of_status
+
+# A test opens a chat with cf.start("name"): the preflight reads these to know which agents a run needs.
+START_CALL = re.compile(r"""cf\.start\(\s*["']([^"']+)["']""")
+ANY_START = re.compile(r"cf\.start\(")
 
 
 def run_preflight(settings, folder, attended):
@@ -49,6 +56,27 @@ def preflight(settings, folder, attended, agent_names=None):
         except RuntimeError as error:
             problems.append([exit_codes.code_of(str(error)), "Dataverse: " + str(error)])
     return problems
+
+
+def agents_started(items):
+    """The agents the chosen tests' files start with cf.start("..."). None (every agent) when a file starts a chat
+    some other way, like cf.start(name), or when none is found."""
+    names = []
+    files = []
+    for item in items:
+        if str(item.path) not in files:
+            files.append(str(item.path))
+    for file in files:
+        text = Path(file).read_text(encoding="utf-8")
+        found = START_CALL.findall(text)
+        if len(found) != len(ANY_START.findall(text)):
+            return None
+        for name in found:
+            if name not in names:
+                names.append(name)
+    if len(names) == 0:
+        return None
+    return names
 
 
 def judge_preflight(settings):

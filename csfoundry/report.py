@@ -1,7 +1,8 @@
 """A run's reports, in its folder (runs/<when it started>/), masked like everything csfoundry writes:
-- summary.md: a few lines a person or a pipeline reads first: the mode, the exit code, and each test's result;
-- report.html: each test with its checks' and judges' reasons, and each chat as a timeline;
-- run.json: the mode, the exit code and each test's result, for a pipeline or a later report.
+- summary.md: a few lines a person or a pipeline reads first: the mode, the exit code, each test's result, and
+  what a person should look at (flaky tests, known defects, and judged scores that need review);
+- report.html: the same, then each test with its checks' and judges' reasons, and each chat as a timeline;
+- run.json: the mode, the exit code, each test's result and the flaky tests, for a pipeline or a later report.
 A rejudge's reports also show each judge's verdict in the recording and in this run, side by side.
 JUnit XML for a pipeline comes from pytest itself: pytest --junitxml=results.xml.
 A run's private folder (the judge calls) is kept for [privacy] keep_private_days days.
@@ -27,7 +28,8 @@ REJUDGED_HEADERS = ["Test", "Judge", "Recording", "This run"]
 
 
 def outcome_of(ending):
-    """A test's result in a word: passed, failed (the agent's failure), stopped (by a problem) or skipped."""
+    """A test's result in a word: passed, failed (the agent's failure), stopped (by a problem), skipped, or known
+    defect (a failure the test expects, outcomes.py)."""
     if ending["outcome"] == "failed" and ending["code"] > 1:
         return "stopped"
     return ending["outcome"]
@@ -35,46 +37,79 @@ def outcome_of(ending):
 
 def counts_line(endings):
     """How many tests ended each way, like "Tests: 4 passed, 1 failed, 0 stopped by a problem, 0 skipped."."""
-    counts = {"passed": 0, "failed": 0, "stopped": 0, "skipped": 0}
+    counts = {"passed": 0, "failed": 0, "stopped": 0, "skipped": 0, "known defect": 0}
     for name in endings:
         word = outcome_of(endings[name])
         counts[word] = counts[word] + 1
     line = "Tests: " + str(counts["passed"]) + " passed, " + str(counts["failed"]) + " failed, "
-    return line + str(counts["stopped"]) + " stopped by a problem, " + str(counts["skipped"]) + " skipped."
+    line = line + str(counts["stopped"]) + " stopped by a problem, " + str(counts["skipped"]) + " skipped"
+    if counts["known defect"] > 0:
+        line = line + ", " + str(counts["known defect"]) + " known defect(s), which don't fail the run"
+    return line + "."
 
 
-def write_reports(run_folder, mode, code_line, endings, tests):
+def write_reports(run_folder, mode, code_line, endings, tests, flaky):
     """Write summary.md and report.html. endings says how each test ended (pytest_plugin.py), tests what each
-    one did (run.TESTS). Gives back the path of report.html."""
+    one did (run.TESTS), and flaky which tests' repeats disagreed. Gives back the path of report.html."""
     run_folder.mkdir(parents=True, exist_ok=True)
     title = "csfoundry run " + run_folder.name
     header = ["Mode: " + mode + ". " + code_line, counts_line(endings)]
     rejudged = []
     if mode.startswith("rejudge"):
         rejudged = rejudged_rows(endings, tests)
-    summary = summary_text(title, header, endings, rejudged)
+    to_look_at = attention_lines(endings, tests, flaky)
+    summary = summary_text(title, header, endings, rejudged, to_look_at)
     (run_folder / "summary.md").write_text(masking.mask_text(summary), encoding="utf-8")
-    (run_folder / "report.html").write_text(page(title, header, endings, tests, run_folder, rejudged), encoding="utf-8")
+    html_page = page(title, header, endings, tests, run_folder, rejudged, to_look_at)
+    (run_folder / "report.html").write_text(html_page, encoding="utf-8")
     return run_folder / "report.html"
 
 
-def write_run_json(run_folder, mode, code, code_line, endings):
-    """Write run.json: the run's mode, exit code and summary line, and each test's result and exit code."""
+def write_run_json(run_folder, mode, code, code_line, endings, flaky):
+    """Write run.json: the run's mode, exit code and summary line, each test's result and exit code, and the
+    flaky tests."""
     run_folder.mkdir(parents=True, exist_ok=True)
     tests = {}
     for name in endings:
         tests[name] = {"result": outcome_of(endings[name]), "code": endings[name]["code"]}
-    data = {"mode": mode, "exit_code": code, "summary": code_line, "tests": tests}
+    data = {"mode": mode, "exit_code": code, "summary": code_line, "tests": tests, "flaky": flaky}
     data["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
     text = json.dumps(masking.mask_data(data), indent=1, ensure_ascii=False)
     (run_folder / "run.json").write_text(text, encoding="utf-8")
 
 
 def result_text(check):
-    """A check's result as the report shows it: pass, fail, n/a, or fail (not critical)."""
+    """A check's result as the report shows it: pass, fail, n/a or fail (not critical), with a judged score's
+    triage, like "pass (needs review)"."""
+    text = check["result"]
     if check["result"] == "fail" and not check.get("critical", True):
-        return "fail (not critical)"
-    return check["result"]
+        text = "fail (not critical)"
+    if check.get("triage", "") != "":
+        text = text + " (" + check["triage"] + ")"
+    return text
+
+
+def attention_lines(endings, tests, flaky):
+    """What a person should look at, one line each: flaky tests, known defects, and judged scores below full marks
+    (likely defects first)."""
+    lines = []
+    for name in flaky:
+        lines.append("- flaky: " + name + " (some repeats passed and some failed)")
+    reviews = []
+    for name in endings:
+        if endings[name]["outcome"] == "known defect":
+            lines.append("- known defect: " + name + ": " + one_line(endings[name]["reason"]))
+        record = tests.get(name)
+        if record is None:
+            continue  # the test used no csfoundry step
+        for check in record["checks"]:
+            triage = check.get("triage", "")
+            line = "- " + triage + ": " + name + ": " + check["check"] + ": " + one_line(check["reason"], 200)
+            if triage.startswith("likely defect"):
+                lines.append(line)
+            elif triage != "":
+                reviews.append(line)
+    return lines + reviews
 
 
 def rejudged_rows(endings, tests):
@@ -106,9 +141,9 @@ def same_question(recorded, judged):
     return recorded["judge"] == judged["judge"] and recorded.get("whole_chat", False) == judged["whole_chat"]
 
 
-def summary_text(title, header, endings, rejudged):
-    """summary.md: the header lines, the tests that did not pass with their reasons, a rejudge's table, then
-    every test."""
+def summary_text(title, header, endings, rejudged, to_look_at):
+    """summary.md: the header lines, the tests that did not pass with their reasons, what a person should look at,
+    a rejudge's table, then every test."""
     lines = ["# " + title, ""]
     for line in header:
         lines.append(line)
@@ -121,6 +156,10 @@ def summary_text(title, header, endings, rejudged):
         lines.append("## Tests that did not pass")
         lines.append("")
         lines = lines + problems + [""]
+    if len(to_look_at) > 0:
+        lines.append("## For a person to look at")
+        lines.append("")
+        lines = lines + to_look_at + [""]
     if len(rejudged) > 0:
         lines.append("## " + REJUDGED_TITLE)
         lines.append("")
@@ -164,8 +203,9 @@ def table(headers, rows):
     return "".join(parts)
 
 
-def page(title, header, endings, tests, run_folder, rejudged):
-    """report.html: the header, a row per test, a rejudge's table, then each test in full."""
+def page(title, header, endings, tests, run_folder, rejudged, to_look_at):
+    """report.html: the header, a row per test, what a person should look at, a rejudge's table, then each test in
+    full."""
     parts = ["<!DOCTYPE html><html><head><meta charset='utf-8'><title>" + safe(title) + "</title>"]
     parts.append("<style>" + STYLE + "</style></head><body><h1>" + safe(title) + "</h1>")
     for line in header:
@@ -174,6 +214,11 @@ def page(title, header, endings, tests, run_folder, rejudged):
     for name in endings:
         rows.append([name, outcome_of(endings[name]), one_line(endings[name]["reason"], 150)])
     parts.append("<h2>Tests</h2>" + table(["Test", "Result", "Reason"], rows))
+    if len(to_look_at) > 0:
+        parts.append("<h2>For a person to look at</h2><ul>")
+        for line in to_look_at:
+            parts.append("<li>" + safe(line[2:]) + "</li>")
+        parts.append("</ul>")
     if len(rejudged) > 0:
         parts.append("<h2>" + safe(REJUDGED_TITLE) + "</h2>" + table(REJUDGED_HEADERS, rejudged))
     for name in endings:

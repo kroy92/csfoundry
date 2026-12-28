@@ -28,5 +28,14 @@ max_calls_per_run = 200
 max_messages_per_minute = 8
 max_write_tests_per_run = 0
 
+# How bad a test's failure is, unless the test says (cf.severity): critical, major or minor.
+[defaults]
+severity = "major"
+
+# A judged score below full marks needs review. When the judge's reason has one of these phrases, it is a likely
+# defect, which fails a critical test.
+[triage]
+critical_phrases = ["even though", "should have", "misstated", "incorrect"]
+
 [privacy]
 keep_private_days = 30

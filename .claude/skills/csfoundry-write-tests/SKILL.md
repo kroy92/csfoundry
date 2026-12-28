@@ -85,6 +85,8 @@ agent's reply. A check that fails says what was expected and what was found.
    | `cf.event(chat, name, value=None)`, `cf.end(chat)` | Sends an event; ends the chat |
    | `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says text |
    | `cf.read_rows(query)` | Reads what a chat saved in Dataverse (GET only; needs `[dataverse]`) |
+   | `cf.known_defect(why)` | Marks a test the agent is known to fail, like `"BUG-12: ..."`: its failure doesn't fail the run, its pass does |
+   | `cf.severity(level)` | `critical`, `major` or `minor`: a likely defect that triage finds fails a critical test |
    | `cf.writes(why)` | Marks a test that changes data, before `cf.start`; it runs live only within `[limits] max_write_tests_per_run`, with an agent that has `writes_allowed = true` |
 
    The card steps work like a chat window. A step uses the card in the reply that has what it names, and

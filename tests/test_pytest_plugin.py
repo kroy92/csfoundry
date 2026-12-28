@@ -235,8 +235,12 @@ def test_a_new_projects_first_run_says_how_to_record(pytester, monkeypatch):
     result = pytester.run(sys.executable, "-m", "csfoundry", "run", str(folder), "--rejudge")
     assert result.ret == 2
     result.stderr.fnmatch_lines(["*A rejudge calls the real judges, so it needs CSFOUNDRY_LIVE=1*"])
+    result = pytester.run(sys.executable, "-m", "csfoundry", "run", str(folder), "--repeat", "3")
+    assert result.ret == 2
+    result.stderr.fnmatch_lines(["*--repeat runs each test again against the real agents, so it needs --live*"])
     assert cli.main(["run"]) == 2
     assert cli.main(["run", str(folder), "--fast"]) == 2
+    assert cli.main(["run", str(folder), "--repeat", "many"]) == 2
 
 
 def test_without_a_project_the_plugin_does_nothing(pytester):

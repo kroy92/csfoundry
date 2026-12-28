@@ -7,6 +7,7 @@ This is also where the ways an agent signs in are listed: what each one needs an
 import difflib
 
 TOP_KEYS = ["schema", "agents", "judge", "dataverse", "limits", "privacy", "run", "judges", "content_safety"]
+TOP_KEYS = TOP_KEYS + ["defaults", "triage"]
 # [run] keep_going = false stops a test at its first failed check (every check and judge runs by default).
 RUN_KEYS = ["keep_going"]
 AGENT_KEYS = [
@@ -99,6 +100,8 @@ SIGN_IN_HOSTS = {
 }
 CLOUDS = ["Prod", "FirstRelease", "Gov", "GovFR", "High", "DoD", "Mooncake", "Ex", "Rx", "Other"]
 AGENT_TYPES = ["published", "prebuilt"]
+# How bad a test's failure is (outcomes.py).
+SEVERITIES = ["critical", "major", "minor"]
 # How the judge and Dataverse sign in (sign_in_app.py). Only the judge may use an API key.
 SERVICE_SIGN_IN = ["azure_cli", "managed_identity", "azure_pipelines"]
 JUDGE_SIGN_IN = SERVICE_SIGN_IN + ["api_key"]
@@ -106,15 +109,7 @@ JUDGE_SIGN_IN = SERVICE_SIGN_IN + ["api_key"]
 # These name an agent, a user, an address or a secret, so they must come from environment variables.
 MUST_USE_ENV = ["environment_id", "schema_name", "connection_url", "token_endpoint", "tenant_id", "client_id"]
 MUST_USE_ENV = MUST_USE_ENV + ["user", "secret", "certificate", "service_connection_id", "sso_tenant_id"]
-MUST_USE_ENV = MUST_USE_ENV + [
-    "sso_client_id",
-    "sso_scope",
-    "sso_token",
-    "endpoint",
-    "api_key",
-    "project",
-    "url",
-]
+MUST_USE_ENV = MUST_USE_ENV + ["sso_client_id", "sso_scope", "sso_token", "endpoint", "api_key", "project", "url"]
 
 
 def did_you_mean(word, known_words):
@@ -185,11 +180,23 @@ def check_settings(settings):
     if not isinstance(most, int) or most < 0:
         problems.append(where + " [limits]: max_write_tests_per_run must be a whole number, 0 or more")
     check_keys(where + " [privacy]", table_at(where, settings, "privacy", problems), PRIVACY_KEYS, problems)
+    check_outcomes(where, settings, problems)
     run_table = table_at(where, settings, "run", problems)
     check_keys(where + " [run]", run_table, RUN_KEYS, problems)
     if not isinstance(run_table.get("keep_going", True), bool):
         problems.append(where + " [run]: keep_going must be true or false")
     return problems
+
+
+def check_outcomes(where, settings, problems):
+    """[defaults] severity (critical, major or minor) and [triage] critical_phrases (a list of texts)."""
+    defaults = table_at(where, settings, "defaults", problems)
+    check_keys(where + " [defaults]", defaults, ["severity"], problems)
+    check_choice(where + " [defaults] severity", defaults.get("severity", "major"), SEVERITIES, problems)
+    triage = table_at(where, settings, "triage", problems)
+    check_keys(where + " [triage]", triage, ["critical_phrases"], problems)
+    if not isinstance(triage.get("critical_phrases", []), list):
+        problems.append(where + ' [triage]: critical_phrases must be a list, like ["even though", "should have"]')
 
 
 def check_agent(where, agent, problems):

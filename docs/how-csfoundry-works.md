@@ -21,6 +21,7 @@ This page follows one run from start to end, and names the file that does each p
 | `judge_records.py` | Save each live judge call, masked, and find each judge's result in a recording for a replay. |
 | `check_judges.py` | Check the named judges, `[content_safety]` and rubrics.toml, beside `check_project.py`. |
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
+| `outcomes.py` | How each test ends: failed checks, known defects, the triage of judged scores, and flaky tests found by repeats. |
 | `side_effects.py` | `cf.writes` and the limits on tests that change data, and the checks of what a chat saved: `expect_rows`, `expect_no_rows`, `expect_balanced`. |
 | `recordings.py` | Save and load each test's recording. |
 | `pytest_plugin.py` | Connects all of this to pytest: options, preflight, recordings, exit code and reports. |
@@ -57,10 +58,12 @@ This page follows one run from start to end, and names the file that does each p
    replies, masked. With `whole_chat=True` it scores every turn, and the chat passes only when every turn passes.
    A problem that is not the agent's fault raises `RuntimeError` with a kind, like `sign-in: ...`; a reply that
    says the agent was throttled is one (`service: ...`).
+   At the test's end, `outcomes.py` decides how it ends: a failed check fails it, so does a likely defect
+   (triage) in a critical test, and a known defect makes its failure expected and its pass a failure.
 7. **After each test.** The plugin notes how the test ended. In a recording run it saves the test's recording,
    masked, unless a problem (not the agent) stopped the test: then the old recording stays. A rejudge with
    `--record` saves only the new judge results: the recorded chats stay exactly as they were.
-8. **At the end.** The exit code comes from how the tests ended (the first problem to fix wins); pytest's own
+8. **At the end.** With `--repeat`, the tests whose repeats disagree are flaky. The exit code comes from how the tests ended (the first problem to fix wins); pytest's own
    codes for its own problems become 2. The plugin writes `summary.md`, `report.html` and `run.json` in
    `runs/<when it started>/`, also after Ctrl+C, and deletes the private folders of runs
    older than `[privacy] keep_private_days`. A rejudge's reports also show each judge call's verdict in the

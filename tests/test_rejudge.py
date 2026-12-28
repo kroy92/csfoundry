@@ -98,7 +98,7 @@ def test_a_rejudges_reports_show_each_judges_old_and_new_verdict_side_by_side(tm
     endings = {name: {"outcome": "failed", "code": 1, "reason": "judge relevance: Score 2.0 (threshold 3). Off topic."}}
     run_folder = tmp_path / "runs" / "2026-12-28_14-05-33"
     code_line = "Exit code 1: the agent failed a check."
-    path = report.write_reports(run_folder, "rejudge", code_line, endings, {name: record})
+    path = report.write_reports(run_folder, "rejudge", code_line, endings, {name: record}, [])
     summary = (run_folder / "summary.md").read_text(encoding="utf-8")
     assert "## Each judge's verdict, in the recording and in this run" in summary
     assert "| " + name + " | relevance | pass, score 4.0 (threshold 3) | fail, score 2.0 (threshold 3) |" in summary
@@ -107,5 +107,5 @@ def test_a_rejudges_reports_show_each_judges_old_and_new_verdict_side_by_side(tm
     assert "<td>pass, score 4.0 (threshold 3)</td><td>fail, score 2.0 (threshold 3)</td>" in page
 
     # A replay's reports have no such table: its judge results are the recording's.
-    report.write_reports(run_folder, "replay", code_line, endings, {name: record})
+    report.write_reports(run_folder, "replay", code_line, endings, {name: record}, [])
     assert "in the recording and in this run" not in (run_folder / "summary.md").read_text(encoding="utf-8")

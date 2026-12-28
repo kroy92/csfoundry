@@ -54,6 +54,7 @@ Commands:
       --live                     talk to the real agents and judges (needs CSFOUNDRY_LIVE=1)
       --rejudge                  replay the chats, but call the real judges (needs CSFOUNDRY_LIVE=1)
       --record                   save each test's chats (with --live) or new judge results (with --rejudge)
+      --repeat N                 with --live: run each test N times, to find flaky ones
   csfoundry skills <folder>      write the skills for Claude Code, Codex and GitHub Copilot into a folder
 """
 
@@ -233,14 +234,20 @@ def user_scopes(agent):
 
 
 def run_command(words):
-    """csfoundry run <folder> [--live | --rejudge] [--record]: run the project's tests with pytest. Gives back
-    pytest's exit code, which csfoundry's pytest plugin sets (exit_codes.py)."""
+    """csfoundry run <folder> [--live | --rejudge] [--record] [--repeat N]: run the project's tests with pytest.
+    Gives back pytest's exit code, which csfoundry's pytest plugin sets (exit_codes.py)."""
     if len(words) == 0 or words[0].startswith("--"):
-        print("Usage: csfoundry run <project folder> [--live | --rejudge] [--record]")
+        print("Usage: csfoundry run <project folder> [--live | --rejudge] [--record] [--repeat N]")
         return exit_codes.CONFIG
-    for word in words[1:]:
-        if word not in ["--live", "--rejudge", "--record"]:
-            print("Unknown option " + word + ". csfoundry run knows --live, --rejudge and --record.")
+    number = 1
+    while number < len(words):
+        if words[number] == "--repeat" and number + 1 < len(words) and words[number + 1].isdigit():
+            number = number + 2  # --repeat and its number
+        elif words[number] in ["--live", "--rejudge", "--record"]:
+            number = number + 1
+        else:
+            message = "Unknown option " + words[number] + ". csfoundry run knows --live, --rejudge, --record"
+            print(message + " and --repeat N.")
             return exit_codes.CONFIG
     # pytest runs in a process of its own, so it loads csfoundry's plugin itself (this process has already
     # imported csfoundry). The folder's pytest.ini makes it pytest's root, where the plugin finds csfoundry.toml.

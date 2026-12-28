@@ -18,6 +18,15 @@ CONFIG = 2
 SIGN_IN = 3
 SERVICE = 4
 BUDGET = 5
+# What each exit code means, in a few words.
+MEANINGS = {
+    PASSED: "everything passed",
+    FAILED: "the agent failed a check",
+    CONFIG: "a mistake in the settings or a test",
+    SIGN_IN: "a sign-in problem",
+    SERVICE: "a service problem",
+    BUDGET: "the judge's call budget ran out",
+}
 # The kinds of problem, and the exit code each one gives.
 KIND_CODES = {
     "setup": CONFIG,

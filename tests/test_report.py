@@ -37,7 +37,7 @@ TESTS = {
 
 def test_the_summary_lists_what_did_not_pass_first(tmp_path):
     run_folder = tmp_path / "runs" / "2026-12-28_14-05-33"
-    report.write_reports(run_folder, "replay", "Exit code 3: a sign-in problem.", ENDINGS, TESTS)
+    report.write_reports(run_folder, "replay", "Exit code 3: a sign-in problem.", ENDINGS, TESTS, [])
     summary = (run_folder / "summary.md").read_text(encoding="utf-8")
     assert summary.startswith("# csfoundry run 2026-12-28_14-05-33\n\nMode: replay. Exit code 3: a sign-in problem.\n")
     assert "Tests: 1 passed, 1 failed, 1 stopped by a problem, 1 skipped." in summary
@@ -51,7 +51,7 @@ def test_the_html_report_shows_each_test_with_its_checks_and_chats(tmp_path):
     run_folder = tmp_path / "runs" / "2026-12-28_14-05-33"
     (run_folder / "private" / "judge_calls").mkdir(parents=True)
     (run_folder / "private" / "judge_calls" / "1_relevance.json").write_text("{}", encoding="utf-8")
-    path = report.write_reports(run_folder, "live", "Exit code 3: a sign-in problem.", ENDINGS, TESTS)
+    path = report.write_reports(run_folder, "live", "Exit code 3: a sign-in problem.", ENDINGS, TESTS, [])
     page = path.read_text(encoding="utf-8")
     assert "<td>expect_text_any</td><td>fail</td><td>Expected one of: 30 days.</td>" in page
     assert "<h3>Chat 1 with agent policy</h3>" in page

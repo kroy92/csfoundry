@@ -67,5 +67,13 @@ tenant_id = "env:ORDERS_TENANT_ID"
 max_messages_per_minute = 6
 max_write_tests_per_run = 1
 
+# A judged score below full marks needs review; with one of these phrases in the judge's reason it is a likely
+# defect, which fails a critical test (cf.severity("critical")).
+[defaults]
+severity = "major"
+
+[triage]
+critical_phrases = ["even though", "should have", "misstated", "incorrect"]
+
 [privacy]
 keep_private_days = 30

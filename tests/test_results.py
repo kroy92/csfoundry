@@ -16,7 +16,7 @@ from chat_fakes import made_chat, message, new_run
 from plugin_fakes import FAKES_TEXT, make_project
 
 import csfoundry as cf
-from csfoundry import pytest_plugin
+from csfoundry import preflight
 
 CHECKS_TEXT = """import csfoundry as cf
 
@@ -101,9 +101,9 @@ def test_the_preflight_checks_only_the_agents_the_chosen_tests_start(tmp_path):
     second = tmp_path / "test_second.py"
     second.write_text("chat = cf.start(name)\n")
     items = [SimpleNamespace(path=first), SimpleNamespace(path=first)]
-    assert pytest_plugin.agents_started(items) == ["policy", "orders"]
+    assert preflight.agents_started(items) == ["policy", "orders"]
     # A chat started some other way could be with any agent, so then the preflight checks them all.
-    assert pytest_plugin.agents_started([SimpleNamespace(path=first), SimpleNamespace(path=second)]) is None
+    assert preflight.agents_started([SimpleNamespace(path=first), SimpleNamespace(path=second)]) is None
 
 
 def test_the_no_checks_can_check_the_opposite(monkeypatch):
