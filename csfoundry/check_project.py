@@ -6,7 +6,9 @@ This is also where the ways an agent signs in are listed: what each one needs an
 
 import difflib
 
-TOP_KEYS = ["schema", "agents", "judge", "dataverse", "limits", "privacy"]
+TOP_KEYS = ["schema", "agents", "judge", "dataverse", "limits", "privacy", "run"]
+# [run] keep_going = false stops a test at its first failed check (every check and judge runs by default).
+RUN_KEYS = ["keep_going"]
 AGENT_KEYS = [
     "role",
     "transport",
@@ -178,6 +180,10 @@ def check_settings(settings):
         check_dataverse(where + " [dataverse]", table_at(where, settings, "dataverse", problems), problems)
     check_keys(where + " [limits]", table_at(where, settings, "limits", problems), LIMIT_KEYS, problems)
     check_keys(where + " [privacy]", table_at(where, settings, "privacy", problems), PRIVACY_KEYS, problems)
+    run_table = table_at(where, settings, "run", problems)
+    check_keys(where + " [run]", run_table, RUN_KEYS, problems)
+    if not isinstance(run_table.get("keep_going", True), bool):
+        problems.append(where + " [run]: keep_going must be true or false")
     return problems
 
 

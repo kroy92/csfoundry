@@ -100,7 +100,7 @@ def test_each_turn_is_judged_against_the_sources_its_reply_cites():
     turns_read = RetrievalEvaluator(MODEL)._convert_kwargs_to_eval_input(conversation=conversation)
     assert turns_read[0]["context"] == "{'query_context': 'Rights: You have 14 days to cancel.'}"
     turns.append({"note": "", "sent": {"type": "message", "text": "Thanks"}, "replies": [message("Welcome.")]})
-    with pytest.raises(AssertionError, match="^judge groundedness: the reply to 'Thanks' cites no sources"):
+    with pytest.raises(RuntimeError, match="^n/a: the reply to 'Thanks' cites no sources"):
         foundry_inputs.whole_chat_of(chat, "groundedness", ["query", "response", "context"])
 
 

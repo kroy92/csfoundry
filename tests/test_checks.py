@@ -52,7 +52,12 @@ def test_text_checks_look_at_the_reply_to_the_latest_step(monkeypatch):
         cf.expect_text_any(chat, "can help")
     reason = "Expected one of: can help. Found none of them. The reply: 'You have 14 days to cancel [1].'."
     assert str(caught.value) == "expect_text_any: " + reason
-    assert run.current()["checks"][-1] == {"check": "expect_text_any", "result": "fail", "reason": reason}
+    assert run.current()["checks"][-1] == {
+        "check": "expect_text_any",
+        "result": "fail",
+        "reason": reason,
+        "critical": True,
+    }
 
 
 def test_failed_text_checks_say_what_was_found(monkeypatch):

@@ -28,15 +28,17 @@ def run_preflight(settings, folder, attended):
     return exit_codes.first_to_fix(codes)
 
 
-def preflight(settings, folder, attended):
-    """Check a project before its first chat. Gives back the problems, each as [exit code, words]."""
-    problems = variables_not_set(project.variables_of(settings))
+def preflight(settings, folder, attended, agent_names=None):
+    """Check a project before its first chat: every agent, or with agent_names only those (the ones the selected
+    tests start). Gives back the problems, each as [exit code, words]."""
+    problems = variables_not_set(project.variables_of(settings, agent_names))
     # Without its variables no sign-in can work, so the rest waits until they are set.
     if len(problems) > 0:
         return problems
 
     for name in settings["agents"]:
-        check_agent(project.agent_of(settings, name, folder), attended, problems)
+        if agent_names is None or name in agent_names:
+            check_agent(project.agent_of(settings, name, folder), attended, problems)
     if "judge" in settings:
         problem = judge_problem(settings["judge"])
         if problem != "":

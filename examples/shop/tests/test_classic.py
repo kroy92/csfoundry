@@ -73,6 +73,7 @@ def test_on_error():
     cf.send(chat, "Break something")
     # This topic fails on purpose, so the On Error topic answers with an error code.
     cf.expect_regex(chat, r"Error code: \S+")
+    cf.expect_no_error(chat, expected=False)
 
 
 def test_start_over():

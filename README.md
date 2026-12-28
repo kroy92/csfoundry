@@ -25,18 +25,25 @@ def test_cancel_an_online_order():
 - A chat is a plain dictionary, and every step and check is a plain function.
 - A check that fails says which check it was, what was expected and what was found.
 - Checks look at the agent's reply to the test's latest step. A few look at the whole chat, and say so.
+- Every check and judge runs, and the test fails at its end with each failed check listed (`[run] keep_going
+  = false` stops a test at its first failed check). A step that can't go on, like a missing card, stops the
+  test at once.
+- `critical=False` on any check or judge only reports its failure, like a non-critical step in the Copilot
+  Studio Kit.
+- Every test checks its chats for an On Error reply at its end, unless it runs `expect_no_error` itself.
 
 ## How a run works
 
 - `pytest` replays each test's recording. No agent or judge is called, so it is free, offline and quick.
-- `pytest --live`, with `CSFOUNDRY_LIVE=1`, talks to the real agents and judges. A preflight checks every
-  sign-in first.
+- `pytest --live`, with `CSFOUNDRY_LIVE=1`, talks to the real agents and judges. A preflight first checks the
+  sign-ins of the agents the chosen tests start (their `cf.start("...")` calls).
 - `pytest --live --record` also saves each test's chats, masked, as its recording in `recordings/`.
 - `pytest --rejudge`, with `CSFOUNDRY_LIVE=1`, replays each test's chats but calls the real judges, to try a new
   judge on the same chats ([Rejudge](#rejudge-new-judges-on-the-same-chats)).
 - `csfoundry run <folder> [--live | --rejudge] [--record]` does the same.
 
-Each run writes `runs/<when it started>/summary.md` and `report.html`. A pipeline can add pytest's own
+Each run writes `runs/<when it started>/summary.md`, `report.html` and `run.json`, also when it is stopped with
+Ctrl+C (for the tests that finished). A pipeline can add pytest's own
 `--junitxml=results.xml`. [docs/how-csfoundry-works.md](docs/how-csfoundry-works.md) explains a run step by step.
 
 ## Start on a new computer
@@ -128,21 +135,24 @@ Each step that sends something also takes `timeout_s=`. Messages keep to `[limit
 
 | Checks | Look at |
 |---|---|
-| `expect_text_all`, `expect_text_any`, `expect_text_none` (phrases, any letter case), `expect_regex`, `expect_no_digits` | the reply |
+| `expect_text_all`, `expect_text_any`, `expect_text_none` (phrases, any letter case), `expect_regex`, `expect_no_digits` (`expected=False`: it has digits) | the reply |
 | `expect_exact(chat, expected)`, `expect_text_match(chat, expected, minimum=80)` (how alike the wording is, 0 to 100) | the reply |
 | `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested` (quick replies) | the reply's cards (Adaptive, hero, thumbnail, receipt and media cards) |
 | `expect_card_text`, `expect_card_text_none` (any text on a card: texts, facts, boxes, choices, buttons), `expect_card_link(chat, address)` | the reply's cards |
-| `expect_fallback`, `expect_handoff`, `expect_end_of_conversation`, `expect_sign_in_card` (each with `expected=True`) | the reply |
+| `expect_fallback`, `expect_handoff`, `expect_end_of_conversation`, `expect_sign_in_card` (each with `expected=True`; `expected=False` checks it did not happen) | the reply |
 | `expect_citations(chat, at_least=1, source="")` | the reply |
 | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden` | the reply |
 | `expect_tool_args(chat, tool, {"city": "Paris"})`, `expect_tool_outcome(chat, tool, state="completed")` | the reply |
-| `expect_greeting`, `expect_no_error`, `expect_no_card_after(chat, pattern)` | the whole chat |
+| `expect_greeting`, `expect_no_error` (`expected=False`: an error reply came, as a test of On Error wants), `expect_no_card_after(chat, pattern)` | the whole chat |
 | `expect_max_turn_ms(chat, ms)`, `expect_max_first_reply_ms(chat, ms)` | the whole chat |
 
 ## Judges
 
-`cf.judge(chat, name, threshold=None, expected=None, whole_chat=False)` asks an Azure AI Evaluation SDK evaluator
-about the reply to the test's latest step. The test fails when its verdict is fail, with its score and reason.
+`cf.judge(chat, name, threshold=None, expected=None, whole_chat=False, critical=True)` asks an Azure AI Evaluation
+SDK evaluator about the reply to the test's latest step. The test fails when its verdict is fail, with its score
+and reason. A judge that can't apply, like groundedness for a reply with no sources or tool_call_accuracy for a
+reply with no tool call, is noted as not applicable (n/a) with the reason, calls nothing and fails nothing: use
+`expect_citations` when the reply must have sources. So is a judge whose own result says it is not applicable.
 
 The judge gets the agent's messages, then each card in full as its JSON (the same details the Copilot Studio
 Kit's AI validation gets), then the quick replies. A card the test filled in, pressed or picked from shows as the
@@ -195,7 +205,8 @@ model, a new `threshold=` or a new SDK version on the very chats the recordings 
   like `pass, score 4.0 (threshold 3)` and `fail, score 2.0 (threshold 3)`.
 - `pytest --rejudge --record` saves the new judge results in the recordings, in place of the old ones. The chats
   stay exactly as they were. It is also the cheap way to get a result for a judge added to a recorded test.
-- As in every run, a test stops at its first check or judge that fails, so the judges after it are not called.
+- As in every run, every check and judge of a test runs, even after one fails (unless `[run] keep_going =
+  false`).
 
 ## Exit codes
 
@@ -205,10 +216,13 @@ model, a new `threshold=` or a new SDK version on the very chats the recordings 
 | 1 | The agent failed a check or a judge. |
 | 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording. |
 | 3 | A sign-in problem, or a variable that is not set. |
-| 4 | A service problem: an agent, the judge or Dataverse could not be reached, or was throttled. |
+| 4 | A service problem: an agent, the judge or Dataverse could not be reached, or was throttled (a reply that says the agent was throttled or reached its usage limit stops its test with 4, not 1). |
 | 5 | The judge's call budget ran out. |
 
-When there are several problems, the first to fix wins, in the order 2, 3, 4, 5, then 1.
+When there are several problems, the first to fix wins, in the order 2, 3, 4, 5, then 1. pytest's own codes for
+its own problems (no test chosen, a file not found, an internal error) become 2, and so does a run stopped with
+Ctrl+C. A mistake in pytest's command line, like an unknown option, is caught by pytest before csfoundry starts,
+so it keeps pytest's 4.
 
 ## Commands
 

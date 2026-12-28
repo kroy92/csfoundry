@@ -26,7 +26,9 @@ TURNS = [
 TESTS = {
     "tests/test_policy.py::test_refund": {
         "chats": [{"agent": {"name": "policy"}, "turns": TURNS}],
-        "checks": [{"check": "expect_text_any", "result": "fail", "reason": "Expected one of: 30 days."}],
+        "checks": [
+            {"check": "expect_text_any", "result": "fail", "reason": "Expected one of: 30 days.", "critical": True}
+        ],
         "judged": [{"judge": "relevance", "result": {}, "call": "private/judge_calls/1_relevance.json"}],
         "dataverse": [],
     }

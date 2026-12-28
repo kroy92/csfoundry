@@ -17,6 +17,10 @@ from csfoundry import cards
 from csfoundry.trace import SIGN_IN_CARDS, build_trace, with_line_breaks
 from csfoundry.trace_tools import available_tools_of
 
+# What a judge's inputs say when the reply lacks what the judge needs: the judge is then not applicable
+# (judges.py notes it), which neither passes nor fails the test.
+NOT_APPLICABLE = "n/a: "
+
 
 def inputs_for(chat, name, needs, expected):
     """The inputs the judge called name needs (like ["query", "response"]), taken from the chat."""
@@ -115,8 +119,7 @@ def whole_chat_of(chat, name, needs):
         messages.append(question)
         messages.append(answer)
     if len(messages) == 0:
-        message = "judge " + name + ": the agent said nothing after its greeting"
-        raise AssertionError(message + ", so there is no chat to judge")
+        raise RuntimeError(NOT_APPLICABLE + "the agent said nothing after its greeting, so there is no chat to judge")
     return {"messages": messages}
 
 
@@ -136,8 +139,8 @@ def turn_context(citations, number, name, question):
         if citation["turn"] == number:
             parts.append(citation_text(citation))
     if len(parts) == 0:
-        message = "judge " + name + ": the reply to '" + question + "' cites no sources"
-        raise AssertionError(message + ", so there is nothing to judge it against")
+        message = NOT_APPLICABLE + "the reply to '" + question + "' cites no sources"
+        raise RuntimeError(message + ", so there is nothing to judge it against")
     return "\n\n".join(parts)
 
 
@@ -156,8 +159,8 @@ def step_citations(chat, name):
         if citation["turn"] >= chat["step_start"]:
             found.append(citation)
     if len(found) == 0:
-        raise AssertionError(
-            "judge " + name + ": the agent's reply cites no sources, so there is nothing to judge it against"
+        raise RuntimeError(
+            NOT_APPLICABLE + "the agent's reply cites no sources, so there is nothing to judge it against"
         )
     return found
 
@@ -245,9 +248,7 @@ def response_messages(chat, name):
             result = {"type": "tool_result", "tool_result": call["observation"]}
             messages.append({"role": "tool", "tool_call_id": call_id, "content": [result]})
     if name == "tool_call_accuracy" and len(messages) == 0:
-        raise AssertionError(
-            "judge tool_call_accuracy: the agent called no tool in its reply, so there is nothing to judge"
-        )
+        raise RuntimeError(NOT_APPLICABLE + "the agent called no tool in its reply, so there is nothing to judge")
     messages.append(agent_message([{"type": "text", "text": step_reply(chat)}]))
     return messages
 

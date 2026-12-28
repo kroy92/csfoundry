@@ -15,7 +15,7 @@ import random
 import time
 
 from csfoundry import agents_sdk, directline, masking, run, sign_in_app, sign_in_user
-from csfoundry.trace import with_line_breaks
+from csfoundry.trace import problem_in, with_line_breaks
 
 RECORD_AGAIN = "; record the test again with pytest --live --record"
 
@@ -89,6 +89,7 @@ def send_turn(chat, note, activity, timeout_s):
     else:
         replies = recorded_replies(chat, activity)
     chat["turns"].append({"note": note, "sent": activity, "replies": replies})
+    stop_if_throttled(replies)
     return replies
 
 
@@ -101,7 +102,18 @@ def wait_turn(chat, note, text, timeout_s):
     else:
         raise RuntimeError("setup: waiting without sending needs the Direct Line channel; the Agents SDK can't")
     chat["turns"].append({"note": note, "sent": None, "replies": replies})
+    stop_if_throttled(replies)
     return replies
+
+
+def stop_if_throttled(replies):
+    """A reply that says the agent was throttled or reached its usage limit is about capacity, not about the
+    agent, so it stops the test as a service problem (exit code 4), in a replay too."""
+    for activity in replies:
+        if activity.get("type") == "message":
+            problem = problem_in(activity.get("text") or "", 0)
+            if problem is not None and problem["kind"] == "throttled":
+                raise RuntimeError("service: the agent was throttled (" + problem["detail"] + "), so the test stopped")
 
 
 def channel_of(chat):

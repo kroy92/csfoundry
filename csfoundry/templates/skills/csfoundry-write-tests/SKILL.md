@@ -53,6 +53,11 @@ agent's reply. A check that fails says what was expected and what was found.
    `expected=False` to check that something did not happen. For anything else, use `cf.answer_text(chat)` in a
    plain `assert`.
 
+   Every check and judge runs, and the test fails at its end with each failed check listed. Give a check
+   `critical=False` when its failure should only be reported. Every test checks its chats for an On Error reply
+   at its end; a test of On Error says `cf.expect_no_error(chat, expected=False)`. A judge that can't apply
+   (no sources, no tool call) is noted as n/a, so add `cf.expect_citations` when the reply must have sources.
+
 3. **Try the checks on the replay:** `pytest`. It is free and calls nothing. A failing check shows what was
    expected and what was found; fix the check, or note that the agent is wrong.
 

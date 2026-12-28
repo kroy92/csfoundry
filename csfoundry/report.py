@@ -1,12 +1,14 @@
 """A run's reports, in its folder (runs/<when it started>/), masked like everything csfoundry writes:
 - summary.md: a few lines a person or a pipeline reads first: the mode, the exit code, and each test's result;
-- report.html: each test with its checks' and judges' reasons, and each chat as a timeline.
+- report.html: each test with its checks' and judges' reasons, and each chat as a timeline;
+- run.json: the mode, the exit code and each test's result, for a pipeline or a later report.
 A rejudge's reports also show each judge's verdict in the recording and in this run, side by side.
 JUnit XML for a pipeline comes from pytest itself: pytest --junitxml=results.xml.
 A run's private folder (the judge calls) is kept for [privacy] keep_private_days days.
 """
 
 import html
+import json
 import shutil
 import time
 
@@ -54,6 +56,25 @@ def write_reports(run_folder, mode, code_line, endings, tests):
     (run_folder / "summary.md").write_text(masking.mask_text(summary), encoding="utf-8")
     (run_folder / "report.html").write_text(page(title, header, endings, tests, run_folder, rejudged), encoding="utf-8")
     return run_folder / "report.html"
+
+
+def write_run_json(run_folder, mode, code, code_line, endings):
+    """Write run.json: the run's mode, exit code and summary line, and each test's result and exit code."""
+    run_folder.mkdir(parents=True, exist_ok=True)
+    tests = {}
+    for name in endings:
+        tests[name] = {"result": outcome_of(endings[name]), "code": endings[name]["code"]}
+    data = {"mode": mode, "exit_code": code, "summary": code_line, "tests": tests}
+    data["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    text = json.dumps(masking.mask_data(data), indent=1, ensure_ascii=False)
+    (run_folder / "run.json").write_text(text, encoding="utf-8")
+
+
+def result_text(check):
+    """A check's result as the report shows it: pass, fail, n/a, or fail (not critical)."""
+    if check["result"] == "fail" and not check.get("critical", True):
+        return "fail (not critical)"
+    return check["result"]
 
 
 def rejudged_rows(endings, tests):
@@ -170,7 +191,7 @@ def test_details(name, ending, record, run_folder):
         return "\n".join(parts)  # the test used no csfoundry step
     rows = []
     for check in record["checks"]:
-        rows.append([check["check"], check["result"], check["reason"]])
+        rows.append([check["check"], result_text(check), check["reason"]])
     parts.append(table(["Check or judge", "Result", "Reason"], rows))
     # A live run saved each judge call, its question and answer, in the run's private folder (judges.py).
     links = []

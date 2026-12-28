@@ -30,6 +30,7 @@ def test_a_live_judge_call_is_saved_and_its_recording_replays_it(monkeypatch, tm
         "check": "judge groundedness",
         "result": "pass",
         "reason": "Score 5.0 (threshold 3). Grounded in Rights.",
+        "critical": True,
     }
     saved = json.loads((tmp_path / "runs" / "test-run" / "private" / "judge_calls" / "1_groundedness.json").read_text())
     assert saved["inputs"]["context"] == "Rights: You have 14 days to cancel."
@@ -136,8 +137,11 @@ def test_judge_problems_have_kinds(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="^judge: coherence failed: made-up failure$"):
         cf.judge(chat, "coherence")
     run.RUN["judge_calls"] = 0  # the made-up budget is 2 calls
-    with pytest.raises(RuntimeError, match="^judge: relevance gave no verdict \\(not_applicable\\): Not applicable"):
-        cf.judge(chat, "relevance")
+    # A judge that finds itself not applicable neither passes nor fails the test.
+    assert cf.judge(chat, "relevance")["relevance_result"] == "not_applicable"
+    not_applicable = {"check": "judge relevance", "result": "n/a", "reason": "Not applicable: no reply"}
+    not_applicable["critical"] = False
+    assert run.current()["checks"][-1] == not_applicable
 
 
 def test_the_budget_counts_calls_to_services_only(monkeypatch, tmp_path):
@@ -170,16 +174,23 @@ def test_setup_mistakes_say_what_to_change(monkeypatch, tmp_path):
         cf.judge(greeting_only, "relevance")
 
 
-def test_the_agents_reply_must_have_what_its_judge_needs(monkeypatch, tmp_path):
-    fake_judges(monkeypatch, [])
+def test_a_judge_without_what_it_needs_is_not_applicable(monkeypatch, tmp_path):
+    asked = fake_judges(monkeypatch, [])
     fake_agent(monkeypatch, [], [[message("You can cancel within 14 days.")]])
     new_run(monkeypatch, "live", tmp_path, judged_project())
     chat = cf.start("helper")
     cf.send(chat, "How long can I cancel an order?")
-    with pytest.raises(AssertionError, match="^judge groundedness: the agent's reply cites no sources"):
-        cf.judge(chat, "groundedness")
-    with pytest.raises(AssertionError, match="^judge tool_call_accuracy: the agent called no tool in its reply"):
-        cf.judge(chat, "tool_call_accuracy")
+    # expect_citations is the check that needs sources; a judge without them can't apply, and calls nothing.
+    assert cf.judge(chat, "groundedness") is None
+    assert cf.judge(chat, "tool_call_accuracy") is None
+    assert asked == []
+    found = []
+    for check in run.current()["checks"]:
+        found.append([check["check"], check["result"], check["reason"]])
+    assert found == [
+        ["judge groundedness", "n/a", "the agent's reply cites no sources, so there is nothing to judge it against"],
+        ["judge tool_call_accuracy", "n/a", "the agent called no tool in its reply, so there is nothing to judge"],
+    ]
 
 
 def tool_event(name, step, value):

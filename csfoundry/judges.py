@@ -21,7 +21,7 @@ import json
 
 from azure.core.exceptions import ClientAuthenticationError
 
-from csfoundry import foundry_inputs, masking, project, run, sign_in_app, verdicts
+from csfoundry import checks, foundry_inputs, masking, project, run, sign_in_app, verdicts
 
 # Each judge: its evaluator in azure.ai.evaluation, its kind, and what it is given (foundry_inputs.py).
 JUDGES = {
@@ -96,17 +96,24 @@ WHOLE_CHAT_JUDGES = ["relevance", "coherence", "fluency", "groundedness", "retri
 JUDGE_AGAIN = "; judge the test again with pytest --rejudge --record"
 
 
-def judge(chat, name, threshold=None, expected=None, whole_chat=False):
+def judge(chat, name, threshold=None, expected=None, whole_chat=False, critical=True):
     """Ask the judge called name about the agent's reply to the test's latest step, or with whole_chat=True about
-    every reply in the chat. The test fails when the judge's verdict is fail. Gives back the judge's whole result
-    (a dictionary)."""
+    every reply in the chat. The test fails when the judge's verdict is fail (with critical=False that is only
+    reported). A judge that can't apply, like groundedness for a reply with no sources, is noted as not applicable
+    and calls nothing. Gives back the judge's whole result (a dictionary), or None when it did not apply."""
     check_setup(name, threshold, expected, whole_chat)
     record = run.current()
-    # The inputs come from the chat in a replay too, so a reply without citations fails the same way there.
-    if whole_chat:
-        inputs = {"conversation": foundry_inputs.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
-    else:
-        inputs = foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
+    # The inputs come from the chat in a replay too, so a reply without citations is judged the same way there.
+    try:
+        if whole_chat:
+            inputs = {"conversation": foundry_inputs.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
+        else:
+            inputs = foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
+    except RuntimeError as error:
+        if not str(error).startswith(foundry_inputs.NOT_APPLICABLE):
+            raise
+        checks.not_applicable("judge " + name, str(error)[len(foundry_inputs.NOT_APPLICABLE) :])
+        return None
     # A judge needs no secret, test user or e-mail address to judge a reply, so it is given the chat masked, the
     # way the recordings keep it (a sign-in code typed into the chat, for one).
     inputs = masking.mask_data(inputs)
@@ -117,9 +124,10 @@ def judge(chat, name, threshold=None, expected=None, whole_chat=False):
         judged = recorded_judgement(record, name, whole_chat)
     record["judged"].append(judged)
     if whole_chat:
-        verdicts.grade_whole_chat(name, judged["result"], threshold, foundry_inputs.said_by_person(inputs))
+        questions = foundry_inputs.said_by_person(inputs)
+        verdicts.grade_whole_chat(name, judged["result"], threshold, questions, critical)
     else:
-        verdicts.grade_result(name, judged["result"], threshold)
+        verdicts.grade_result(name, judged["result"], threshold, critical)
     return judged["result"]
 
 

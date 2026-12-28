@@ -33,8 +33,9 @@ This page follows one run from start to end, and names the file that does each p
    cost money. `--record` needs `--live` or `--rejudge`.
 3. **The settings.** `csfoundry.toml` is read and checked. A mistake stops the run with exit code 2. The
    project's `.env` file is read, but variables that are already set (in a pipeline) win.
-4. **The preflight** (live runs and rejudges). Every sign-in is tried without opening a chat; a rejudge tries only
-   the judge's. A problem stops the run with its exit code, before any test runs. A device-code sign-in is asked
+4. **The preflight** (live runs and rejudges), once pytest has chosen the tests. The sign-ins of the agents they
+   start (their `cf.start("...")` calls) are tried without opening a chat; a rejudge tries only the judge's. A
+   problem stops the run with its exit code, before any test runs. A device-code sign-in is asked
    for only with `pytest -s` in a terminal; otherwise the test user's sign-in must be saved first, with
    `csfoundry signin`.
 5. **Each test runs.** `cf.start` opens a chat:
@@ -42,16 +43,21 @@ This page follows one run from start to end, and names the file that does each p
    - replay and rejudge: from the test's recording, `recordings/<test file>/<test>.json`.
    Each step keeps a turn: what was sent and what the agent answered. In a replay, what the test sends must be
    what was recorded, else the test has changed and must be recorded again.
-6. **Checks and judges.** Each check grades the reply and keeps its result. A failed check raises
-   `AssertionError`, so pytest shows the reason. A judge is called in a live run and in a rejudge; a replay
-   reuses its saved result. A judge gets the reply's messages, each card in full as its JSON and the quick
+6. **Checks and judges.** Each check grades the reply and keeps its result. A failed check lets the test go on,
+   so every check and judge runs; at the test's end the plugin checks every chat for an On Error reply (unless the
+   test did) and fails the test with each failed check listed. With `[run] keep_going = false` a failed check
+   raises `AssertionError` at once. `critical=False` only reports a failure. A judge is called in a live run and
+   in a rejudge; a replay reuses its saved result. A judge that can't apply (no sources, no tool call) is noted
+   as not applicable and calls nothing. A judge gets the reply's messages, each card in full as its JSON and the quick
    replies, masked. With `whole_chat=True` it scores every turn, and the chat passes only when every turn passes.
-   A problem that is not the agent's fault raises `RuntimeError` with a kind, like `sign-in: ...`.
+   A problem that is not the agent's fault raises `RuntimeError` with a kind, like `sign-in: ...`; a reply that
+   says the agent was throttled is one (`service: ...`).
 7. **After each test.** The plugin notes how the test ended. In a recording run it saves the test's recording,
    masked, unless a problem (not the agent) stopped the test: then the old recording stays. A rejudge with
    `--record` saves only the new judge results: the recorded chats stay exactly as they were.
-8. **At the end.** The exit code comes from how the tests ended (the first problem to fix wins). The plugin
-   writes `summary.md` and `report.html` in `runs/<when it started>/`, and deletes the private folders of runs
+8. **At the end.** The exit code comes from how the tests ended (the first problem to fix wins); pytest's own
+   codes for its own problems become 2. The plugin writes `summary.md`, `report.html` and `run.json` in
+   `runs/<when it started>/`, also after Ctrl+C, and deletes the private folders of runs
    older than `[privacy] keep_private_days`. A rejudge's reports also show each judge call's verdict in the
    recording and in this run, side by side.
 
