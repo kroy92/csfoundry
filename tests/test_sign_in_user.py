@@ -82,6 +82,11 @@ def test_a_failed_sign_in_gives_microsofts_reason(monkeypatch):
     fake_msal(monkeypatch, [], {"error": "access_denied", "error_description": "The user declined."})
     with pytest.raises(RuntimeError, match="^sign-in: The user declined.$"):
         sign_in_user.get_token(agent_with("user_device_code", "Prod"), SCOPE, True)
+    # A device code nobody approved in time: MSAL's last answer is "pending", which says nothing useful.
+    pending = {"error": "authorization_pending", "error_description": "AADSTS70016: Authorization is pending."}
+    fake_msal(monkeypatch, [], pending)
+    with pytest.raises(RuntimeError, match="^sign-in: the device code was not approved in time; start the sign-in"):
+        sign_in_user.get_token(agent_with("user_device_code", "Prod"), SCOPE, True)
 
 
 def test_each_project_agent_and_user_has_its_own_cache_file(monkeypatch, tmp_path):

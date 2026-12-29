@@ -37,7 +37,7 @@ def channel_of(the_chat):
     return SimpleNamespace(send=send)
 
 
-def made_up_preflight(settings, folder, attended, agent_names=None):
+def made_up_preflight(settings, folder, attended, agent_names=None, services=None):
     return PROBLEMS
 
 

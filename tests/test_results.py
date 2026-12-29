@@ -16,7 +16,7 @@ from chat_fakes import made_chat, message, new_run
 from plugin_fakes import FAKES_TEXT, make_project, run_folder_of
 
 import csfoundry as cf
-from csfoundry import preflight
+from csfoundry import preflight, project
 
 CHECKS_TEXT = """import csfoundry as cf
 
@@ -104,6 +104,23 @@ def test_the_preflight_checks_only_the_agents_the_chosen_tests_start(tmp_path):
     assert preflight.agents_started(items) == ["policy", "orders"]
     # A chat started some other way could be with any agent, so then the preflight checks them all.
     assert preflight.agents_started([SimpleNamespace(path=first), SimpleNamespace(path=second)]) is None
+
+
+def test_the_preflight_checks_dataverse_and_app_insights_only_for_tests_that_use_them(tmp_path):
+    talks = tmp_path / "test_talks.py"
+    talks.write_text('chat = cf.start("policy")\ncf.expect_text_any(chat, ["14"])\n')
+    reads_rows = tmp_path / "test_rows.py"
+    reads_rows.write_text('chat = cf.start("orders")\ncf.expect_rows(chat, "cse_tickets?$top=1")\n')
+    asks_outcome = tmp_path / "test_outcome.py"
+    asks_outcome.write_text('chat = cf.start("policy")\ncf.expect_answer_outcome(chat, "Answered")\n')
+    assert preflight.services_used([SimpleNamespace(path=talks)]) == []
+    both = [SimpleNamespace(path=reads_rows), SimpleNamespace(path=asks_outcome)]
+    assert preflight.services_used(both) == ["dataverse", "app_insights"]
+    settings = {"agents": {}, "judge": {"endpoint": "env:JUDGE_ENDPOINT"}, "dataverse": {"url": "env:DATAVERSE_URL"}}
+    settings["app_insights"] = {"app_id": "env:APP_INSIGHTS_APP_ID"}
+    assert project.variables_of(settings, [], []) == ["JUDGE_ENDPOINT"]
+    assert project.variables_of(settings, [], ["dataverse"]) == ["JUDGE_ENDPOINT", "DATAVERSE_URL"]
+    assert project.variables_of(settings) == ["JUDGE_ENDPOINT", "DATAVERSE_URL", "APP_INSIGHTS_APP_ID"]
 
 
 def test_the_no_checks_can_check_the_opposite(monkeypatch):

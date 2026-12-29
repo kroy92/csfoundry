@@ -4,7 +4,7 @@ own exit code (exit_codes.py). Nothing here opens a chat or asks the judge to sc
 - Each agent's sign-in gives a token: MSAL, azure-identity or Direct Line (3, or 4 when a service can't be
   reached). Its sign-in cards can be answered: an SSO sign-in is saved, a manual one has a person there (3).
 - The judge's service takes its sign-in: it lists its models, which costs nothing (3, or 4).
-- Dataverse's and Application Insights' sign-ins give a token (3).
+- Dataverse's and Application Insights' sign-ins give a token (3), when the chosen tests use them.
 A rejudge (pytest --rejudge) replays the chats and calls only the judges, so its preflight checks only the judge:
 its variables and its sign-in.
 """
@@ -20,6 +20,10 @@ from csfoundry.exit_codes import problem_of_status
 # A test opens a chat with cf.start("name"): the preflight reads these to know which agents a run needs.
 START_CALL = re.compile(r"""cf\.start\(\s*["']([^"']+)["']""")
 ANY_START = re.compile(r"cf\.start\(")
+# The steps and checks that read Dataverse or Application Insights. A run whose tests use none of them doesn't need
+# those sign-ins: a pipeline may run only some of a project's tests.
+DATAVERSE_CALL = re.compile(r"cf\.(read_rows|expect_rows|expect_no_rows|expect_balanced)\(")
+APP_INSIGHTS_CALL = re.compile(r"cf\.expect_answer_outcome\(")
 
 
 def run_preflight(settings, folder, attended):
@@ -35,10 +39,11 @@ def run_preflight(settings, folder, attended):
     return exit_codes.first_to_fix(codes)
 
 
-def preflight(settings, folder, attended, agent_names=None):
+def preflight(settings, folder, attended, agent_names=None, services=None):
     """Check a project before its first chat: every agent, or with agent_names only those (the ones the selected
-    tests start). Gives back the problems, each as [exit code, words]."""
-    problems = variables_not_set(project.variables_of(settings, agent_names))
+    tests start), and Dataverse and Application Insights, or with services only those the selected tests use.
+    Gives back the problems, each as [exit code, words]."""
+    problems = variables_not_set(project.variables_of(settings, agent_names, services))
     # Without its variables no sign-in can work, so the rest waits until they are set.
     if len(problems) > 0:
         return problems
@@ -50,13 +55,13 @@ def preflight(settings, folder, attended, agent_names=None):
         problem = judge_problem(settings["judge"])
         if problem != "":
             problems.append([exit_codes.code_of(problem), "Judge: " + problem])
-    if "dataverse" in settings:
+    if "dataverse" in settings and (services is None or "dataverse" in services):
         try:
             dataverse_token(settings["dataverse"])
         except RuntimeError as error:
             problems.append([exit_codes.code_of(str(error)), "Dataverse: " + str(error)])
     # Application Insights' sign-in, for expect_answer_outcome: a token, without reading anything.
-    if "app_insights" in settings:
+    if "app_insights" in settings and (services is None or "app_insights" in services):
         try:
             sign_in_app.service_token(settings["app_insights"], "https://api.applicationinsights.io/.default")
         except RuntimeError as error:
@@ -71,9 +76,11 @@ def before_calls(items, attended):
         return exit_codes.PASSED, ""
     if run.is_live():
         names = None
+        services = None
         if items is not None:
             names = agents_started(items)
-        problems = preflight(run.RUN["settings"], run.RUN["folder"], attended, names)
+            services = services_used(items)
+        problems = preflight(run.RUN["settings"], run.RUN["folder"], attended, names, services)
     else:
         # A rejudge replays the chats, so only the judge needs checking.
         problems = judge_preflight(run.RUN["settings"])
@@ -85,15 +92,33 @@ def before_calls(items, attended):
     return exit_codes.first_to_fix(codes), "\n".join(lines)
 
 
-def agents_started(items):
-    """The agents the chosen tests' files start with cf.start("..."). None (every agent) when a file starts a chat
-    some other way, like cf.start(name), or when none is found."""
-    names = []
+def files_of(items):
+    """The files the chosen tests are in, each once."""
     files = []
     for item in items:
         if str(item.path) not in files:
             files.append(str(item.path))
-    for file in files:
+    return files
+
+
+def services_used(items):
+    """The services the chosen tests' files use: "dataverse" when one calls a Dataverse step or check, and
+    "app_insights" when one calls expect_answer_outcome."""
+    services = []
+    for file in files_of(items):
+        text = Path(file).read_text(encoding="utf-8")
+        if DATAVERSE_CALL.search(text) and "dataverse" not in services:
+            services.append("dataverse")
+        if APP_INSIGHTS_CALL.search(text) and "app_insights" not in services:
+            services.append("app_insights")
+    return services
+
+
+def agents_started(items):
+    """The agents the chosen tests' files start with cf.start("..."). None (every agent) when a file starts a chat
+    some other way, like cf.start(name), or when none is found."""
+    names = []
+    for file in files_of(items):
         text = Path(file).read_text(encoding="utf-8")
         found = START_CALL.findall(text)
         if len(found) != len(ANY_START.findall(text)):

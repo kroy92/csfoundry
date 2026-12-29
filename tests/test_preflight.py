@@ -194,6 +194,12 @@ def test_refused_app_judge_and_dataverse_sign_ins_give_3(monkeypatch, tmp_path):
         [3, "Judge: " + REFUSED],
         [3, "Dataverse: " + REFUSED],
     ]
+    # Tests that read nothing from Dataverse don't need its sign-in, or its variable (a pipeline may run only them).
+    monkeypatch.delenv("DATAVERSE_URL")
+    assert preflight.preflight(settings, tmp_path, False, None, []) == [
+        [3, "Agent helper: " + REFUSED],
+        [3, "Judge: " + REFUSED],
+    ]
 
 
 def test_a_judge_service_that_refuses_the_sign_in_gives_3(monkeypatch, tmp_path):

@@ -58,6 +58,9 @@ def device_code_sign_in(app, scope):
 def checked_token(app, result, user):
     """The token of a new sign-in, if it was the test user's. Another account is refused and forgotten."""
     if "access_token" not in result:
+        # When nobody approves a device code in time, MSAL gives back the last thing it heard: still pending.
+        if result.get("error") in ["authorization_pending", "expired_token"]:
+            raise RuntimeError("sign-in: the device code was not approved in time; start the sign-in again")
         raise RuntimeError("sign-in: " + str(result.get("error_description", result.get("error"))))
     signed_in = result.get("id_token_claims", {}).get("preferred_username", "")
     if signed_in.lower() != user.lower():

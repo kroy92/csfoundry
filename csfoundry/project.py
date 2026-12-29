@@ -121,16 +121,20 @@ def service_variables(table):
     return env_names(table) + READ_BY_ITSELF.get(table.get("auth", "azure_cli"), [])
 
 
-def variables_of(settings, agent_names=None):
+def variables_of(settings, agent_names=None, services=None):
     """Every variable the project uses, each once, in the order they are named. With agent_names, only those
-    agents' variables (and the judge's and Dataverse's)."""
+    agents' variables, and with services (like ["dataverse"]) only those of Dataverse and Application Insights;
+    the judges' always."""
     names = []
     for name in settings.get("agents", {}):
         if agent_names is None or name in agent_names:
             names = names + agent_variables(settings["agents"][name])
     for table in ["judge", "dataverse", "content_safety", "app_insights"]:
-        if table in settings:
-            names = names + service_variables(settings[table])
+        if table not in settings:
+            continue
+        if services is not None and table in ["dataverse", "app_insights"] and table not in services:
+            continue
+        names = names + service_variables(settings[table])
     for name in settings.get("judges", {}):
         names = names + service_variables(settings["judges"][name])
     unique = []

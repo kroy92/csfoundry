@@ -38,7 +38,7 @@ def test_another_ticket():
 # The preflight writes a line each time it runs, so the test can count them.
 COUNTED_PREFLIGHT = """
 
-def counted_preflight(settings, folder, attended, agent_names=None):
+def counted_preflight(settings, folder, attended, agent_names=None, services=None):
     with open("preflights.txt", "a", encoding="utf-8") as file:
         file.write(str(agent_names) + "\\n")
     return []
