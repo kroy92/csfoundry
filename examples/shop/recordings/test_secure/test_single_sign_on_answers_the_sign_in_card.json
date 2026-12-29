@@ -1,0 +1,190 @@
+{
+ "test": "tests/test_secure.py::test_single_sign_on_answers_the_sign_in_card",
+ "chats": [
+  {
+   "agent": "secure",
+   "seed": 65464,
+   "turns": [
+    {
+     "note": "open a new chat",
+     "sent": null,
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000001",
+       "timestamp": "2026-12-29T06:29:36.9841461Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Secure",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello! To be able to help you, I'll need you to sign in.",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000000",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 3006
+      },
+      {
+       "type": "message",
+       "id": "<conversation>|0000002",
+       "timestamp": "2026-12-29T06:29:37.0197182Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Secure",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "attachments": [
+        {
+         "contentType": "application/vnd.microsoft.card.oauth",
+         "content": {
+          "text": "To continue, please login",
+          "connectionName": "<id-2>",
+          "tokenExchangeResource": {
+           "id": "<id-3>",
+           "uri": "api://<id-4>/csevals.sso",
+           "providerId": "<id-5>"
+          },
+          "tokenPostResource": {},
+          "buttons": [
+           {
+            "type": "signin",
+            "title": "Login",
+            "text": "To continue, please login",
+            "value": "https://token.botframework.com/api/oauth/signin?signin=394ccaa304a5435e9a0771929ab7e236"
+           }
+          ]
+         }
+        }
+       ],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000000",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 3006
+      }
+     ]
+    },
+    {
+     "note": "sign in with SSO",
+     "sent": {
+      "type": "invoke",
+      "name": "signin/tokenExchange",
+      "value": {
+       "id": "<id-3>",
+       "connectionName": "<id-2>",
+       "token": "<token>"
+      }
+     },
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000004",
+       "timestamp": "2026-12-29T06:29:47.0005632Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Secure",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Hello, I'm CSE-Secure. How can I help?",
+       "speak": "Hello and thank you for calling CSE-Secure, powered by generative AI. How may I help you today?",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000000",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 6459
+      }
+     ]
+    },
+    {
+     "note": "type 'Am I signed in?'",
+     "sent": {
+      "type": "message",
+      "text": "Am I signed in?"
+     },
+     "replies": [
+      {
+       "type": "message",
+       "id": "<conversation>|0000006",
+       "timestamp": "2026-12-29T06:29:54.2950252Z",
+       "channelId": "directline",
+       "from": {
+        "id": "<id-1>",
+        "name": "CSE-Secure",
+        "role": "bot"
+       },
+       "conversation": {
+        "id": "<conversation>"
+       },
+       "textFormat": "markdown",
+       "membersAdded": [],
+       "membersRemoved": [],
+       "reactionsAdded": [],
+       "reactionsRemoved": [],
+       "text": "Signed in: yes",
+       "inputHint": "acceptingInput",
+       "attachments": [],
+       "entities": [],
+       "channelData": {
+        "feedbackLoop": {
+         "type": "default"
+        }
+       },
+       "replyToId": "<conversation>|0000005",
+       "listenFor": [],
+       "textHighlights": [],
+       "received_ms": 3102
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "judged": [],
+ "dataverse": []
+}

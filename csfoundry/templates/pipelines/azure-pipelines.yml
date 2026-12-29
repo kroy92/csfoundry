@@ -4,6 +4,8 @@
 
 trigger: none
 
+# GitHub runs this for pull requests. Azure Repos ignores it: give main a build-validation branch policy that
+# runs this pipeline (Repos > Branches > main > Branch policies).
 pr:
   branches:
     include:
@@ -87,6 +89,9 @@ stages:
                 - script: python -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ "csfoundry @ $(csfoundrySource)"
                   displayName: Install csfoundry
 
+                # The judge, Dataverse and Application Insights sign in with auth = "azure_pipelines". To keep
+                # auth = "azure_cli" instead, run the next two steps inside the AzureCLI@2 task with the service
+                # connection (csfoundry's own pipelines/example-live.yml does).
                 # Variables, sign-ins and the judge, before any chat. Its exit code says what to fix. Azure Pipelines
                 # gives a script its secret variables only when they are named, so each one the project uses is here.
                 - script: csfoundry check $(project) --preflight

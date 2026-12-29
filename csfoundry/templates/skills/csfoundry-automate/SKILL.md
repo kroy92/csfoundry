@@ -40,11 +40,18 @@ The five skills, in order: csfoundry-setup → csfoundry-explore → csfoundry-w
 
    The judge and Dataverse sign in with `auth = "azure_pipelines"`.
 
+   - In Azure Repos, pull requests run the replay only through a build-validation branch policy on main: the
+     `pr:` trigger works for GitHub only.
+   - To keep the judge's `auth = "azure_cli"`, run the live steps inside `AzureCLI@2` with the service
+     connection. To run only some tests live, run `python -m pytest <test files> --live` from the project's
+     folder: the preflight checks only what they use.
+
 3. **List what only the person can do,** then wait: the service connection, a variable group linked to Key Vault
    with every variable in `.env.example`, the environment, and for `user_cached` the agent pool.
 
 4. **One live run at a time:** give the pipeline's environment an Exclusive lock check, so two runs never share
-   the agent's message limit. Tests that change data run live only within `[limits] max_write_tests_per_run`.
+   the agent's message limit. People testing the agent at the same time share it too, and can get a night's run
+   throttled (exit code 4). Tests that change data run live only within `[limits] max_write_tests_per_run`.
    Cap what a night may spend on judges with `[judge] max_calls_per_run` and `max_tokens_per_run`; a run that
    reaches either ends with exit code 5.
 

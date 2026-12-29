@@ -49,6 +49,9 @@ reads the run every 20 seconds until it has finished, and makes a run named `bui
 test case, with each method as a check: Pass, Fail, or n/a for Invalid. A method's Error stops its test as a service
 problem (exit code 4), because it is not the agent's failure. The command ends with the run's exit code.
 
+csfoundry's own run on CSE-Policy's draft (2026-12-29) gave two passes, one failure (General quality's abstention
+and relevance) and one test stopped by a method's Error, with no reason given: exit code 4, as designed.
+
 What csevals learned with the same API: the published agent may fail every case with "SystemError" while the
 draft passes, so csfoundry runs the draft unless asked; the API gives no question and no answer text, only each
 test case's id and the methods' results; and Microsoft's limits are one run at a time and 20 runs per agent a day,

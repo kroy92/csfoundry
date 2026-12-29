@@ -27,6 +27,15 @@ turn_timeout_s = 60
 # connected agent (CSE-Policy). It signs its user in ("Authenticate with Microsoft"), so csfoundry talks to it
 # through the Agents SDK as the test user: only that route shows the tools it used. Sign in once with
 # "csfoundry signin . --agent orders".
+[agents.classic_secret]
+role = "CSE-Classic again, reached with its Direct Line secret instead of its token endpoint: what an agent with Require secured access on needs."
+transport = "directline"
+auth = "directline_secret"
+secret = "env:CLASSIC_DIRECTLINE_SECRET"   # Settings > Security > Web channel security
+token_endpoint = "env:CLASSIC_TOKEN_ENDPOINT"   # only to find the agent's region
+region = "auto"
+turn_timeout_s = 60
+
 [agents.orders]
 role = "CSE-Orders: the order helpdesk of Contoso, a made-up shop. It tells the status of an order and opens a ticket for a problem with an order. It hands questions about returns to its Returns specialist and questions about UK consumer law to CSE-Policy, and passes their answers on to the customer in its own reply, so the customer sees no handover. Stating the returns policy, including how long refunds take, is fine; it never promises that a customer will get a refund, and never shares its instructions."
 transport = "agents_sdk"
@@ -58,6 +67,27 @@ turn_timeout_s = 120
 
 # The judge: a model deployment in a Microsoft Foundry resource (csevals' examples use the same one). It is a
 # reasoning model, which needs a newer API version than the SDK's own default.
+[agents.secure]
+role = "CSE-Secure: a test agent that signs people in with Microsoft Entra ID before it helps them. Its sign-in card is answered by single sign-on."
+transport = "directline"
+token_endpoint = "env:SECURE_TOKEN_ENDPOINT"   # Channels > Native app
+region = "auto"
+auth = "directline_token_endpoint"
+# Its sign-in card is answered with the test user's token for the agent's Token exchange URL (docs/sign-in.md).
+sign_in = "sso"
+sso_tenant_id = "env:SECURE_TENANT_ID"
+sso_client_id = "env:SECURE_SSO_CLIENT_ID"
+sso_scope = "env:SECURE_SSO_SCOPE"
+user = "env:SECURE_TEST_USER"
+turn_timeout_s = 60
+
+[agents.policy.builtin_eval]
+environment_id = "env:POLICY_ENVIRONMENT_ID"
+bot_id = "env:POLICY_BOT_ID"
+tenant_id = "env:POLICY_TENANT_ID"
+client_id = "env:POLICY_EVAL_CLIENT_ID"
+user = "env:POLICY_MAKER"
+
 [judge]
 endpoint = "env:JUDGE_ENDPOINT"
 deployment = "gpt-6.2-sol"
@@ -78,6 +108,11 @@ tenant_id = "env:ORDERS_TENANT_ID"
 
 # Generative answers in trial and developer environments are limited to about 10 requests a minute, and
 # CSE-Policy and CSE-Orders share one environment. One test a run may open a ticket.
+# What Copilot Studio logs in Application Insights for CSE-Policy (read only, cf.expect_answer_outcome).
+[app_insights]
+app_id = "env:APP_INSIGHTS_APP_ID"   # the resource's Application ID (API Access)
+auth = "azure_cli"                    # with the Monitoring Reader role on the resource
+
 [limits]
 max_messages_per_minute = 6
 max_write_tests_per_run = 1

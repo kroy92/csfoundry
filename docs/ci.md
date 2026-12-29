@@ -45,6 +45,28 @@ marked "yours" in it.
 | An app (`app_azure_pipelines`) | Any agent pool; a service connection with workload identity federation, its ids as variables. No stored secret. |
 | The judge, Dataverse and Application Insights (`auth = "azure_pipelines"`) | The same kind of service connection, with only the roles they need. |
 
+### What a real live run taught (the example's `pipelines/example-live.yml`)
+
+The example project runs live every night in Azure DevOps, as `pipelines/example-live.yml`. It follows the live stage
+above, and it showed these:
+
+- **Pull requests in Azure Repos.** Azure Repos ignores a pipeline's `pr:` trigger: a pull request runs the replay
+  only through a build-validation branch policy on main (Repos > Branches > main > Branch policies). GitHub uses the
+  trigger.
+- **The judge without `azure_pipelines` settings.** Keep `auth = "azure_cli"` in `csfoundry.toml` and run the live
+  step inside the `AzureCLI@2` task with the service connection: it signs the Azure CLI in, and the judge's sign-in
+  works as it does on a laptop. The service connection can use a user-assigned managed identity with a federated
+  credential, given only the judge's roles (Cognitive Services OpenAI User on the judge's resource, and Foundry User
+  for the safety judges' project).
+- **Only some tests live.** From the project's folder, `python -m pytest tests/test_policy.py tests/test_classic.py
+  --live` runs just those files; the preflight then checks only the agents and services they use. The example runs
+  its Direct Line agents only, because the Agents SDK agents need a saved user sign-in on a self-hosted agent.
+- **The first run asks for permission** to use the variable group, the service connection and the environment.
+  Permit them once on the run's page, or beforehand (Pipelines > the resource > Pipeline permissions).
+- **The environment's message limit is shared.** The Exclusive lock keeps two pipeline runs apart, but people
+  testing the agents at the same time share the environment's limit too. Their messages can get the night's run
+  throttled: exit code 4, a service problem, not the agent's failure.
+
 Each pipeline run starts with an empty `runs` folder, so the trend in its report has one row. Keep the trend with
 the reports artifacts, or run live from one self-hosted agent whose workspace is kept.
 

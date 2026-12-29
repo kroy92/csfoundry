@@ -17,6 +17,12 @@ The first version, built as the code-first sister of csevals.
 - Tests that change data (`cf.writes`) within limits, and checks of what a chat saved in Dataverse
   (`cf.expect_rows`, `cf.expect_no_rows`, `cf.expect_balanced`).
 - Repeats and flaky tests, known defects, severity, and the triage of judged scores.
+- Proved live on the public sample agents: a sign-in card answered by single sign-on (CSE-Secure), a Direct Line
+  secret, `csfoundry builtin-eval` and `cf.expect_answer_outcome` (Application Insights). csfoundry's CI and the
+  example's nightly live run (`pipelines/example-live.yml`) run in Azure DevOps.
+- The preflight checks Dataverse and Application Insights only for tests that use them, so a pipeline can run
+  only some tests live. `csfoundry selftest` works in a fresh checkout, and a device code nobody approved in time
+  says so.
 - Files attached to a message, as a chat window sends them: `cf.send(chat, text, files=[...])`. Direct Line
   uploads them, the Agents SDK sends them inside the message, and recordings keep only each file's name, type,
   size and sha256.

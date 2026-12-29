@@ -80,9 +80,10 @@ Then, in `my-agent-tests`:
 5. From then on, `csfoundry run .` (or `pytest`) replays them.
 
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
-[examples/shop](examples/shop) tests four public sample agents: CSE-Policy and CSE-Classic over Direct Line,
-and CSE-Orders and CSE-Copilot (built on the Microsoft Copilot harness) over the Agents SDK as a signed-in test
-user. Its 34 tests were recorded live, and replay offline.
+[examples/shop](examples/shop) tests five public sample agents: CSE-Policy, CSE-Classic (by its token endpoint
+and by its Direct Line secret) and CSE-Secure (a sign-in card answered by single sign-on) over Direct Line, and
+CSE-Orders and CSE-Copilot (built on the Microsoft Copilot harness) over the Agents SDK as a signed-in test user.
+Its 37 tests were recorded live, and replay offline.
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 
@@ -397,7 +398,10 @@ evaluators keep their own limit (10 minutes, with retries).
   chat's latest generative answer, like "Filtered by content moderation": what the chat itself can't show, like the
   Copilot Studio Kit's Generative answers outcome. Telemetry comes a few minutes late, so it reads again every 30
   seconds for up to `wait_s`. A failed check shows the Result it found, so the words of each outcome are easy to
-  learn. It needs `[app_insights]`, read only:
+  learn. Only a generative answers node logs the event: with generative orchestration, an answer the orchestrator
+  gives from its knowledge logs none, while a question its knowledge can't answer reaches Conversational
+  boosting, whose node logs "No Search Results" (seen live, `examples/shop/tests/test_answer_outcomes.py`). It
+  needs `[app_insights]`, read only:
 
 ```toml
 [app_insights]

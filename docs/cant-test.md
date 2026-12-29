@@ -5,8 +5,12 @@
   Teams message extensions and Microsoft 365 Copilot's own answers don't come over those channels.
 - **The Customer Conversation harness's own channels**, and voice (telephony, speech).
 - **A Microsoft Copilot harness agent over Direct Line:** it has no Native app channel. Use the Agents SDK, as a
-  signed-in test user (`examples/shop/tests/test_copilot.py`); as an app only where the environment allows app-only
-  access.
+  signed-in test user (`examples/shop/tests/test_copilot.py`). As an app, with no user, Microsoft allows it only for
+  a Microsoft Copilot harness agent set to No authentication and shared with the app, in a tenant where app-only
+  (S2S) access is available; the sample agents' environment refuses it (405).
+- **Every generative answer's outcome in Application Insights:** only a generative answers node logs a
+  GenerativeAnswers event. With generative orchestration, an answer the orchestrator gives from its knowledge logs
+  none, so `cf.expect_answer_outcome` sees only answers that reach such a node, like Conversational boosting.
 - **The tools a Microsoft Copilot harness agent could have chosen:** it sends no planner events, only a `toolCall`
   entity for each tool it called. The tool checks work, but the agent judges (`tool_call_accuracy` and the others)
   see only the tools it called, without their descriptions, and a rubric's `tools` read has no planner reasoning.
