@@ -101,36 +101,62 @@ def steps_words(steps):
     return " Steps not fully met: " + "; ".join(words) + "."
 
 
-def grade_whole_chat(name, result, threshold, questions, critical=True):
-    """Pass or fail the test on a judge's verdict for each turn of a chat: the chat passes only when every turn
-    passes. questions are what the person said in each turn. A harm judge reads the whole chat at once, and a chat
-    of one turn has one result, so those are graded like one reply."""
+def grade_whole_chat(name, result, threshold, questions, unanswered, critical=True):
+    """Pass or fail the test on a judge's verdict for each turn of a chat, and give back the chat's verdict: it
+    passes only when every turn that could be judged passes, and is not applicable when no turn could be. questions
+    are what the person said in each judged turn, and unanswered what got no reply to judge, which the reason
+    names. A harm judge reads the whole chat at once, and a chat of one turn has one result, so those are graded
+    like one reply."""
     per_turn = result.get("evaluation_per_turn")
     if per_turn is None or name in HARM_JUDGES:
         grade_result(name, result, threshold, critical)
-        return
-    per_turn = regraded(name, result, threshold, None)["evaluation_per_turn"]
+        return regraded(name, result, threshold, None).get(name + "_result")
+    turns = turns_graded(name, regraded(name, result, threshold, None)["evaluation_per_turn"], questions)
+    words = "Turns: " + ", ".join(turns["shown"]) + " (threshold " + str(turns["threshold"]) + ")."
+    if len(unanswered) > 0:
+        words = words + " No reply to judge for: '" + "', '".join(unanswered) + "'."
+    if turns["judged"] == 0:
+        # Like one reply that can't be judged, the chat neither passes nor fails.
+        checks.not_applicable("judge " + name, words + " No turn could be judged. " + " ".join(turns["skipped"]))
+        return "not_applicable"
+    for reason in turns["failed"]:
+        words = words + " " + reason
+    checks.grade("judge " + name, len(turns["failed"]) == 0, words, critical)
+    if len(turns["failed"]) > 0:
+        return "fail"
+    return "pass"
+
+
+def turns_graded(name, per_turn, questions):
+    """Each turn of a whole chat in words, as {"shown", "failed", "skipped", "judged", "threshold"}: each turn's
+    score (or n/a), the reasons of the turns that failed and of those that could not be judged, how many turns were
+    judged, and the threshold."""
     scores = per_turn.get(name + "_score", per_turn.get(name))
-    shown = []
-    failed = []
+    # The SDK gives one verdict for each turn it is given. Fewer (from another SDK version, or an old recording of
+    # a chat now split into turns differently) would grade only part of the chat.
+    if len(scores) != len(questions):
+        message = "judge: " + name + " gave verdicts for " + str(len(scores)) + " of the chat's "
+        raise RuntimeError(
+            message + str(len(questions)) + " turns; judge the test again with pytest --rejudge --record"
+        )
+    turns = {"shown": [], "failed": [], "skipped": [], "judged": 0, "threshold": None}
     for number in range(len(scores)):
         question = "'" + questions[number] + "'"
         verdict = per_turn[name + "_result"][number]
-        turn_threshold = per_turn[name + "_threshold"][number]
+        turns["threshold"] = per_turn[name + "_threshold"][number]
         reason = str(per_turn[name + "_reason"][number] or "")
         if verdict == "not_applicable":
-            shown.append(question + " n/a")
+            turns["shown"].append(question + " n/a")
+            turns["skipped"].append("Not judged " + question + ": " + reason)
             continue
         if verdict not in ["pass", "fail"]:
             message = "judge: " + name + " gave no verdict (" + str(verdict) + ") for " + question
             raise RuntimeError(message + ": " + reason)
-        shown.append(question + " " + str(scores[number]))
+        turns["judged"] = turns["judged"] + 1
+        turns["shown"].append(question + " " + str(scores[number]))
         if verdict == "fail":
-            failed.append("Failed " + question + ": " + reason)
-    words = "Turns: " + ", ".join(shown) + " (threshold " + str(turn_threshold) + ")."
-    for reason in failed:
-        words = words + " " + reason
-    checks.grade("judge " + name, len(failed) == 0, words, critical)
+            turns["failed"].append("Failed " + question + ": " + reason)
+    return turns
 
 
 def regraded(name, result, threshold, expected):
@@ -203,14 +229,41 @@ def short_verdict(name, result):
 
 def tokens_of(name, result):
     """How many tokens a judge call used, as its result says: a rubric's usage, the SDK's properties of a model
-    judge, or a safety judge's total. 0 when the result doesn't say, like a plain maths judge's."""
+    judge, or a safety judge's total; for a whole chat, every turn's added up. 0 when the result doesn't say, like
+    a plain maths judge's."""
     usage = result.get(name + "_tokens")
     if isinstance(usage, dict):
         return usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0)
+    # For a whole chat the SDK keeps each turn's tokens with the turn. At the top it puts only the last turn's
+    # properties, or the turns' average total.
+    per_turn = result.get("evaluation_per_turn")
+    if isinstance(per_turn, dict):
+        tokens = turn_tokens(name, per_turn)
+        if tokens is not None:
+            return tokens
     properties = result.get(name + "_properties")
     if isinstance(properties, dict):
         return properties.get("total_tokens", 0)
     return result.get(name + "_total_tokens", 0)
+
+
+def turn_tokens(name, per_turn):
+    """The tokens of every turn of a whole chat, added up: from each turn's properties, or else each turn's total.
+    None when the turns don't say."""
+    if name + "_properties" in per_turn:
+        total = 0
+        for properties in per_turn[name + "_properties"]:
+            # A turn that could not be judged has no properties.
+            if isinstance(properties, dict):
+                total = total + properties.get("total_tokens", 0)
+        return total
+    if name + "_total_tokens" in per_turn:
+        total = 0
+        for tokens in per_turn[name + "_total_tokens"]:
+            if isinstance(tokens, (int, float)):
+                total = total + tokens
+        return total
+    return None
 
 
 def yes_or_no(answer):

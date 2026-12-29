@@ -5,10 +5,20 @@ test's recording instead of calling it.
 
 import json
 
-from csfoundry import masking, run, shared
+from csfoundry import masking, run, shared, whole_chats
 
 # What a replay says when its judge calls don't match the recording (the chats did, by then).
 JUDGE_AGAIN = "; judge the test again with pytest --rejudge --record"
+
+
+def calls_needed(kind, inputs):
+    """How many calls to a service a judge of this kind (a built-in judge's, or a rubric's) makes: a model judge of
+    a whole chat calls once for each turn, content safety rates each message, and every other judge calls once."""
+    if kind == "content_safety":
+        return len(inputs["messages"])
+    if kind == "model" and "conversation" in inputs:
+        return len(whole_chats.said_by_person(inputs))
+    return 1
 
 
 def count_calls(calls):

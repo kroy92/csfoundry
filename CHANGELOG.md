@@ -10,6 +10,20 @@
 - Rubrics with plain-text labels, and every other rubric, give their judge the same words as before, so
   existing projects and recordings don't change.
 
+Fixes, for any agent's chats:
+
+- A whole chat: a reply that comes in a later `cf.wait_for_text` is judged with what was sent before it, and its
+  citations are that reply's sources. Before, it was added to the previous answer.
+- A whole chat: a message the agent gave no reply to judge is named in the check's reason ("No reply to judge
+  for: ..."). A chat where no turn could be judged is n/a, not a pass. Verdicts for fewer turns than were sent stop
+  the test with "judge the test again with pytest --rejudge --record".
+- When a step got no reply to judge, `relevance`, `coherence` and `fluency` fail with "The agent sent no reply to
+  judge.", calling nothing. Before, the SDK stopped the test with "Response string cannot be empty".
+- `cf.judge` gives back the result as its check graded it: a replay's new `threshold=` or `expected=`, and for a
+  whole chat the chat's verdict at the top (the SDK puts its last turn's there).
+- A whole chat's tokens are every turn's, added up. Before, only one turn's were counted. Live runs and rejudges
+  now report and limit the true count, so raise `[judge] max_tokens_per_run` if a run now stops on it.
+
 ## 0.1.0 (2026-12-29)
 
 The first version, built as the code-first sister of csevals.

@@ -211,6 +211,10 @@ SDK evaluator about the reply to the test's latest step. The test fails when its
 and reason. A judge that can't apply, like groundedness for a reply with no sources or tool_call_accuracy for a
 reply with no tool call, is noted as not applicable (n/a) with the reason, calls nothing and fails nothing: use
 `expect_citations` when the reply must have sources. So is a judge whose own result says it is not applicable.
+When the step got no reply to judge (the agent said nothing, or sent only a sign-in card), `relevance`,
+`coherence` and `fluency` fail with "The agent sent no reply to judge.", calling nothing: the SDK can't judge an
+empty reply. `cf.judge` gives back the judge's result as the check graded it, so a replay's new `threshold=` or
+`expected=` shows there too.
 
 The judge gets the agent's messages, then each card in full as its JSON (the same details the Copilot Studio
 Kit's AI validation gets), then the quick replies. A card the test filled in, pressed or picked from shows as the
@@ -221,10 +225,18 @@ gets the chat masked, as the recordings keep it.
 cf.judge(chat, "relevance", whole_chat=True)
 ```
 
-With `whole_chat=True` the judge looks at every reply in the chat, not only the latest (the greeting and steps the
-agent said nothing to are left out). `relevance`, `coherence`, `fluency`, `groundedness` and `retrieval` score
-each turn, one model call a turn, and the chat passes only when every turn passes; the reason names each turn's
-score and why a turn failed. The four harm judges read the whole chat at once and give it one score.
+With `whole_chat=True` the judge looks at every reply in the chat, not only the latest, without the greeting. A
+reply that came in a later `cf.wait_for_text` belongs to what was sent before it. `relevance`, `coherence`,
+`fluency`, `groundedness` and `retrieval` score each turn, one model call a turn, and the chat passes only when
+every turn passes; the reason names each turn's score and why a turn failed. The four harm judges read the whole
+chat at once and give it one score.
+
+- A message the agent gave no reply to judge isn't judged (the SDK pairs each message with a reply), and the
+  reason names it, like "No reply to judge for: 'And returns?'". It doesn't fail the chat, as silence is right
+  after an event, a sign-in card or the chat's end: check a step's reply with a plain check, or judge that step on
+  its own.
+- A chat where no turn could be judged is n/a, like one reply. At the top of the result `cf.judge` gives back,
+  `<name>_result` is the chat's verdict; each turn's is in `evaluation_per_turn`.
 
 | Kind | Judges | What they need |
 |---|---|---|

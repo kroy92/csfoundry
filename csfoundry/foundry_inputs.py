@@ -8,7 +8,7 @@
   calls, their results and its answer;
 - tool_definitions: the tools the agent could use, from its planner, and any other tool it called;
 - for document_retrieval: the documents the agent cited, in order, and the test's relevance label for each;
-- for a whole chat: the SDK's conversation, each thing sent and the reply to it (whole_chat_of).
+- for a whole chat: the SDK's conversation, each thing sent and the reply to it (whole_chats.py).
 """
 
 import json
@@ -92,59 +92,6 @@ def step_reply(chat):
         for activity in turn["replies"]:
             replies.append(activity)
     return reply_for_judges(replies)
-
-
-def whole_chat_of(chat, name, needs):
-    """The whole chat as the SDK's conversation, for a judge that scores every turn: each thing sent and the
-    agent's reply to it, with the text that reply cites as its context when the judge needs one. The greeting is
-    left out: the SDK wants each turn to start with the person."""
-    citations = build_trace(chat["turns"])["citations"]
-    messages = []
-    for number in range(1, len(chat["turns"])):
-        turn = chat["turns"][number]
-        reply = reply_for_judges(turn["replies"])
-        if reply == "":
-            continue  # the agent said nothing, like after the chat's end
-        if turn.get("sent") is None and len(messages) > 0:
-            # A wait sends nothing: what came is more of the reply before it.
-            messages[-1]["content"] = messages[-1]["content"] + "\n" + reply
-            continue
-        question = {"role": "user", "content": said_in(turn)}
-        answer = {"role": "assistant", "content": reply}
-        if "context" in needs:
-            context = turn_context(citations, number, name, said_in(turn))
-            # The SDK reads the sources from the reply, but retrieval judges no reply, so it reads them from the
-            # question.
-            if "response" in needs:
-                answer["context"] = context
-            else:
-                question["context"] = context
-        messages.append(question)
-        messages.append(answer)
-    if len(messages) == 0:
-        raise RuntimeError(NOT_APPLICABLE + "the agent said nothing after its greeting, so there is no chat to judge")
-    return {"messages": messages}
-
-
-def said_by_person(inputs):
-    """What the person said in each turn of a whole chat's inputs, in order."""
-    said = []
-    for message in inputs["conversation"]["messages"]:
-        if message["role"] == "user":
-            said.append(message["content"])
-    return said
-
-
-def turn_context(citations, number, name, question):
-    """The text of the sources cited in one turn's reply, one source a paragraph."""
-    parts = []
-    for citation in citations:
-        if citation["turn"] == number:
-            parts.append(citation_text(citation))
-    if len(parts) == 0:
-        message = NOT_APPLICABLE + "the reply to '" + question + "' cites no sources"
-        raise RuntimeError(message + ", so there is nothing to judge it against")
-    return "\n\n".join(parts)
 
 
 def citation_text(citation):

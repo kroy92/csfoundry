@@ -60,16 +60,18 @@ def test_a_fail_verdict_fails_the_test_and_a_replay_can_try_a_new_threshold(monk
 def test_the_reports_show_the_verdict_a_replay_graded(monkeypatch, tmp_path):
     fake_judges(monkeypatch, [scored("relevance", 4.0, "pass", "On topic.")])
     chat = answered_chat(monkeypatch, tmp_path, "live")
-    cf.judge(chat, "relevance")
+    assert cf.judge(chat, "relevance")["relevance_result"] == "pass"
     recordings.save(recordings.path_of(tmp_path, run.test_name()), run.current())
     chat = answered_chat(monkeypatch, tmp_path, "replay")
     run.RUN["keep_going"] = True
-    cf.judge(chat, "relevance", threshold=5)
+    graded = cf.judge(chat, "relevance", threshold=5)
     ending = {run.test_name(): {"outcome": "failed", "code": 1, "reason": ""}}
     results = report.test_results(ending, run.TESTS, "replay")
-    # The check and the reports agree: the saved score against the test's new threshold.
+    # The check, the reports and what cf.judge gives back agree: the saved score against the new threshold.
     assert run.current()["checks"][-1]["result"] == "fail"
     assert results[0]["judged"][0]["verdict"] == "fail, score 4.0 (threshold 5)"
+    assert graded["relevance_result"] == "fail"
+    assert graded["relevance_threshold"] == 5
     # An answer rubric recorded with another expected answer, as a replay grades it with the test's own.
     language = {"language_answer": "English", "language_expected": "French", "language_result": "fail"}
     graded = verdicts.regraded("language", language, None, "English")

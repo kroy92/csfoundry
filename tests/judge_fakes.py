@@ -14,8 +14,10 @@ ANSWER = {"type": "message", "text": "You can cancel within 14 days [1].", "enti
 
 
 def judged_project():
-    """The made-up project, with a judge."""
+    """The made-up project, with a judge. Its agent is a copy, so a test that changes it (its role, say) doesn't
+    change it for the tests after it."""
     settings = dict(SETTINGS)
+    settings["agents"] = {"helper": dict(SETTINGS["agents"]["helper"])}
     settings["judge"] = dict(JUDGE)
     return settings
 

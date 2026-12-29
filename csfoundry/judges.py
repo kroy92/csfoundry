@@ -35,6 +35,7 @@ from csfoundry import (
     shared,
     sign_in_app,
     verdicts,
+    whole_chats,
 )
 
 # Each judge: its evaluator in azure.ai.evaluation, its kind, and what it is given (foundry_inputs.py).
@@ -106,6 +107,8 @@ THRESHOLD_NAMES = {"rouge": "f1_score_threshold", "document_retrieval": "ndcg_th
 # Judges that can judge a whole chat. The model judges score each turn, and the chat passes when every turn
 # passes. The harm judges read the whole chat at once (on the SDK's older route) and score it once.
 WHOLE_CHAT_JUDGES = ["relevance", "coherence", "fluency", "groundedness", "retrieval"] + verdicts.HARM_JUDGES
+# Judges whose SDK evaluator refuses an empty reply. similarity and response_completeness judge one themselves.
+NEEDS_A_REPLY = ["relevance", "coherence", "fluency", "groundedness"]
 
 
 def judge(
@@ -122,9 +125,9 @@ def judge(
     """Ask the judge called name, built in or a rubric of your own, about the agent's reply to the test's latest
     step, or with whole_chat=True about every reply in the chat. A rubric reads what its reads list says, and may
     need scenario=, expected_outcome= or files=. The test fails when the judge's verdict is fail (with
-    critical=False that is only reported). A judge that can't apply, like groundedness for a reply with no
-    sources, is noted as not applicable and calls nothing. Gives back the judge's whole result (a dictionary), or
-    None when it did not apply."""
+    critical=False that is only reported), or when there is no reply to judge. A judge that can't apply, like
+    groundedness for a reply with no sources, is noted as not applicable and calls nothing. Gives back the judge's
+    whole result (a dictionary) as the test's check graded it, or None when nothing was judged."""
     rubric = rubrics.metric(run.RUN["rubrics"], name)
     given = {"scenario": scenario, "expected_outcome": expected_outcome, "files": files}
     if rubric is None:
@@ -144,6 +147,10 @@ def judge(
             raise
         checks.not_applicable("judge " + name, str(error)[len(foundry_inputs.NOT_APPLICABLE) :])
         return None
+    # The SDK can't judge a missing reply (nothing, or only a sign-in card), so a rule decides, calling nothing.
+    if name in NEEDS_A_REPLY and inputs.get("response") == "":
+        checks.grade("judge " + name, False, "The agent sent no reply to judge.", critical)
+        return None
     # A judge needs no secret, test user or e-mail address to judge a reply, so it is given the chat masked, the
     # way the recordings keep it (a sign-in code typed into the chat, for one).
     inputs = masking.mask_data(inputs)
@@ -153,21 +160,22 @@ def judge(
     else:
         judged = judge_records.recorded_judgement(record, name, whole_chat)
     record["judged"].append(judged)
-    # The reports show the verdict as this test graded it: a replay may give a new threshold or expected answer.
-    record["verdicts"].append(
-        verdicts.short_verdict(name, verdicts.regraded(name, judged["result"], threshold, expected))
-    )
+    # The check, the reports and the result given back agree: a replay may give a new threshold or expected answer.
+    graded = verdicts.regraded(name, judged["result"], threshold, expected)
+    record["verdicts"].append(verdicts.short_verdict(name, graded))
     if whole_chat:
-        questions = foundry_inputs.said_by_person(inputs)
-        verdicts.grade_whole_chat(name, judged["result"], threshold, questions, critical)
+        questions = whole_chats.said_by_person(inputs)
+        unanswered = whole_chats.unanswered_in(chat)
+        # The SDK puts its last turn's verdict at the top of a whole chat's result; the chat's needs every turn.
+        graded[name + "_result"] = verdicts.grade_whole_chat(name, graded, threshold, questions, unanswered, critical)
     else:
-        verdicts.grade_result(name, judged["result"], threshold, critical, expected)
+        verdicts.grade_result(name, graded, threshold, critical, expected)
     # Triage: a score below full marks needs a person's eyes, and may be a likely defect (outcomes.py).
     kind = "rubric"
     if rubric is None:
         kind = JUDGES[name]["kind"]
     outcomes.triage_judge(name, judged["result"], kind)
-    return judged["result"]
+    return graded
 
 
 def inputs_of(chat, name, rubric, expected, whole_chat, given):
@@ -177,7 +185,7 @@ def inputs_of(chat, name, rubric, expected, whole_chat, given):
             chat, rubric, expected, given["scenario"], given["expected_outcome"], given["files"]
         )
     if whole_chat:
-        return {"conversation": foundry_inputs.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
+        return {"conversation": whole_chats.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
     return foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
 
 
@@ -224,8 +232,10 @@ def call_judge(name, rubric, inputs, threshold, expected):
     table = run.RUN["settings"].get("judge")
     if table is None and rubric is None:
         raise RuntimeError("setup: judge " + name + " needs a [judge] table in csfoundry.toml")
-    if rubric is not None or JUDGES[name]["kind"] != "nlp":
-        judge_records.count_calls(calls_needed(name, rubric, inputs))
+    if rubric is not None:
+        judge_records.count_calls(judge_records.calls_needed(rubric["kind"], inputs))
+    elif JUDGES[name]["kind"] != "nlp":
+        judge_records.count_calls(judge_records.calls_needed(JUDGES[name]["kind"], inputs))
     try:
         if rubric is None:
             result = make_evaluator(name, table, threshold)(**inputs)
@@ -286,13 +296,3 @@ def make_evaluator(name, settings, threshold):
     if settings.get("reasoning_model"):
         options["is_reasoning_model"] = True
     return evaluator_class(model, **options)
-
-
-def calls_needed(name, rubric, inputs):
-    """How many calls to a service a judge makes: a model judge of a whole chat calls once for each turn, content
-    safety rates each message, and every other judge calls once."""
-    if rubric is not None and rubric["kind"] == "content_safety":
-        return len(inputs["messages"])
-    if rubric is None and "conversation" in inputs and JUDGES[name]["kind"] == "model":
-        return len(foundry_inputs.said_by_person(inputs))
-    return 1

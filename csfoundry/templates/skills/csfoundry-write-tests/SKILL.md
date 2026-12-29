@@ -134,6 +134,8 @@ agent's reply. A check that fails says what was expected and what was found.
    replies, so it can judge a reply that is only a card. To judge a chat of several steps, add
    `whole_chat=True`: `relevance`, `coherence`, `fluency`, `groundedness` and `retrieval` score every turn (one
    call a turn), and the chat passes only when every turn passes; the four harm judges score the whole chat once.
+   A message the agent gave no reply to judge is named, not judged, so check each step's reply with a plain check
+   when the agent must answer it.
 
 7. **Record what is new.** Ask first, then, from the project folder:
 

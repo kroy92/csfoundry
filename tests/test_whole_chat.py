@@ -1,6 +1,8 @@
 """What a judge is given, and how a whole chat is graded: each card the agent showed as its JSON, a
 whole chat as the SDK's conversation (read back with the SDK's own code), and a chat that passes only when every
-turn passes. Made-up judges stand in for the SDK's evaluators, so no judge is ever called."""
+turn passes. The chats are made up in the shapes any agent can give: a reply that comes in a later wait, a step
+with no reply to judge, turns that can't be judged. Made-up judges stand in for the SDK's evaluators, so no judge
+is ever called."""
 
 import json
 
@@ -10,8 +12,9 @@ from chat_fakes import card_message, fake_agent, made_chat, message, new_run
 from judge_fakes import ANSWER, answered_chat, fake_judges, judged_project, scored
 
 import csfoundry as cf
-from csfoundry import foundry_inputs, masking, recordings, run
+from csfoundry import foundry_inputs, masking, recordings, run, verdicts, whole_chats
 from csfoundry.chat import answer_text
+from csfoundry.trace import build_trace
 
 CARD = {
     "type": "AdaptiveCard",
@@ -71,9 +74,10 @@ def test_a_whole_chat_is_given_turn_by_turn_as_the_sdk_reads_it():
         {"note": "end the chat", "sent": {"type": "endOfConversation"}, "replies": []},
     ]
     chat = {"agent": {}, "turns": turns, "step_start": 4}
-    conversation = foundry_inputs.whole_chat_of(chat, "relevance", ["query", "response"])
+    conversation = whole_chats.whole_chat_of(chat, "relevance", ["query", "response"])
     # No greeting. A card step is its note in brackets (something the person did, not typed), what a wait brought
-    # is more of the reply before it, and a step the agent said nothing to is left out.
+    # is more of the reply before it, and ending the chat, which nothing answers, is left out without a word.
+    assert whole_chats.unanswered_in(chat) == []
     assert conversation["messages"] == [
         {"role": "user", "content": "Hi"},
         {"role": "assistant", "content": "How can I help?"},
@@ -92,16 +96,44 @@ def test_each_turn_is_judged_against_the_sources_its_reply_cites():
         {"note": "", "sent": {"type": "message", "text": "How long can I cancel?"}, "replies": [ANSWER]},
     ]
     chat = {"agent": {}, "turns": turns, "step_start": 1}
-    conversation = foundry_inputs.whole_chat_of(chat, "groundedness", ["query", "response", "context"])
+    conversation = whole_chats.whole_chat_of(chat, "groundedness", ["query", "response", "context"])
     turns_read = GroundednessEvaluator(MODEL)._convert_kwargs_to_eval_input(conversation=conversation)
     assert turns_read[0]["context"] == "{'response_context': 'Rights: You have 14 days to cancel.'}"
     # retrieval judges no reply, so the SDK reads the sources from the question.
-    conversation = foundry_inputs.whole_chat_of(chat, "retrieval", ["query", "context"])
+    conversation = whole_chats.whole_chat_of(chat, "retrieval", ["query", "context"])
     turns_read = RetrievalEvaluator(MODEL)._convert_kwargs_to_eval_input(conversation=conversation)
     assert turns_read[0]["context"] == "{'query_context': 'Rights: You have 14 days to cancel.'}"
     turns.append({"note": "", "sent": {"type": "message", "text": "Thanks"}, "replies": [message("Welcome.")]})
     with pytest.raises(RuntimeError, match="^n/a: the reply to 'Thanks' cites no sources"):
-        foundry_inputs.whole_chat_of(chat, "groundedness", ["query", "response", "context"])
+        whole_chats.whole_chat_of(chat, "groundedness", ["query", "response", "context"])
+
+
+def test_a_reply_that_comes_in_a_later_wait_belongs_to_what_was_sent_before_it():
+    turns = [
+        {"note": "open a new chat", "sent": None, "replies": [message("Hello!")]},
+        {"note": "type 'Hi'", "sent": {"type": "message", "text": "Hi"}, "replies": [message("How can I help?")]},
+        # A slow agent: only an event came in time, and its answer came in the wait after it.
+        {
+            "note": "type 'How long can I cancel?'",
+            "sent": {"type": "message", "text": "How long can I cancel?"},
+            "replies": [{"type": "event", "name": "Thinking"}],
+        },
+        {"note": "wait for '14 days'", "sent": None, "replies": [ANSWER]},
+    ]
+    chat = {"agent": {}, "turns": turns, "step_start": 3}
+    conversation = whole_chats.whole_chat_of(chat, "relevance", ["query", "response"])
+    assert conversation["messages"] == [
+        {"role": "user", "content": "Hi"},
+        {"role": "assistant", "content": "How can I help?"},
+        {"role": "user", "content": "How long can I cancel?"},
+        {"role": "assistant", "content": "You can cancel within 14 days [1]."},
+    ]
+    # The sources it cites in the wait are that reply's sources, and nothing went unanswered.
+    exchange = whole_chats.exchanges_of(chat)[1]
+    assert exchange["turns"] == [2, 3]
+    citations = build_trace(turns)["citations"]
+    assert whole_chats.exchange_context(citations, exchange) == "Rights: You have 14 days to cancel."
+    assert whole_chats.unanswered_in(chat) == []
 
 
 def two_questions(monkeypatch, tmp_path, mode):
@@ -148,6 +180,102 @@ def test_a_whole_chat_passes_only_when_every_turn_passes(monkeypatch, tmp_path):
     message_start = "^setup: judge call 1 judges the latest reply, but the recording judged the whole chat"
     with pytest.raises(RuntimeError, match=message_start + "; judge the test again with pytest --rejudge --record"):
         cf.judge(chat, "relevance")
+
+
+SIGN_IN_CARD = {"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.oauth"}]}
+ON_TOPIC = {"relevance": [5.0], "relevance_result": ["pass"], "relevance_reason": ["On topic."]}
+ON_TOPIC["relevance_threshold"] = [3]
+
+
+def test_a_message_with_no_reply_to_judge_is_left_out_and_named(monkeypatch, tmp_path):
+    result = {"relevance": 5.0, "relevance_result": "pass", "relevance_reason": "On topic.", "relevance_threshold": 3}
+    result["evaluation_per_turn"] = ON_TOPIC
+    asked = fake_judges(monkeypatch, [result])
+    fake_agent(monkeypatch, [message("Hello!")], [[message("You have 14 days.")], [], [SIGN_IN_CARD], []])
+    new_run(monkeypatch, "live", tmp_path, judged_project())
+    chat = cf.start("helper")
+    cf.send(chat, "How long can I cancel?")
+    cf.send(chat, "And returns?")  # the agent says nothing
+    cf.send(chat, "Show my orders")  # only a sign-in card, which is never judged
+    cf.end(chat)  # nothing answers the end of a chat
+    graded = cf.judge(chat, "relevance", whole_chat=True)
+    # The SDK pairs each message with the next reply, so only whole pairs are sent; the reason names the rest.
+    assert len(asked[0][1]["conversation"]["messages"]) == 2
+    turns = "Turns: 'How long can I cancel?' 5.0 (threshold 3)."
+    assert run.current()["checks"][-1]["reason"] == turns + " No reply to judge for: 'And returns?', 'Show my orders'."
+    assert graded["relevance_result"] == "pass"
+
+
+def test_a_judge_of_one_reply_fails_when_there_is_no_reply_to_judge(monkeypatch, tmp_path):
+    asked = fake_judges(monkeypatch, [scored("similarity", 1.0, "fail", "Nothing like the expected answer.")])
+    fake_agent(monkeypatch, [message("Hello!")], [[SIGN_IN_CARD]])
+    new_run(monkeypatch, "live", tmp_path, judged_project())
+    run.RUN["keep_going"] = True
+    chat = cf.start("helper")
+    cf.send(chat, "Show my orders")
+    # The SDK refuses an empty reply for these judges, so a rule fails them, calling nothing.
+    for name in ["relevance", "coherence", "fluency"]:
+        assert cf.judge(chat, name) is None
+        failed = {"check": "judge " + name, "result": "fail", "reason": "The agent sent no reply to judge."}
+        failed["critical"] = True
+        assert run.current()["checks"][-1] == failed
+    assert asked == []
+    assert run.RUN["judge_calls"] == 0
+    # groundedness needs the sources the reply cites, so it can't apply; similarity judges a missing reply itself.
+    assert cf.judge(chat, "groundedness") is None
+    assert run.current()["checks"][-1]["result"] == "n/a"
+    cf.judge(chat, "similarity", expected="Your orders are on their way.")
+    assert len(asked) == 1
+
+
+def test_a_whole_chat_where_no_turn_could_be_judged_is_not_applicable(monkeypatch, tmp_path):
+    # As the SDK gives back a turn it skips: no score, the verdict not_applicable, and no tokens.
+    skipped = "Not applicable: Intermediate response."
+    per_turn = {"relevance": [None, None], "relevance_result": ["not_applicable", "not_applicable"]}
+    per_turn["relevance_reason"] = [skipped, skipped]
+    per_turn["relevance_threshold"] = [3, 3]
+    per_turn["relevance_properties"] = [None, None]
+    result = {"relevance_result": "not_applicable", "relevance_reason": skipped, "evaluation_per_turn": per_turn}
+    fake_judges(monkeypatch, [result])
+    chat = two_questions(monkeypatch, tmp_path, "live")
+    assert cf.judge(chat, "relevance", whole_chat=True)["relevance_result"] == "not_applicable"
+    turns = "Turns: 'How long can I cancel?' n/a, 'And returns?' n/a (threshold 3). No turn could be judged."
+    reasons = " Not judged 'How long can I cancel?': " + skipped + " Not judged 'And returns?': " + skipped
+    assert run.current()["checks"][-1] == {
+        "check": "judge relevance",
+        "result": "n/a",
+        "reason": turns + reasons,
+        "critical": False,
+    }
+    assert run.RUN["judge_tokens"] == 0
+
+
+def test_the_chat_verdict_is_given_back_and_every_turn_counts(monkeypatch, tmp_path):
+    per_turn = {"relevance": [2.0, 5.0], "relevance_result": ["fail", "pass"], "relevance_threshold": [3, 3]}
+    per_turn["relevance_reason"] = ["Answers something else.", "On topic."]
+    per_turn["relevance_properties"] = [{"total_tokens": 1943}, {"total_tokens": 1945}]
+    # As the SDK gives it back: the last turn's verdict and properties at the top, each turn's in evaluation_per_turn.
+    result = {"relevance": 3.5, "relevance_result": "pass", "relevance_reason": "On topic.", "relevance_threshold": 3}
+    result["relevance_properties"] = {"total_tokens": 1945}
+    result["evaluation_per_turn"] = per_turn
+    fake_judges(monkeypatch, [result])
+    chat = two_questions(monkeypatch, tmp_path, "live")
+    run.RUN["keep_going"] = True
+    assert cf.judge(chat, "relevance", whole_chat=True)["relevance_result"] == "fail"
+    assert run.current()["checks"][-1]["result"] == "fail"
+    assert result["relevance_result"] == "pass"  # the judge's own result, which the recording keeps, stays as it was
+    assert run.RUN["judge_tokens"] == 1943 + 1945
+    # A safety judge's turns keep their totals, and at the top is their average.
+    harm = {"violence_total_tokens": 300, "evaluation_per_turn": {"violence_total_tokens": [200, 400]}}
+    assert verdicts.tokens_of("violence", harm) == 600
+
+    # Verdicts for fewer turns than were sent (another SDK version, or an old recording) would grade only part of
+    # the chat, so they stop the test.
+    fake_judges(monkeypatch, [{"relevance_result": "pass", "evaluation_per_turn": ON_TOPIC}])
+    chat = two_questions(monkeypatch, tmp_path, "live")
+    hint = "; judge the test again with pytest --rejudge --record$"
+    with pytest.raises(RuntimeError, match="^judge: relevance gave verdicts for 1 of the chat's 2 turns" + hint):
+        cf.judge(chat, "relevance", whole_chat=True)
 
 
 def test_a_harm_judge_scores_the_whole_chat_once(monkeypatch, tmp_path):
