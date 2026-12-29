@@ -59,6 +59,14 @@ def kind_of(text):
     return ""
 
 
+def first_line(error):
+    """The first line of an error's words, which says what went wrong."""
+    words = str(error).strip()
+    if words == "":
+        return type(error).__name__
+    return words.splitlines()[0]
+
+
 def code_of(text):
     """The exit code of a problem's text: its kind's code, or 1 (the agent's failure) when it has no kind."""
     kind = kind_of(text)

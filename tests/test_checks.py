@@ -192,9 +192,33 @@ def test_tool_checks(monkeypatch):
     assert failures == [
         "expect_tools_in_order: Expected in this order: Goodbye; GetWeather. Used: GetWeather; Goodbye.",
         "expect_tools_forbidden: Expected none of: Goodbye. Used: GetWeather; Goodbye.",
-        "expect_tool_args: Expected GetWeather with city=Rome. Found: city was Paris.",
+        "expect_tool_args: Expected GetWeather with city=Rome. Found: call 1 had city=Paris.",
         "expect_tool_outcome: Expected Escalate completed. Found: not used.",
     ]
+
+
+def test_tool_arguments_must_all_come_from_one_call(monkeypatch):
+    checked(monkeypatch)
+    ticket = {"taskDialogId": "cr123_agent.action.CreateTicket", "type": "Action"}
+    replies = [tool_event("DynamicPlanStepTriggered", "1", ticket)]
+    replies.append(
+        tool_event("DynamicPlanStepBindUpdate", "1", {"arguments": {"product": "Tea", "problem": "Missing"}})
+    )
+    replies.append(tool_event("DynamicPlanStepTriggered", "2", ticket))
+    replies.append(
+        tool_event("DynamicPlanStepBindUpdate", "2", {"arguments": {"product": "Coffee", "problem": "Damaged"}})
+    )
+    chat = made_chat([[], replies], 1)
+    cf.expect_tool_args(chat, "CreateTicket", {"product": "Coffee", "problem": "Damaged"})
+    # Tea from one ticket and Damaged from the other is not a ticket for a damaged Tea.
+    with pytest.raises(AssertionError) as caught:
+        cf.expect_tool_args(chat, "CreateTicket", {"product": "Tea", "problem": "Damaged"})
+    assert str(caught.value) == (
+        "expect_tool_args: Expected CreateTicket with product=Tea; problem=Damaged. Found: call 1 had product=Tea, "
+        "problem=Missing; call 2 had product=Coffee, problem=Damaged. No one call had them all."
+    )
+    with pytest.raises(AssertionError, match="Found: Refund was not used.$"):
+        cf.expect_tool_args(chat, "Refund", {"order": "1001"})
 
 
 def test_a_check_outside_pytest_says_so(monkeypatch):

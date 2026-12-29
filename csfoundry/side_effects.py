@@ -156,10 +156,10 @@ def saved_value(check, name):
 
 def read(chat, query):
     """The rows a check's query finds: live from Dataverse, with its values put in; in a replay, from the
-    recording."""
+    recording. The recording keeps the query as written, since its values change from run to run."""
     if run.is_live():
-        query = filled(chat, query)
-    return dataverse.read_rows(query)
+        return dataverse.read_query(filled(chat, query), query)
+    return dataverse.read_query(query, query)
 
 
 def filled(chat, query):

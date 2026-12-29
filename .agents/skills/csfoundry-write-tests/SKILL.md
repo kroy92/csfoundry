@@ -65,8 +65,9 @@ agent's reply. A check that fails says what was expected and what was found.
    `cf.trace_of(chat)` (tool calls, citations, events, each turn's messages and cards).
 
    Every check and judge runs, and the test fails at its end with each failed check listed. Give a check
-   `critical=False` when its failure should only be reported. Every test checks its chats for an On Error reply
-   at its end; a test of On Error says `cf.expect_no_error(chat, expected=False)`. A judge that can't apply
+   `critical=False` when its failure should only be reported. Every test checks each chat for an On Error reply
+   at its end, in the turns after its own last `expect_no_error` of that chat; a test of On Error says
+   `cf.expect_no_error(chat, expected=False)`. A judge that can't apply
    (no sources, no tool call) is noted as n/a, so add `cf.expect_citations` when the reply must have sources.
 
 3. **Try the checks on the replay:** `pytest`. It is free and calls nothing. A failing check shows what was
@@ -144,7 +145,9 @@ agent's reply. A check that fails says what was expected and what was found.
    pytest tests/test_returns.py --live --record
    ```
 
-   A replay of a test that now sends something else stops with "record the test again".
+   A replay of a test that now sends something else (text, card values, an event's value, a file, the locale or
+   a Dataverse query) stops with "record the test again". One whose judge would now be given something else (a
+   new `expected=`, rubric, scenario or file) stops with "judge the test again".
 
    If only a test's judges changed (a judge added, or a new `expected=`), its recorded chats are still good, and
    a replay would reuse the old judge results. Ask first, then call only the judges and save their new results:

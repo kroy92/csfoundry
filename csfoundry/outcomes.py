@@ -53,8 +53,7 @@ def end_test(record, stopped, failure):
     if stopped and failure == "":
         failure = "an assert in the test failed"
     if not stopped:
-        if not checked_for_errors(record):
-            check_error_replies(record)
+        check_error_replies(record)
         failure = failures_of(record)
     # Flaky tests are found from this (mark_flaky): whether the agent failed, not a problem like a sign-in.
     record["agent_failed"] = failure != ""
@@ -68,19 +67,19 @@ def end_test(record, stopped, failure):
         raise AssertionError(message + " cf.known_defect")
 
 
-def checked_for_errors(record):
-    """Whether the test checked its chats for an error reply itself (expect_no_error)."""
-    for check in record["checks"]:
-        if check["check"] == "expect_no_error":
-            return True
-    return False
-
-
 def check_error_replies(record):
-    """Check every chat of the test for an error reply, like the test's own expect_no_error would."""
-    for chat in record["chats"]:
+    """Check each chat of the test for an error reply, in the turns the test's own expect_no_error didn't look at:
+    all of them, or those after its last check of that chat. (A test of On Error expects one, and checks it.)"""
+    for number in range(len(record["chats"])):
+        chat = record["chats"][number]
+        checked = chat.get("errors_checked", 0)
+        if checked >= len(chat["turns"]):
+            continue
+        where = ""
+        if len(record["chats"]) > 1:
+            where = " in chat " + str(number + 1)
         try:
-            checks.expect_no_error(chat)
+            checks.expect_no_error_after(chat, checked, where)
         except AssertionError:
             pass  # with [run] keep_going = false: the failed check is kept, and failures_of lists it
 

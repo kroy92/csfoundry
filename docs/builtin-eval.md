@@ -47,7 +47,9 @@ The first time it shows a device code: sign in as the maker. The sign-in is save
 csfoundry finds the test set by its name, runs it on the agent's draft (`--published` runs the published agent),
 reads the run every 20 seconds until it has finished, and makes a run named `builtin-eval::<question>` for each
 test case, with each method as a check: Pass, Fail, or n/a for Invalid. A method's Error stops its test as a service
-problem (exit code 4), because it is not the agent's failure. The command ends with the run's exit code.
+problem (exit code 4), because it is not the agent's failure. So does a test case without any method's result. A
+run that ended other than Completed (Failed, Cancelled, Abandoned or Deleted), or that gave no results, proves
+nothing, so it ends with exit code 4 and says why, never as a pass. The command ends with the run's exit code.
 
 csfoundry's own run on CSE-Policy's draft (2026-12-29) gave two passes, one failure (General quality's abstention
 and relevance) and one test stopped by a method's Error, with no reason given: exit code 4, as designed.

@@ -102,22 +102,39 @@ def expect_tools_forbidden(chat, names, whole_chat=False, critical=True):
 
 
 def expect_tool_args(chat, tool, arguments, whole_chat=False, critical=True):
-    """The tool was called with these arguments, like {"city": "Paris"} (each value compared as text)."""
+    """One call of the tool had all these arguments, like {"city": "Paris"} (each value compared as text). The
+    arguments of two calls are never mixed: a ticket for Tea and another one for a damaged Coffee is not a ticket
+    for a damaged Tea."""
     calls = calls_named(calls_of(chat, whole_chat), tool)
     expected = []
-    wrong = []
     for argument in arguments:
         expected.append(argument + "=" + str(arguments[argument]))
-        given = []
-        for call in calls:
-            given.append(str(call["arguments"].get(argument)))
-        if str(arguments[argument]) not in given:
-            wrong.append(argument + " was " + listed(given))
     reason = "Expected " + tool + " with " + listed(expected) + "."
-    if len(wrong) > 0:
-        grade("expect_tool_args", False, reason + " Found: " + "; ".join(wrong) + ".", critical)
-    else:
-        grade("expect_tool_args", True, reason + " Found them all.", critical)
+    for call in calls:
+        if has_arguments(call, arguments):
+            grade("expect_tool_args", True, reason + " Found them all.", critical)
+            return
+    if len(calls) == 0:
+        grade("expect_tool_args", False, reason + " Found: " + tool + " was not used.", critical)
+        return
+    found = []
+    for number in range(len(calls)):
+        given = []
+        for argument in arguments:
+            given.append(argument + "=" + str(calls[number]["arguments"].get(argument)))
+        found.append("call " + str(number + 1) + " had " + ", ".join(given))
+    reason = reason + " Found: " + "; ".join(found) + "."
+    if len(calls) > 1:
+        reason = reason + " No one call had them all."
+    grade("expect_tool_args", False, reason, critical)
+
+
+def has_arguments(call, arguments):
+    """True when this one call has every argument with its value (compared as text)."""
+    for argument in arguments:
+        if str(call["arguments"].get(argument)) != str(arguments[argument]):
+            return False
+    return True
 
 
 def expect_tool_outcome(chat, tool, state="completed", whole_chat=False, critical=True):

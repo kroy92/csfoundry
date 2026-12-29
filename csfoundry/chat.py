@@ -4,13 +4,15 @@ A chat is a plain dictionary. Everything sent, and everything the agent answered
 shape of a recording:
     {"note": "type 'Hi'", "sent": {"type": "message", "text": "Hi"}, "replies": [activity, ...]}
 In a live run the replies come from the agent through its channel (directline.py or agents_sdk.py). In a replay
-(the default) they come from the test's recording, and what the test sends must be what was recorded: if it is
-not, the test has changed and must be recorded again.
+(the default) they come from the test's recording, and what the test sends must be what was recorded (its text, a
+card's values, an event's value, its files, and the chat's agent, variables and locale): if it is not, the test
+has changed and must be recorded again.
 
 Each step marks where it starts (chat["step_start"]): the checks look at the agent's reply to the latest step.
 The card steps are in card_steps.py, and the sign-in step in sign_in_cards.py.
 """
 
+import json
 import random
 import time
 
@@ -33,6 +35,7 @@ def start(agent_name, locale="", variables=None):
     chat["started"] = time.time()
     if locale == "":
         locale = agent.get("locale", "")
+    chat["locale"] = locale
     if run.is_live():
         if "writes" in record and not agent.get("writes_allowed", False):
             message = "setup: this test changes data (cf.writes), but agent " + agent_name
@@ -41,7 +44,7 @@ def start(agent_name, locale="", variables=None):
         chat["seed"] = random.randrange(1000000)
         greeting = open_live(chat, locale)
     else:
-        recorded = recorded_chat(record, agent_name, variables)
+        recorded = recorded_chat(record, agent_name, variables, locale)
         chat["seed"] = recorded["seed"]
         chat["recorded"] = recorded["turns"]
         greeting = recorded["turns"][0]["replies"]
@@ -68,8 +71,8 @@ def open_live(chat, locale):
     return greeting
 
 
-def recorded_chat(record, agent_name, variables):
-    """In a replay: the test's next recorded chat, which must be with the same agent and the same variables."""
+def recorded_chat(record, agent_name, variables, locale):
+    """In a replay: the test's next recorded chat, which must be with the same agent, variables and locale."""
     recording = record["recording"]
     if recording is None:
         raise RuntimeError("setup: this test has no recording yet; record it with pytest --live --record")
@@ -81,8 +84,12 @@ def recorded_chat(record, agent_name, variables):
         message = "setup: chat " + str(number + 1) + " was recorded with agent " + recorded["agent"]
         raise RuntimeError(message + ", not " + agent_name + RECORD_AGAIN)
     # Recordings made before chats could set variables have none.
-    if recorded.get("variables", {}) != masking.mask_data(variables):
+    if masking.comparable(recorded.get("variables", {})) != masking.comparable(variables):
         raise RuntimeError("setup: chat " + str(number + 1) + " was recorded with other variables" + RECORD_AGAIN)
+    # Recordings made before the locale was kept have none, and replay as before.
+    if "locale" in recorded and recorded["locale"] != locale:
+        message = "setup: chat " + str(number + 1) + " was recorded in locale '" + recorded["locale"] + "', not '"
+        raise RuntimeError(message + locale + "'" + RECORD_AGAIN)
     return recorded
 
 
@@ -144,15 +151,15 @@ def recorded_replies(chat, activity):
     recorded = chat["recorded"][number]
     sent_now = what_was_sent(masking.mask_data(activity))
     sent_then = what_was_sent(recorded["sent"])
-    if sent_now != sent_then:
+    if masking.comparable(sent_now) != masking.comparable(sent_then):
         message = "setup: turn " + str(number) + " sends " + sent_now + ", but the recording sent " + sent_then
         raise RuntimeError(message + RECORD_AGAIN)
     return recorded["replies"]
 
 
 def what_was_sent(activity):
-    """A few words about what a turn sent, to compare a replay with its recording: its type, name and text, and
-    each attached file's name and fingerprint."""
+    """A few words about what a turn sent, to compare a replay with its recording: its type, name and text, a
+    card's values or an event's value, and each attached file's name and fingerprint."""
     if activity is None:
         return "nothing (a wait)"
     words = activity.get("type", "")
@@ -160,6 +167,9 @@ def what_was_sent(activity):
         words = words + " " + activity["name"]
     if activity.get("text"):
         words = words + " '" + activity["text"] + "'"
+    # An invoke's value is left out: for a sign-in it holds a token, which a replay doesn't have.
+    if activity.get("value") is not None and activity.get("type") != "invoke":
+        words = words + " " + json.dumps(activity["value"], sort_keys=True, ensure_ascii=False)
     files = []
     for attachment in activity.get("attachments") or []:
         files.append(attachment["name"] + " (sha256 " + attachment["sha256"][:12] + ")")

@@ -1,5 +1,6 @@
 """Hide secrets, test users, tokens, e-mail addresses and IDs before anything is printed or saved."""
 
+import json
 import re
 
 # Patterns for things that must never be shown.
@@ -21,6 +22,8 @@ HIDDEN_VALUES = []
 
 # Each different ID gets a short name, <id-1>, <id-2>, ..., so a saved chat still shows which IDs match.
 ALIASES = {}
+# An ID's short name, like <id-12>. Its number depends on the order a run hid IDs in.
+ID_NAME = re.compile(r"<id-[0-9]+>")
 
 
 def start_fresh():
@@ -56,6 +59,13 @@ def mask_text(text):
     text = KEY_AFTER_AT.sub("@<key>", text)
     text = GUID.sub(guid_alias, text)
     return text
+
+
+def comparable(data):
+    """Masked data as text that a replay compares with its recording. An ID's short name depends on the order a run
+    hid IDs in, which a replay doesn't repeat, so each hidden ID is just <id> here."""
+    text = json.dumps(mask_data(data), sort_keys=True, ensure_ascii=False)
+    return ID_NAME.sub("<id>", text)
 
 
 def mask_data(data):

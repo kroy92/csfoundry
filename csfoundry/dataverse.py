@@ -4,13 +4,14 @@ anything there. A test uses it to check what a chat saved, like a quiz result:
     rows = cf.read_rows("cr123_results?$filter=cr123_score ge 8&$top=1")
     assert len(rows) == 1
 
-In a live run the rows are kept with the test, and its recording saves them (masked); a replay reads them back.
-The checks of what a chat saved (side_effects.py) read through here too.
+In a live run the rows are kept with the test, with the query as the test wrote it, and its recording saves them
+(masked); a replay reads them back for the same query. The checks of what a chat saved (side_effects.py) read
+through here too.
 """
 
 import requests
 
-from csfoundry import project, run, sign_in_app
+from csfoundry import masking, project, run, sign_in_app
 from csfoundry.chat import RECORD_AGAIN
 from csfoundry.exit_codes import kind_of, problem_of_status
 
@@ -20,11 +21,18 @@ WEB_API = "/api/data/v9.2/"
 
 def read_rows(query):
     """Read rows from a Dataverse table with one GET request. A query looks like "accounts?$top=1"."""
+    return read_query(query, query)
+
+
+def read_query(query, written):
+    """Read rows for a query whose values may have been put in. written is the query as the test wrote it, like
+    with {chat_started}: the recording keeps it, and a replay compares it, since the values change from run to
+    run."""
     record = run.current()
     if not run.is_live():
-        return recorded_rows(record, query)
+        return recorded_rows(record, written)
     rows = get_rows(query)
-    record["dataverse"].append({"table": table_of(query), "rows": rows})
+    record["dataverse"].append({"table": table_of(query), "query": written, "rows": rows})
     return rows
 
 
@@ -59,7 +67,8 @@ def table_of(query):
 
 
 def recorded_rows(record, query):
-    """In a replay: the rows the recording kept for this read, which must be of the same table."""
+    """In a replay: the rows the recording kept for this read, which must be of the same table and, when the
+    recording kept it, the same query."""
     number = len(record["dataverse"])
     recording = record["recording"]
     if recording is None or number == len(recording["dataverse"]):
@@ -68,5 +77,10 @@ def recorded_rows(record, query):
     if recorded["table"] != table_of(query):
         message = "setup: Dataverse read " + str(number + 1) + " is of " + table_of(query)
         raise RuntimeError(message + ", but the recording read " + recorded["table"] + RECORD_AGAIN)
+    # Recordings made before the query was kept have only its table, and replay as before.
+    asked = masking.mask_data(query)
+    if "query" in recorded and masking.comparable(recorded["query"]) != masking.comparable(query):
+        message = "setup: Dataverse read " + str(number + 1) + " asks " + asked + ", but the recording asked "
+        raise RuntimeError(message + recorded["query"] + RECORD_AGAIN)
     record["dataverse"].append(recorded)
     return recorded["rows"]

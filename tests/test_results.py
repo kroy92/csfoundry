@@ -41,6 +41,21 @@ def test_an_error_on_purpose():
     chat = cf.start("helper")
     cf.send(chat, "Break something")
     cf.expect_no_error(chat, expected=False)
+
+
+def test_a_second_chat_nobody_checked():
+    first = cf.start("helper")
+    cf.send(first, "Break something")
+    cf.expect_no_error(first, expected=False)
+    second = cf.start("helper")
+    cf.send(second, "Break something")
+
+
+def test_an_error_after_the_tests_own_check():
+    chat = cf.start("helper")
+    cf.send(chat, "Break something")
+    cf.expect_no_error(chat, expected=False)
+    cf.send(chat, "Break it again")
 """
 
 
@@ -79,7 +94,14 @@ def test_every_chat_is_checked_for_an_error_reply(pytester, monkeypatch):
     live_project(pytester, monkeypatch, ERROR_TESTS, reply="Error code: SystemError. Conversation Id: made-up.")
     result = pytester.runpytest_subprocess("--live", "-v")
     result.stdout.fnmatch_lines(["*test_an_error_nobody_checked FAILED*", "*test_an_error_on_purpose PASSED*"])
+    # A test's own check covers only its chat, and only the turns up to it.
+    result.stdout.fnmatch_lines(["*test_a_second_chat_nobody_checked FAILED*", "*test_an_error_after_the_tests_own*"])
     result.stdout.fnmatch_lines(["*expect_no_error: Expected no error reply. Found: turn 1 (SystemError).*"])
+    result.stdout.fnmatch_lines(["*expect_no_error: Expected no error reply in chat 2. Found: turn 1 (SystemError).*"])
+    after = (
+        "*Expected no error reply after turn 1, the last turn the test checked itself. Found: turn 2 (SystemError).*"
+    )
+    result.stdout.fnmatch_lines([after])
 
 
 def test_a_throttled_reply_stops_the_test_as_a_service_problem(pytester, monkeypatch):

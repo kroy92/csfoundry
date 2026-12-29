@@ -107,6 +107,30 @@ def test_the_builtin_evaluation_runs_a_test_set_and_makes_a_run(tmp_path, monkey
     assert builtin_eval.from_options(tmp_path, settings, ["--agent", "helper", "--testset", "nightly", "--live"]) == 2
 
 
+def test_a_builtin_evaluation_that_proves_nothing_never_passes(tmp_path, monkeypatch):
+    settings = json.loads(json.dumps(SETTINGS))
+    table = {"environment_id": "env:ENVIRONMENT", "bot_id": "env:BOT", "tenant_id": "env:TENANT"}
+    table["client_id"] = "env:EVAL_CLIENT"
+    table["user"] = "env:MAKER"
+    settings["agents"]["helper"]["builtin_eval"] = table
+    for name in ["ENVIRONMENT", "BOT", "TENANT", "EVAL_CLIENT", "MAKER"]:
+        monkeypatch.setenv(name, "made-up-" + name.lower())
+    monkeypatch.setattr(sign_in_user, "get_token", made_up_token)
+    monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
+    (tmp_path / "csfoundry.toml").write_text("schema = 1\n", encoding="utf-8")
+    testsets = {"value": [{"displayName": "smoke", "id": "set-1"}]}
+    words = ["--agent", "helper", "--testset", "smoke", "--live"]
+    # A run that failed or was cancelled gives no results: a service problem (4), not a pass.
+    for state in ["Failed", "Cancelled"]:
+        fake_evaluation_api(monkeypatch, [testsets, {"runId": "run-1"}, {"state": state}])
+        assert builtin_eval.from_options(tmp_path, settings, words) == 4
+    # So does a completed run without results, and a test case that got no method's result.
+    fake_evaluation_api(monkeypatch, [testsets, {"runId": "run-1"}, {"state": "Completed", "testCasesResults": []}])
+    assert builtin_eval.from_options(tmp_path, settings, words) == 4
+    finished = {"state": "Completed", "testCasesResults": [{"testCaseId": "case-1", "metricsResults": []}]}
+    assert builtin_eval.results_of(finished, {})[0]["result"] == "stopped"
+
+
 def test_a_test_set_csv_is_made_from_the_recorded_one_message_chats(tmp_path):
     first = {"agent": "helper", "seed": 1, "turns": [{"note": "", "sent": None, "replies": []}]}
     first["turns"].append({"note": "", "sent": {"type": "message", "text": 'Is it "free"?'}, "replies": []})

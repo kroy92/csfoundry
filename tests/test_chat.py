@@ -37,7 +37,7 @@ def test_a_live_chat_keeps_every_turn_and_its_recording_replays_it(monkeypatch, 
 
     # The replay gives the same turns, and sends nothing.
     new_run(monkeypatch, "replay", tmp_path, SETTINGS)
-    chat = cf.start("helper")
+    chat = cf.start("helper", "en-GB")
     assert texts(cf.send(chat, "When do you open?")) == ["We open at 9."]
     assert len(happened["sent"]) == 1
 
@@ -67,6 +67,31 @@ def test_a_replay_that_sends_something_else_must_be_recorded_again(monkeypatch, 
         cf.send(chat, "Bye")
     with pytest.raises(RuntimeError, match="^setup: this test opens more chats than its recording has"):
         cf.start("helper")
+
+
+def test_a_replay_must_send_the_same_values_in_the_same_locale(monkeypatch, tmp_path):
+    fake_agent(monkeypatch, [message("Hello!")], [[message("Booked.")], [message("Noted.")]])
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    chat = cf.start("helper", "en-GB")
+    # What a card sends (no text, only its values), then an event with a value.
+    chat_module.send_turn(chat, "press 'Book'", {"type": "message", "value": {"date": "31 December"}}, None)
+    cf.event(chat, "SetCountry", "UK")
+    record_and_save(tmp_path)
+
+    new_run(monkeypatch, "replay", tmp_path, SETTINGS)
+    chat = cf.start("helper", "en-GB")
+    card = {"type": "message", "value": {"date": "30 December"}}
+    other_date = '^setup: turn 1 sends message {"date": "30 December"}, but the recording sent message {"date": "31'
+    with pytest.raises(RuntimeError, match=other_date):
+        chat_module.send_turn(chat, "press 'Book'", card, None)
+    new_run(monkeypatch, "replay", tmp_path, SETTINGS)
+    chat = cf.start("helper", "en-GB")
+    chat_module.send_turn(chat, "press 'Book'", {"type": "message", "value": {"date": "31 December"}}, None)
+    with pytest.raises(RuntimeError, match='^setup: turn 2 sends event SetCountry "France", but the recording sent'):
+        cf.event(chat, "SetCountry", "France")
+    new_run(monkeypatch, "replay", tmp_path, SETTINGS)
+    with pytest.raises(RuntimeError, match="^setup: chat 1 was recorded in locale 'en-GB', not 'fr-FR'; record"):
+        cf.start("helper", "fr-FR")
 
 
 def test_a_replay_without_a_recording_says_how_to_make_one(monkeypatch, tmp_path):

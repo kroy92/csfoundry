@@ -154,11 +154,14 @@ def judge(
     # A judge needs no secret, test user or e-mail address to judge a reply, so it is given the chat masked, the
     # way the recordings keep it (a sign-in code typed into the chat, for one).
     inputs = masking.mask_data(inputs)
+    # What the test gave the judge besides the chat: a replay reuses a recorded verdict only for the same.
+    given_now = judge_records.given_to_judge(rubric, expected, chat, given)
     if run.calls_judges():
         judged = call_judge(name, rubric, inputs, threshold, expected)
         judged["whole_chat"] = whole_chat
+        judged["given"] = given_now
     else:
-        judged = judge_records.recorded_judgement(record, name, whole_chat)
+        judged = judge_records.recorded_judgement(record, name, whole_chat, given_now)
     record["judged"].append(judged)
     # The check, the reports and the result given back agree: a replay may give a new threshold or expected answer.
     graded = verdicts.regraded(name, judged["result"], threshold, expected)
@@ -242,23 +245,15 @@ def call_judge(name, rubric, inputs, threshold, expected):
         else:
             result = rubric_judges.ask(name, rubric, inputs, threshold, expected)
     except ClientAuthenticationError as error:
-        raise RuntimeError("sign-in: the judge's sign-in did not work: " + first_line(error)) from error
+        raise RuntimeError("sign-in: the judge's sign-in did not work: " + exit_codes.first_line(error)) from error
     except Exception as error:
         # A problem of csfoundry's own keeps its kind. Any other error from the SDK, a model's client or a service
         # means the judge failed.
         if isinstance(error, RuntimeError) and exit_codes.kind_of(str(error)) != "":
             raise
-        raise RuntimeError("judge: " + name + " failed: " + first_line(error)) from error
+        raise RuntimeError("judge: " + name + " failed: " + exit_codes.first_line(error)) from error
     shared.add("judge_tokens", verdicts.tokens_of(name, result))
     return {"judge": name, "result": result, "call": judge_records.save_call(name, inputs, result)}
-
-
-def first_line(error):
-    """The first line of an error's words, which says what went wrong."""
-    words = str(error).strip()
-    if words == "":
-        return type(error).__name__
-    return words.splitlines()[0]
 
 
 def make_evaluator(name, settings, threshold):

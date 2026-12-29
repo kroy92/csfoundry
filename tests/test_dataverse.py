@@ -60,6 +60,24 @@ def test_a_replay_must_read_the_same_table(monkeypatch, tmp_path):
         cf.read_rows("accounts?$top=1")
 
 
+def test_a_replay_must_ask_the_same_query(monkeypatch, tmp_path):
+    fake_dataverse(monkeypatch, 200, {"value": ROWS})
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    cf.read_rows("cr123_results?$filter=cr123_order eq '1001'")
+    recordings.save(recordings.path_of(tmp_path, run.test_name()), run.current())
+    new_run(monkeypatch, "replay", tmp_path, SETTINGS)
+    # The rows of order 1001 are no answer for order 1002.
+    asked = "asks cr123_results\\?\\$filter=cr123_order eq '1002', but the recording asked cr123_results"
+    with pytest.raises(RuntimeError, match="^setup: Dataverse read 1 " + asked):
+        cf.read_rows("cr123_results?$filter=cr123_order eq '1002'")
+    # A recording made before queries were kept has only the table, and replays as before.
+    recording = recordings.load(recordings.path_of(tmp_path, run.test_name()))
+    del recording["dataverse"][0]["query"]
+    run.current()["recording"] = recording
+    run.current()["dataverse"] = []
+    assert cf.read_rows("cr123_results?$filter=cr123_order eq '1002'") == ROWS
+
+
 def test_dataverse_problems_have_kinds(monkeypatch, tmp_path):
     fake_dataverse(monkeypatch, 403, {"error": {"message": "made-up refusal"}})
     new_run(monkeypatch, "live", tmp_path, SETTINGS)

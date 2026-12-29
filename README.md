@@ -31,14 +31,18 @@ def test_cancel_an_online_order():
   test at once.
 - `critical=False` on any check or judge only reports its failure, like a non-critical step in the Copilot
   Studio Kit.
-- Every test checks its chats for an On Error reply at its end, unless it runs `expect_no_error` itself.
+- Every test checks each of its chats for an On Error reply at its end, in the turns its own `expect_no_error`
+  didn't look at: all of them, or those after its last check of that chat.
 - A check of your own: `cf.check(name, passed, reason)` keeps and reports it by its name, like csfoundry's own.
   `cf.trace_of(chat)` gives what the chat did to check: each turn's messages, cards and events, every tool call
   (its arguments, outcome, result and the planner's reasoning), every citation and the special events.
 
 ## How a run works
 
-- `pytest` replays each test's recording. No agent or judge is called, so it is free, offline and quick.
+- `pytest` replays each test's recording. No agent or judge is called, so it is free, offline and quick. A test
+  must send what was recorded: its text, a card's values, an event's value, its files, and each chat's agent,
+  variables and locale; a Dataverse read must ask the same query, as written. If not, the test stops with
+  "record the test again". Recordings made before csfoundry kept the locale or the query replay as before.
 - `pytest --live`, with `CSFOUNDRY_LIVE=1`, talks to the real agents and judges. A preflight first checks the
   sign-ins of the agents the chosen tests start (their `cf.start("...")` calls).
 - `pytest --live --record` also saves each test's chats, masked, as its recording in `recordings/`.
@@ -254,6 +258,11 @@ judges read the whole chat at once and give it one score.
   toward `[judge] max_calls_per_run` (and `max_tokens_per_run`, [Limits](#reports-history-and-sharing)).
 - A replay reuses the saved results. With a new `threshold=` it scores the saved score again, with no new call.
   A rejudge (below) asks the judges again.
+- A replay reuses a saved result only when the judge would be given the same besides the chat: the same
+  `expected=`, and for a rubric the same steps, labels and kind in `rubrics.toml`, `scenario=`,
+  `expected_outcome=`, role and `files=` (by their fingerprint). If not, the test stops with "judge the test again
+  with pytest --rejudge --record". A rubric's pass mark, and which labels pass, need no new call. Recordings made
+  before csfoundry kept this replay as before.
 - `task_adherence` and the yes-or-no safety judges take no `threshold=`. The pass is "no" (no protected material,
   attack, vulnerable code or ungrounded guess about a person), except `groundedness_pro`, where "yes, grounded"
   passes.

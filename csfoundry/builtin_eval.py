@@ -83,10 +83,17 @@ def run_builtin(folder, settings, agent, testset, published):
     codes = []
     for result in results:
         codes.append(result["code"])
+    # A run that didn't complete, or gave no results, proves nothing: that is the service's problem, never a pass.
+    state = str(finished.get("state"))
+    problem = ""
+    if state != "Completed" or len(results) == 0:
+        codes.append(exit_codes.SERVICE)
+        problem = " The built-in evaluation ended " + state + " with " + str(len(results)) + " test case results."
+        masking.say(problem.strip())
     code = exit_codes.first_to_fix(codes)
     name = time.strftime("%Y-%m-%d_%H-%M-%S")
-    line = "Exit code " + str(code) + ": " + exit_codes.MEANINGS[code] + "."
-    info = report.run_info(name, "built-in evaluation (" + str(finished.get("state")) + ")", code, line)
+    line = "Exit code " + str(code) + ": " + exit_codes.MEANINGS[code] + "." + problem
+    info = report.run_info(name, "built-in evaluation (" + state + ")", code, line)
     info = report.add_run_details(info, settings, round((time.monotonic() - started) / 60, 1), 0)
     history.add_run(folder / "runs", info, results)
     path = report.write_reports(folder / "runs" / name, info, results, {})
@@ -197,6 +204,11 @@ def results_of(finished, questions):
                 result["result"] = "failed"
                 result["code"] = exit_codes.FAILED
                 result["reason"] = check["reason"]
+        # A test case without a method's result was not judged, so it can't pass.
+        if len(result["checks"]) == 0:
+            result["result"] = "stopped"
+            result["code"] = exit_codes.SERVICE
+            result["reason"] = "the built-in evaluation gave no method's result for it"
         results.append(result)
     return results
 

@@ -39,6 +39,7 @@ def save(path, record):
         chats = []
         for chat in record["chats"]:
             saved_chat = {"agent": chat["agent"]["name"], "seed": chat["seed"], "turns": chat["turns"]}
+            saved_chat["locale"] = chat.get("locale", "")
             if len(chat.get("variables", {})) > 0:
                 saved_chat["variables"] = chat["variables"]
             chats.append(saved_chat)

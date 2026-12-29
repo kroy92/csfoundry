@@ -29,6 +29,24 @@ Fixes, for any agent's chats:
 - A whole chat's tokens are every turn's, added up. Before, only one turn's were counted. Live runs and rejudges
   now report and limit the true count, so raise `[judge] max_tokens_per_run` if a run now stops on it.
 
+Fixes, so that a test never passes without the evidence for it:
+
+- `expect_tool_args` passes only when one call of the tool has all the arguments. Before, a ticket for Tea and
+  another for a damaged Coffee passed as a ticket for a damaged Tea. Its failure lists each call's arguments.
+- `csfoundry builtin-eval`: a run that ended other than Completed, or that gave no results, and a test case
+  without any method's result, end with exit code 4 (a service problem), never as a pass.
+- At a test's end, each chat is checked for an On Error reply in the turns the test's own `expect_no_error`
+  didn't look at. Before, one `expect_no_error` anywhere in the test skipped the check for every chat.
+- A replay stops with "record the test again" when the test now sends other card values or event values, opens a
+  chat in another locale, or asks Dataverse another query (compared as written, before {chat_started} and the
+  other values go in). Before, only a message's text, a turn's type and name, and the files were compared.
+- A replay stops with "judge the test again" when a judge would now be given something else besides the chat: a
+  new `expected=`, or a rubric's new steps, labels, kind, scenario, expected outcome, role or files. A new
+  threshold, a rubric's pass mark, and which labels pass still need no new call.
+- Replays compare masked IDs as just `<id>`, since their numbers depend on the order a run hid them in.
+- Recordings made before this version have no locale, Dataverse query or judge input saved: they replay as
+  before, and the new comparisons start with the next recording.
+
 ## 0.1.0 (2026-12-29)
 
 The first version, built as the code-first sister of csevals.

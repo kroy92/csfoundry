@@ -231,10 +231,26 @@ def expect_no_error(chat, expected=True, critical=True):
     """In the whole chat, no reply came from the On Error topic (expected=False: one did, as a test of On Error
     wants). A throttled reply is not counted here: it stops the test as a service problem."""
     found = event_turns(build_trace(chat["turns"])["events"], "error")
+    # The test checked this chat itself, so the check at the test's end looks only at the turns that come later.
+    chat["errors_checked"] = len(chat["turns"])
     if expected:
         grade("expect_no_error", len(found) == 0, "Expected no error reply. Found: " + listed(found) + ".", critical)
     else:
         grade("expect_no_error", len(found) > 0, "Expected an error reply. Found: " + listed(found) + ".", critical)
+
+
+def expect_no_error_after(chat, checked, where):
+    """At a test's end: no error reply in the chat's turns from number checked on (all of them when it is 0); the
+    test checked the turns before that itself. where names the chat in a test of several, like " in chat 2"."""
+    events = []
+    for event in build_trace(chat["turns"])["events"]:
+        if event["turn"] >= checked:
+            events.append(event)
+    found = event_turns(events, "error")
+    expected = "Expected no error reply" + where
+    if checked > 0:
+        expected = expected + " after turn " + str(checked - 1) + ", the last turn the test checked itself"
+    grade("expect_no_error", len(found) == 0, expected + ". Found: " + listed(found) + ".")
 
 
 def expect_citations(chat, at_least=1, source="", critical=True):
