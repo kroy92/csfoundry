@@ -131,6 +131,10 @@ def judge(
         check_setup(name, threshold, expected, whole_chat)
     else:
         check_rubric_setup(rubric, threshold, expected, whole_chat, given)
+        # A rubric whose labels pass or fail (like Copilot Studio's Custom test method): its passing labels are
+        # the answers that pass.
+        if rubrics.passing_labels(rubric) is not None:
+            expected = rubrics.passing_labels(rubric)
     record = run.current()
     # The inputs come from the chat in a replay too, so a reply without citations is judged the same way there.
     try:
@@ -202,7 +206,10 @@ def check_rubric_setup(rubric, threshold, expected, whole_chat, given):
     name = rubric["name"]
     if whole_chat:
         raise RuntimeError("setup: rubric " + name + " reads what its reads list says, so it takes no whole_chat=")
-    if expected is None and ("expected" in rubric["reads"] or rubric["kind"] == "answer"):
+    by_labels = rubrics.passing_labels(rubric) is not None
+    if by_labels and expected is not None:
+        raise RuntimeError("setup: rubric " + name + " passes or fails by its labels, so its tests give no expected=")
+    if expected is None and not by_labels and ("expected" in rubric["reads"] or rubric["kind"] == "answer"):
         raise RuntimeError("setup: rubric " + name + " needs expected=, the answer it compares with")
     for read in ["scenario", "expected_outcome", "files"]:
         if read in rubric["reads"] and given[read] is None:

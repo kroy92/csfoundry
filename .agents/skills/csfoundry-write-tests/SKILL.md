@@ -123,10 +123,12 @@ agent's reply. A check that fails says what was expected and what was found.
    When no built-in judge fits, write a rubric of the project's own in `rubrics.toml`: its `steps` (what a good
    chat does, one plain sentence each) and what it `reads` (question, reply, chat, sources, tools, role, scenario,
    expected_outcome, expected, files). Ask for it by name, like `cf.judge(chat, "answer_quality")`. Start from the
-   ready-made ones `csfoundry new` writes: answer_quality, meaning_match, language, tone,
+   ready-made ones `csfoundry new` writes: answer_quality, meaning_match, language, tone, scope,
    conversation_completeness, knowledge_retention, topic_adherence, role_adherence, goal_accuracy,
    citation_faithfulness and tool_use. A rubric that reads `tools` sees each tool call's arguments and result,
-   which task_adherence can't.
+   which task_adherence can't. Like Copilot Studio's Custom test method, an answer rubric's labels can each say
+   what they mean and whether they pass (`{ name = "declined", description = "...", pass = true }`, as in scope);
+   then the test gives no `expected=`.
 
    A judge gets each card in full as its JSON (like the Copilot Studio Kit's AI validation) and the quick
    replies, so it can judge a reply that is only a card. To judge a chat of several steps, add

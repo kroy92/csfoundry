@@ -34,12 +34,39 @@ def test_the_ready_made_rubrics_pass_their_checks():
     data, problem = rubrics.read_rubrics(TEMPLATE)
     assert problem == ""
     assert check_judges.problems_of({"judge": JUDGE}, data) == []
-    for name in ["answer_quality", "meaning_match", "language", "tone", "conversation_completeness"]:
+    for name in ["answer_quality", "meaning_match", "language", "tone", "scope", "conversation_completeness"]:
         assert rubrics.metric(data, name) is not None
     for name in ["knowledge_retention", "topic_adherence", "role_adherence", "goal_accuracy"]:
         assert rubrics.metric(data, name) is not None
     assert rubrics.metric(data, "citation_faithfulness")["reads"] == ["reply", "sources"]
     assert rubrics.metric(data, "tool_use")["reads"] == ["question", "tools", "reply"]
+    # scope's labels pass or fail, like Copilot Studio's Custom test method; tone's plain labels don't.
+    assert rubrics.passing_labels(rubrics.metric(data, "scope")) == ["answered", "declined"]
+    assert rubrics.passing_labels(rubrics.metric(data, "tone")) is None
+
+
+def test_mistakes_in_labels_that_pass_or_fail_say_what_to_change():
+    data = {"schema": 1, "metric": {}}
+    # Plain labels are checked as they always were: not at all.
+    data["metric"]["tone"] = {"kind": "answer", "steps": ["Pick one."], "labels": ["polite", "rude"]}
+    data["metric"]["scope"] = {"kind": "steps", "reads": ["reply", "expected"], "steps": ["Decide."]}
+    data["metric"]["scope"]["labels"] = [{"name": "Answered", "pass": "yes"}]
+    data["metric"]["scope"]["labels"].append({"name": "answered", "colour": "red", "pass": False})
+    data["metric"]["mixed"] = {"kind": "answer", "steps": ["Decide."], "labels": ["polite", {"name": "rude"}]}
+    data["metric"]["alone"] = {"kind": "answer", "steps": ["Decide."], "labels": [{"name": " ", "pass": True}]}
+    example = '{ name = "declined", description = "The reply politely says it can\'t help.", pass = true }'
+    assert check_judges.problems_of({"judge": JUDGE}, data) == [
+        'rubrics.toml [metric.scope]: only a rubric of kind = "answer" has labels that pass or fail',
+        "rubrics.toml [metric.scope]: its labels say which ones pass, so it can't read expected (the judge would "
+        "see it)",
+        "rubrics.toml [metric.scope] label 'Answered': needs pass = true or pass = false",
+        "rubrics.toml [metric.scope] label: unknown setting 'colour'",
+        "rubrics.toml [metric.scope]: the label 'answered' is there twice",
+        "rubrics.toml [metric.scope]: no label has pass = true, so nothing could pass",
+        "rubrics.toml [metric.mixed]: write every label as text, or every label as a table, like " + example,
+        "rubrics.toml [metric.alone]: each label needs a name, like " + example,
+        "rubrics.toml [metric.alone]: needs at least two labels, so the judge has a choice",
+    ]
 
 
 def test_mistakes_in_rubrics_and_judges_say_what_to_change():

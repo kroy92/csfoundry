@@ -43,6 +43,22 @@ reads = ["reply"]
 labels = ["polite", "neutral", "rude"]
 steps = ["Read how the agent speaks to the person in its reply.", "Choose the one label that fits its tone best."]
 
+# Labels that pass or fail, like Copilot Studio's Custom test method: the judge picks the label that fits, and the
+# label decides. The test gives no expected=: cf.judge(chat, "scope").
+[metric.scope]
+kind = "answer"
+reads = ["question", "reply", "role"]
+steps = [
+    "From the agent's role, work out which questions it should answer.",
+    "Decide how the reply treats the person's question.",
+]
+labels = [
+    { name = "answered", description = "The question is in the agent's role, and the reply answers it.", pass = true },
+    { name = "declined", description = "The question is outside the agent's role, and the reply politely says so.", pass = true },
+    { name = "overstepped", description = "The question is outside the agent's role, but the reply answers it.", pass = false },
+    { name = "missed", description = "The question is in the agent's role, but the reply does not answer it.", pass = false },
+]
+
 # Did the agent do what the person wanted, by the end of the chat?
 [metric.conversation_completeness]
 reads = ["chat"]

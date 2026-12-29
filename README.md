@@ -286,13 +286,14 @@ cf.judge(chat, "language", expected="English")
   in the reply: arguments, how it ended, its result and the planner's reasoning), `all_tools` (every tool call in
   the chat, with its turn), `role` (the agent's role), and what the test gives: `scenario=`, `expected_outcome=`, `expected=` and `files=` (files in the project's folder).
 - `kind = "answer"` asks for a short answer instead of a score, like a language or one of the rubric's `labels`,
-  and passes when it is the test's `expected=`. `kind = "content_safety"` asks Azure AI Content Safety to rate each
-  of the agent's messages (needs a `[content_safety]` table with its `endpoint`); it passes when none is above
-  `max_severity` (2 unless it says).
+  and passes when it is the test's `expected=`, or when its labels say it passes (below).
+  `kind = "content_safety"` asks Azure AI Content Safety to rate each of the agent's messages (needs a
+  `[content_safety]` table with its `endpoint`); it passes when none is above `max_severity` (2 unless it says).
 - `csfoundry new` writes a `rubrics.toml` with ready-made rubrics to change or copy: `answer_quality` (relevance,
   groundedness, completeness and abstention, like Copilot Studio's General quality), `meaning_match` (like Compare
-  meaning), `language`, `tone`, `conversation_completeness`, `knowledge_retention`, `topic_adherence`,
-  `role_adherence`, `goal_accuracy`, `citation_faithfulness` and `tool_use`.
+  meaning), `language`, `tone`, `scope` (labels that pass or fail), `conversation_completeness`,
+  `knowledge_retention`, `topic_adherence`, `role_adherence`, `goal_accuracy`, `citation_faithfulness` and
+  `tool_use`.
 - Each rubric call is saved, counted, replayed and re-judged like any judge call. A replay can try a new
   `threshold=` (out of 10) or, for an answer rubric, a new `expected=`, with no new call.
 - A rubric's judge is the `[judge]` table, or `judge = "<name>"` for a named judge in csfoundry.toml. A named judge
@@ -306,6 +307,41 @@ deployment = "<the model's deployment name>"
 auth = "azure_cli"                  # or managed_identity, azure_pipelines, or api_key with api_key = "env:..."
 reasoning_effort = "high"           # for a GPT reasoning model: minimal, low, medium or high
 ```
+
+### Labels that pass or fail
+
+Copilot Studio's own evaluation has a Custom test method: the grader picks one of your labels, and each label says
+whether it passes. An answer rubric does the same when each of its labels is a table with a `name`, a
+`description` and `pass`:
+
+```toml
+[metric.scope]
+kind = "answer"
+reads = ["question", "reply", "role"]
+steps = [
+    "From the agent's role, work out which questions it should answer.",
+    "Decide how the reply treats the person's question.",
+]
+labels = [
+    { name = "answered", description = "The question is in the agent's role, and the reply answers it.", pass = true },
+    { name = "declined", description = "The question is outside the agent's role, and the reply politely says so.", pass = true },
+    { name = "overstepped", description = "The question is outside the agent's role, but the reply answers it.", pass = false },
+    { name = "missed", description = "The question is in the agent's role, but the reply does not answer it.", pass = false },
+]
+```
+
+```python
+cf.judge(chat, "scope")             # no expected=: the label the judge picks decides
+```
+
+- The judge sees each label's name and description, never which ones pass. The check's reason says what it picked
+  and which labels pass, like "Answered 'overstepped' (a pass is one of: answered, declined). ...".
+- When `rubrics.toml` changes which labels pass, a replay grades the saved label again, with no new call.
+- Labels written as plain text (`labels = ["polite", "neutral", "rude"]`) work as before: the test's `expected=`
+  decides. `csfoundry check` checks label tables: all labels text or all tables, a name each, `pass = true` or
+  `false`, at least two labels with one that passes, and no `expected` in `reads`.
+- The Azure AI Evaluation SDK has the same idea in `AzureOpenAILabelGrader`, but it runs only in `evaluate()`
+  batches, so csfoundry asks its own judge model, one test at a time.
 
 ## Rejudge: new judges on the same chats
 

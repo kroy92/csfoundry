@@ -66,8 +66,27 @@ def grade_answer(name, result, critical):
     if verdict == "not_applicable":
         checks.not_applicable("judge " + name, reason)
         return
-    words = "Answered '" + str(answer) + "' (expected '" + str(expected) + "'). " + reason
+    words = "Answered '" + str(answer) + "' (" + expected_words(expected) + "). " + reason
     checks.grade("judge " + name, verdict == "pass", words, critical)
+
+
+def is_expected(answer, expected):
+    """True when the answer is the expected one (any letter case). For a rubric whose labels pass or fail, expected
+    is the list of its passing labels, and the answer must be one of them."""
+    choices = expected
+    if not isinstance(expected, list):
+        choices = [expected]
+    for choice in choices:
+        if answer.strip().lower() == str(choice).strip().lower():
+            return True
+    return False
+
+
+def expected_words(expected):
+    """What an answer was checked against, in words: the expected answer, or the labels that pass."""
+    if isinstance(expected, list):
+        return "a pass is one of: " + ", ".join(expected)
+    return "expected '" + str(expected) + "'"
 
 
 def steps_words(steps):
@@ -123,7 +142,7 @@ def regraded(name, result, threshold, expected):
     if expected is not None and isinstance(answer, str) and expected != result.get(name + "_expected"):
         graded[name + "_expected"] = expected
         graded[name + "_result"] = "fail"
-        if answer.strip().lower() == str(expected).strip().lower():
+        if is_expected(answer, expected):
             graded[name + "_result"] = "pass"
     if threshold is None or name in LABEL_JUDGES:
         return graded

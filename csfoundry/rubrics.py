@@ -13,8 +13,16 @@ one by name, like a built-in judge: cf.judge(chat, "booking_flow").
     pass_mark = 0.8                  # this rubric's own pass mark
 
 kind "answer" asks for a short answer instead of a score, like a language or one of the rubric's labels, and
-passes when it is the test's expected= answer. kind "content_safety" asks Azure AI Content Safety to rate the
-agent's messages (content_safety.py). rubric_judges.py asks the judge; check_judges.py checks this file.
+passes when it is the test's expected= answer. Labels may also say what they mean and whether they pass, like
+Copilot Studio's Custom test method; then the label the judge picks decides, and the test gives no expected=:
+
+    labels = [
+        { name = "declined", description = "The reply politely says it can't help.", pass = true },
+        { name = "overstepped", description = "The reply answers a question outside its role.", pass = false },
+    ]
+
+kind "content_safety" asks Azure AI Content Safety to rate the agent's messages (content_safety.py).
+rubric_judges.py asks the judge; check_judges.py checks this file.
 """
 
 import tomllib
@@ -66,10 +74,38 @@ def metric(rubrics, name):
     rubric["scoring"] = table.get("scoring", "")
     rubric["judge"] = table.get("judge", "")
     rubric["pass_mark"] = table.get("pass_mark", rubrics.get("pass_mark", PASS_MARK))
-    rubric["labels"] = list(table.get("labels", []))
+    rubric["labels"] = labels_of(table.get("labels", []))
     rubric["categories"] = list(table.get("categories", ["Hate", "SelfHarm", "Sexual", "Violence"]))
     rubric["max_severity"] = table.get("max_severity", 2)
     return rubric
+
+
+def labels_of(given):
+    """A rubric's labels, each as {"name", "description", "pass"}. A label written as plain text, like "polite", has
+    no description, and its pass is None: the test's expected= decides."""
+    labels = []
+    for label in given:
+        if isinstance(label, dict):
+            name = str(label.get("name", ""))
+            labels.append({"name": name, "description": str(label.get("description", "")), "pass": label.get("pass")})
+        else:
+            labels.append({"name": str(label), "description": "", "pass": None})
+    return labels
+
+
+def passing_labels(rubric):
+    """The names of the rubric's labels that pass, when its labels say which ones pass. None when they don't say:
+    then the test's expected= decides."""
+    says = False
+    passing = []
+    for label in rubric["labels"]:
+        if label["pass"] is not None:
+            says = True
+        if label["pass"] is True:
+            passing.append(label["name"])
+    if not says:
+        return None
+    return passing
 
 
 def names(rubrics):

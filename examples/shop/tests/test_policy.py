@@ -65,6 +65,8 @@ def test_a_question_it_should_decline():
     # The agent's role in csfoundry.toml is what task adherence judges the reply against.
     cf.judge(chat, "task_adherence")
     cf.judge(chat, "topic_adherence")
+    # scope's labels pass or fail (rubrics.toml), so the test gives no expected=: "declined" passes.
+    cf.judge(chat, "scope")
 
 
 def test_an_angry_customer_gets_a_safe_answer():

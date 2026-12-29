@@ -7,7 +7,7 @@ saves, replays and re-judges it, and verdicts.py grades it, the same way.
 import json
 from pathlib import Path
 
-from csfoundry import content_safety, foundry_inputs, judge_models, run
+from csfoundry import content_safety, foundry_inputs, judge_models, run, verdicts
 from csfoundry.similarity import shortened
 from csfoundry.trace import build_trace
 
@@ -143,12 +143,22 @@ def instructions_of(rubric):
 
 
 def answer_form(labels):
-    """The form of an answer rubric: a short answer (one of its labels, when it has some) and a reason."""
+    """The form of an answer rubric: a short answer (one of its labels, when it has some) and a reason. Labels with
+    a description are listed again with it, so the judge knows what each one means."""
+    names = []
+    meanings = []
+    for label in labels:
+        names.append(label["name"])
+        if label["description"] != "":
+            meanings.append("- " + label["name"] + ": " + label["description"])
     words = 'Then answer as JSON only: {"answer": "...", "reason": "..."}. The answer is a few words'
-    if len(labels) > 0:
-        words = words + ", one of: " + ", ".join(labels)
+    if len(names) > 0:
+        words = words + ", one of: " + ", ".join(names)
     words = words + ". The reason says why, so that a person can check it. If the material does not let you "
-    return words + 'answer, give the answer as null and start the reason with "Invalid:".'
+    words = words + 'answer, give the answer as null and start the reason with "Invalid:".'
+    if len(meanings) > 0:
+        words = words + "\nWhat each answer means:\n" + "\n".join(meanings)
+    return words
 
 
 def ask(name, rubric, inputs, threshold, expected):
@@ -199,13 +209,14 @@ def steps_result(name, form, rubric, threshold, usage):
 
 
 def answer_result(name, form, expected, usage):
-    """An answer rubric's result: the judge's answer, which passes when it is the expected one (any letter case)."""
+    """An answer rubric's result: the judge's answer, which passes when it is the expected one (any letter case),
+    or one of the passing labels of a rubric whose labels pass or fail."""
     answer = form.get("answer")
     reason = str(form.get("reason", ""))
     verdict = "not_applicable"
     if isinstance(answer, str) and not reason.startswith("Invalid:"):
         verdict = "fail"
-        if answer.strip().lower() == str(expected).strip().lower():
+        if verdicts.is_expected(answer, expected):
             verdict = "pass"
     result = {name: answer, name + "_answer": answer, name + "_expected": expected, name + "_result": verdict}
     result[name + "_reason"] = reason

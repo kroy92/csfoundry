@@ -19,6 +19,9 @@ NAMED_JUDGE_KEYS = ["provider", "endpoint", "deployment", "api_version", "reason
 NAMED_JUDGE_KEYS = NAMED_JUDGE_KEYS + SIGN_IN_KEYS
 CONTENT_SAFETY_KEYS = ["endpoint", "timeout_s"] + SIGN_IN_KEYS
 RUBRICS_KEYS = ["schema", "pass_mark", "metric"]
+# A label written as a table, like Copilot Studio's Custom test method: its name, what it means, and whether it passes.
+LABEL_KEYS = ["name", "description", "pass"]
+LABEL_EXAMPLE = '{ name = "declined", description = "The reply politely says it can\'t help.", pass = true }'
 
 
 def problems_of(settings, rubric_data):
@@ -102,6 +105,59 @@ def check_rubric(where, table, settings, problems):
             problems.append(where + ": reads has no '" + str(read) + "'" + did_you_mean(str(read), list(rubrics.READS)))
     check_rubric_judge(where, table.get("judge", ""), settings, problems)
     check_pass_mark(where, table.get("pass_mark", rubrics.PASS_MARK), problems)
+    check_labels(where, table, problems)
+
+
+def check_labels(where, table, problems):
+    """Labels written as tables, each saying what it means and whether it passes. Labels written as plain text,
+    like "polite", are checked as they always were: not at all."""
+    tables = label_tables(where, table.get("labels", []), problems)
+    if len(tables) == 0:
+        return
+    if table.get("kind", "steps") != "answer":
+        problems.append(where + ': only a rubric of kind = "answer" has labels that pass or fail')
+    if "expected" in table.get("reads", []):
+        problems.append(where + ": its labels say which ones pass, so it can't read expected (the judge would see it)")
+    names = []
+    passing = 0
+    for label in tables:
+        check_label(where, label, names, problems)
+        if label.get("pass") is True:
+            passing = passing + 1
+    if len(tables) < 2:
+        problems.append(where + ": needs at least two labels, so the judge has a choice")
+    if passing == 0:
+        problems.append(where + ": no label has pass = true, so nothing could pass")
+
+
+def label_tables(where, labels, problems):
+    """The labels written as tables, or none when they are all plain text. A mix of the two is a problem."""
+    if not isinstance(labels, list):
+        return []
+    tables = []
+    for label in labels:
+        if isinstance(label, dict):
+            tables.append(label)
+    if len(tables) > 0 and len(tables) != len(labels):
+        problems.append(where + ": write every label as text, or every label as a table, like " + LABEL_EXAMPLE)
+        return []
+    return tables
+
+
+def check_label(where, label, names, problems):
+    """One label table: a name not used before, a description in words, and pass = true or false."""
+    check_keys(where + " label", label, LABEL_KEYS, problems)
+    name = label.get("name")
+    if not isinstance(name, str) or name.strip() == "":
+        problems.append(where + ": each label needs a name, like " + LABEL_EXAMPLE)
+        return
+    if name.strip().lower() in names:
+        problems.append(where + ": the label '" + name + "' is there twice")
+    names.append(name.strip().lower())
+    if not isinstance(label.get("description", ""), str):
+        problems.append(where + " label '" + name + "': description must be text")
+    if label.get("pass") is not True and label.get("pass") is not False:
+        problems.append(where + " label '" + name + "': needs pass = true or pass = false")
 
 
 def check_rubric_judge(where, name, settings, problems):

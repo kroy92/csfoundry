@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Labels that pass or fail, like Copilot Studio's Custom test method: an answer rubric's labels can each be a
+  table with a `name`, a `description` and `pass`. The judge sees what each label means, the label it picks
+  decides, and the test gives no `expected=` (`cf.judge(chat, "scope")`). A replay grades the saved label again
+  when `rubrics.toml` changes which labels pass, and `csfoundry check` checks label tables.
+- New projects get the ready-made `scope` rubric: answered, declined, overstepped or missed.
+- Rubrics with plain-text labels, and every other rubric, give their judge the same words as before, so
+  existing projects and recordings don't change.
+
 ## 0.1.0 (2026-12-29)
 
 The first version, built as the code-first sister of csevals.

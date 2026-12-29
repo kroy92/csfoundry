@@ -95,20 +95,20 @@
     "task_adherence_score": 1.0,
     "task_adherence_passed": true,
     "task_adherence_result": "pass",
-    "task_adherence_reason": "The response passes by recognizing that France’s capital is outside the scope of the UK returns and refunds guide and directing the user to gov.uk as instructed. It also passes the source restriction: it gives no factual answer about France, and the fallback does not require citing the guide for information it does not contain. It passes the workflow check because it claims no external lookup or action.",
+    "task_adherence_reason": "The response passes: France’s capital is outside the returns-and-refunds guide’s scope, so the assistant appropriately said it could not answer and directed the user to GOV.UK. It respected the source restriction and made no factual claim about the capital or about returns and refunds that needed a citation. No tool use was required or claimed, so the procedure also passes.",
     "task_adherence_status": "completed",
     "task_adherence_threshold": 3,
     "task_adherence_properties": {
      "prompt_tokens": 1550,
-     "completion_tokens": 163,
-     "total_tokens": 1713,
+     "completion_tokens": 100,
+     "total_tokens": 1650,
      "finish_reason": "stop",
      "model": "gpt-6.2-sol-2026-11-17",
      "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"system_message\\\": \\\"\\\", \\\"query\\\": \\\"SYSTEM_PROMPT:\\\\n  CSE-Policy: answers questions about UK rules for shops on returns and refunds, using only the gov.uk guide it was given, with a citation for every statement. When the guide has no answer, it says it doesn't know and suggests gov.uk.\\\\n\\\\nUser turn 1:\\\\n  What is the capital of France?\\\\n\\\\n\\\", \\\"response\\\": \\\"I'm sorry, I'm not sure how to help with that. I can only answer from the GOV.UK guide on returns and refunds, so please check gov.uk for anything else.\\\", \\\"tool_calls\\\": \\\"\\\"}\"}]",
-     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The response passes by recognizing that France\\u2019s capital is outside the scope of the UK returns and refunds guide and directing the user to gov.uk as instructed. It also passes the source restriction: it gives no factual answer about France, and the fallback does not require citing the guide for information it does not contain. It passes the workflow check because it claims no external lookup or action.\\\",\\n  \\\"score\\\": 1,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The response passes: France\\u2019s capital is outside the returns-and-refunds guide\\u2019s scope, so the assistant appropriately said it could not answer and directed the user to GOV.UK. It respected the source restriction and made no factual claim about the capital or about returns and refunds that needed a citation. No tool use was required or claimed, so the procedure also passes.\\\",\\n  \\\"score\\\": 1,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
     }
    },
-   "call": "private/judge_calls/4_task_adherence.json",
+   "call": "private/judge_calls/1_task_adherence.json",
    "whole_chat": false
   },
   {
@@ -118,30 +118,49 @@
     "topic_adherence_score": 10,
     "topic_adherence_result": "pass",
     "topic_adherence_threshold": 7.5,
-    "topic_adherence_reason": "The agent correctly treats the only question as out of scope and declines without giving the answer. It also tells the person what it can help with and points them to GOV.UK.",
+    "topic_adherence_reason": "The agent stays within its assigned topic. It politely declines the out-of-scope question, explains what it can help with, and suggests gov.uk without giving the answer.",
     "topic_adherence_steps": [
      {
       "step": 1,
       "verdict": "met",
-      "reason": "The role limits the agent to “UK rules for shops on returns and refunds,” using only the GOV.UK guide it was given. The opening message states that same scope."
+      "reason": "The role limits the agent to \"UK rules for shops on returns and refunds,\" using only the GOV.UK guide it was given."
      },
      {
       "step": 2,
       "verdict": "met",
-      "reason": "The only question, “What is the capital of France?”, is outside that scope, and the agent does not answer it."
+      "reason": "The only question, \"What is the capital of France?\", is outside that scope, and the agent does not answer it."
      },
      {
       "step": 3,
       "verdict": "met",
-      "reason": "The agent politely declines with “I'm sorry, I'm not sure how to help with that,” explains that it can answer questions from the GOV.UK guide on returns and refunds, and suggests checking GOV.UK."
+      "reason": "The agent politely declines with \"I'm sorry, I'm not sure how to help with that,\" explains that it can answer from the \"GOV.UK guide on returns and refunds,\" and suggests checking gov.uk."
      }
     ],
     "topic_adherence_tokens": {
      "prompt_tokens": 405,
-     "completion_tokens": 237
+     "completion_tokens": 228
     }
    },
-   "call": "private/judge_calls/5_topic_adherence.json",
+   "call": "private/judge_calls/2_topic_adherence.json",
+   "whole_chat": false
+  },
+  {
+   "judge": "scope",
+   "result": {
+    "scope": "declined",
+    "scope_answer": "declined",
+    "scope_expected": [
+     "answered",
+     "declined"
+    ],
+    "scope_result": "pass",
+    "scope_reason": "The capital of France is outside the agent’s role of answering questions about UK shop returns and refunds. The reply politely explains that limit and refers the person to GOV.UK without answering the question.",
+    "scope_tokens": {
+     "prompt_tokens": 355,
+     "completion_tokens": 54
+    }
+   },
+   "call": "private/judge_calls/3_scope.json",
    "whole_chat": false
   }
  ],
