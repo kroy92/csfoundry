@@ -219,17 +219,19 @@ empty reply. `cf.judge` gives back the judge's result as the check graded it, so
 The judge gets the agent's messages, then each card in full as its JSON (the same details the Copilot Studio
 Kit's AI validation gets), then the quick replies. A card the test filled in, pressed or picked from shows as the
 step in brackets, like `[fill in name 'Test User' and press 'Book']`. Sign-in cards are left out, and the judge
-gets the chat masked, as the recordings keep it.
+gets the chat masked, as the recordings keep it. After `cf.sign_in`, a judge looks at the step that asked for the
+sign-in: the question sent before the card, with the agent's whole reply to it, the answer after the sign-in
+included. The checks still look at the latest step, the sign-in.
 
 ```python
 cf.judge(chat, "relevance", whole_chat=True)
 ```
 
 With `whole_chat=True` the judge looks at every reply in the chat, not only the latest, without the greeting. A
-reply that came in a later `cf.wait_for_text` belongs to what was sent before it. `relevance`, `coherence`,
-`fluency`, `groundedness` and `retrieval` score each turn, one model call a turn, and the chat passes only when
-every turn passes; the reason names each turn's score and why a turn failed. The four harm judges read the whole
-chat at once and give it one score.
+reply that came in a later `cf.wait_for_text`, or after `cf.sign_in`, belongs to what was sent before it.
+`relevance`, `coherence`, `fluency`, `groundedness` and `retrieval` score each turn, one model call a turn, and the
+chat passes only when every turn passes; the reason names each turn's score and why a turn failed. The four harm
+judges read the whole chat at once and give it one score.
 
 - A message the agent gave no reply to judge isn't judged (the SDK pairs each message with a reply), and the
   reason names it, like "No reply to judge for: 'And returns?'". It doesn't fail the chat, as silence is right

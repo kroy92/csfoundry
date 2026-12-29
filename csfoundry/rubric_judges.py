@@ -89,11 +89,12 @@ def chat_text(chat):
 
 
 def sources_text(chat):
-    """The text of the sources the latest reply cites, one a paragraph with its number, like "[1] Rights: ...", so
-    a judge can match it to the reply's markers. A note says when it cites none."""
+    """The text of the sources the judged reply cites (foundry_inputs.judged_start), one a paragraph with its
+    number, like "[1] Rights: ...", so a judge can match it to the reply's markers. A note says when it cites none."""
+    start = foundry_inputs.judged_start(chat)
     parts = []
     for citation in build_trace(chat["turns"])["citations"]:
-        if citation["turn"] >= chat["step_start"]:
+        if citation["turn"] >= start:
             parts.append("[" + str(citation["position"]) + "] " + foundry_inputs.citation_text(citation))
     if len(parts) == 0:
         return "(The reply cites no sources.)"

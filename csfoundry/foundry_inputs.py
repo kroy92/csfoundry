@@ -9,12 +9,15 @@
 - tool_definitions: the tools the agent could use, from its planner, and any other tool it called;
 - for document_retrieval: the documents the agent cited, in order, and the test's relevance label for each;
 - for a whole chat: the SDK's conversation, each thing sent and the reply to it (whole_chats.py).
+When the latest step answered a sign-in card (cf.sign_in), the agent's reply there answers what was sent before
+the card, so a judge looks at the step that asked for the sign-in (judged_start). The checks still look at the
+latest step.
 """
 
 import json
 
 from csfoundry import attached_files, cards
-from csfoundry.trace import SIGN_IN_CARDS, build_trace, with_line_breaks
+from csfoundry.trace import SIGN_IN_CARDS, SIGN_IN_NOTES, build_trace, with_line_breaks
 from csfoundry.trace_tools import available_tools_of
 
 # What a judge's inputs say when the reply lacks what the judge needs: the judge is then not applicable
@@ -57,11 +60,30 @@ def said_in(turn):
     return "[" + turn["note"] + "]"
 
 
+def is_sign_in(turn):
+    """True when the turn answered a sign-in card (cf.sign_in), which only lets the agent go on."""
+    return turn.get("note") in SIGN_IN_NOTES.values()
+
+
+def judged_start(chat):
+    """Where the step a judge looks at starts: the test's latest step, or, when that step signed in, the last step
+    before it that sent something. The greeting can't be that step: a sign-in it asked for is judged on its own."""
+    start = chat["step_start"]
+    if start == 0 or not is_sign_in(chat["turns"][start]):
+        return start
+    for number in range(start - 1, 0, -1):
+        turn = chat["turns"][number]
+        if turn.get("sent") is not None and not is_sign_in(turn):
+            return number
+    return start
+
+
 def question_of(chat, name):
-    """What the test sent in its latest step."""
-    if chat["step_start"] == 0:
+    """What the test sent in the step a judge looks at (judged_start)."""
+    start = judged_start(chat)
+    if start == 0:
         raise RuntimeError("setup: judge " + name + " needs something sent first; this chat has only its greeting")
-    return said_in(chat["turns"][chat["step_start"]])
+    return said_in(chat["turns"][start])
 
 
 def reply_for_judges(replies):
@@ -86,9 +108,9 @@ def reply_for_judges(replies):
 
 
 def step_reply(chat):
-    """What the agent showed in reply to the test's latest step, as plain text for a judge."""
+    """What the agent showed in reply to the step a judge looks at (judged_start), as plain text for a judge."""
     replies = []
-    for turn in chat["turns"][chat["step_start"] :]:
+    for turn in chat["turns"][judged_start(chat) :]:
         for activity in turn["replies"]:
             replies.append(activity)
     return reply_for_judges(replies)
@@ -103,10 +125,12 @@ def citation_text(citation):
 
 
 def step_citations(chat, name):
-    """The citations in the agent's reply to the latest step. A reply without any fails the judge's test."""
+    """The citations in the agent's reply to the step a judge looks at. A reply without any fails the judge's
+    test."""
+    start = judged_start(chat)
     found = []
     for citation in build_trace(chat["turns"])["citations"]:
-        if citation["turn"] >= chat["step_start"]:
+        if citation["turn"] >= start:
             found.append(citation)
     if len(found) == 0:
         raise RuntimeError(
@@ -160,8 +184,8 @@ def agent_message(content):
 
 
 def conversation_of(chat, name):
-    """The chat before the latest step as messages (the agent's role, then each thing sent and its reply),
-    ending with the latest question."""
+    """The chat before the step a judge looks at as messages (the agent's role, then each thing sent and its
+    reply), ending with that step's question."""
     messages = []
     # The agent's role (its settings) stands in for its instructions, which task adherence judges against.
     if chat["agent"].get("role"):
@@ -170,7 +194,7 @@ def conversation_of(chat, name):
     # history must start with the person (a greeting first makes it "malformed", and the judge then sees raw text
     # and no tool calls).
     calls = build_trace(chat["turns"])["tool_calls"]
-    for number in range(1, chat["step_start"]):
+    for number in range(1, judged_start(chat)):
         turn = chat["turns"][number]
         messages.append(user_message(said_in(turn)))
         # The tools the agent used in an earlier turn come before its reply there, so the judge sees them too.
@@ -206,10 +230,11 @@ def tool_messages(calls):
 
 
 def step_tool_calls(chat):
-    """The tool calls the agent started in the latest step, in order."""
+    """The tool calls the agent started in the step a judge looks at, in order."""
+    start = judged_start(chat)
     calls = []
     for call in build_trace(chat["turns"])["tool_calls"]:
-        if call["triggered_turn"] >= chat["step_start"]:
+        if call["triggered_turn"] >= start:
             calls.append(call)
     return calls
 

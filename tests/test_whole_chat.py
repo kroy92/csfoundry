@@ -269,12 +269,12 @@ def test_the_chat_verdict_is_given_back_and_every_turn_counts(monkeypatch, tmp_p
     harm = {"violence_total_tokens": 300, "evaluation_per_turn": {"violence_total_tokens": [200, 400]}}
     assert verdicts.tokens_of("violence", harm) == 600
 
-    # Verdicts for fewer turns than were sent (another SDK version, or an old recording) would grade only part of
-    # the chat, so they stop the test.
+    # Verdicts for another number of turns than were sent (another SDK version, or an old recording) would grade
+    # the wrong turns, so they stop the test.
     fake_judges(monkeypatch, [{"relevance_result": "pass", "evaluation_per_turn": ON_TOPIC}])
     chat = two_questions(monkeypatch, tmp_path, "live")
-    hint = "; judge the test again with pytest --rejudge --record$"
-    with pytest.raises(RuntimeError, match="^judge: relevance gave verdicts for 1 of the chat's 2 turns" + hint):
+    problem = "^judge: relevance's turn verdicts don't match the chat's turns \\(verdicts: 1, turns: 2\\)"
+    with pytest.raises(RuntimeError, match=problem + "; judge the test again with pytest --rejudge --record$"):
         cf.judge(chat, "relevance", whole_chat=True)
 
 

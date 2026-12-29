@@ -2,10 +2,10 @@
 whole_chat=True)).
 
 The SDK pairs each message of the person with the agent's next one, so the chat is first split into exchanges:
-each thing the person sent, with the agent's whole reply to it. A wait sends nothing, so what comes then is more of
-the reply to what was sent before it, even when nothing had come before the wait. A message the agent gave no reply
-to judge for (it said nothing, or sent only a sign-in card) can't be paired or judged, so it is left out, and the
-check's reason names it (unanswered_in).
+each thing the person sent, with the agent's whole reply to it. A wait sends nothing, and a sign-in only answers the
+sign-in card, so what comes then is more of the reply to what was sent before it, even when nothing had come
+before. A message the agent gave no reply to judge for (it said nothing, or sent only a sign-in card that was never
+answered) can't be paired or judged, so it is left out, and the check's reason names it (unanswered_in).
 """
 
 from csfoundry import foundry_inputs
@@ -19,8 +19,9 @@ def exchanges_of(chat):
     for number in range(1, len(chat["turns"])):
         turn = chat["turns"][number]
         reply = foundry_inputs.reply_for_judges(turn["replies"])
-        if turn.get("sent") is None and len(exchanges) > 0:
-            # A wait sends nothing: what came is more of the reply to what was sent before it.
+        if (turn.get("sent") is None or foundry_inputs.is_sign_in(turn)) and len(exchanges) > 0:
+            # A wait sends nothing, and a sign-in only answers the sign-in card: what came is more of the reply to
+            # what was sent before it.
             last = exchanges[-1]
             last["turns"].append(number)
             if last["reply"] == "":

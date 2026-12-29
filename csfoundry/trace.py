@@ -12,6 +12,13 @@ from csfoundry.trace_tools import tool_calls_of
 
 CITATION_ENTITY = "https://schema.org/Message"
 SIGN_IN_CARDS = ["application/vnd.microsoft.card.oauth", "application/vnd.microsoft.card.signin"]
+# The note of the turn that answers a sign-in card, for each way of signing in (sign_in_cards.py). The agent's
+# reply there answers what was sent before the card, so the judges look at that step (foundry_inputs.py).
+SIGN_IN_NOTES = {
+    "sso": "sign in with SSO",
+    "token_post": "post the sign-in token",
+    "manual": "type the validation code",
+}
 CARD_IN_TEXT = "[Adaptive card shown to user]"
 # An HTML line break, which agents may write inside a message: <br>, <br/> or <br />.
 LINE_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)

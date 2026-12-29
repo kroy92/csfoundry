@@ -132,13 +132,12 @@ def turns_graded(name, per_turn, questions):
     score (or n/a), the reasons of the turns that failed and of those that could not be judged, how many turns were
     judged, and the threshold."""
     scores = per_turn.get(name + "_score", per_turn.get(name))
-    # The SDK gives one verdict for each turn it is given. Fewer (from another SDK version, or an old recording of
-    # a chat now split into turns differently) would grade only part of the chat.
+    # The SDK gives one verdict for each turn it is given. Another count (from another SDK version, or an old
+    # recording of a chat now split into turns differently) would grade the wrong turns, or only some of them.
     if len(scores) != len(questions):
-        message = "judge: " + name + " gave verdicts for " + str(len(scores)) + " of the chat's "
-        raise RuntimeError(
-            message + str(len(questions)) + " turns; judge the test again with pytest --rejudge --record"
-        )
+        counts = " (verdicts: " + str(len(scores)) + ", turns: " + str(len(questions)) + ")"
+        message = "judge: " + name + "'s turn verdicts don't match the chat's turns" + counts
+        raise RuntimeError(message + "; judge the test again with pytest --rejudge --record")
     turns = {"shown": [], "failed": [], "skipped": [], "judged": 0, "threshold": None}
     for number in range(len(scores)):
         question = "'" + questions[number] + "'"

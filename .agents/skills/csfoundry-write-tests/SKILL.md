@@ -89,7 +89,7 @@ agent's reply. A check that fails says what was expected and what was found.
    | `cf.execute(chat, button, card="")` | Presses a card's button without filling anything in |
    | `cf.answer_cards(chat, how="first", answers=None, stop_when_text="", inputs=None)` | Answers card after card (`first`, `random` or `scripted`); `inputs={"name": "Test User"}` answers the boxes it names |
    | `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a later reply (Direct Line only) |
-   | `cf.sign_in(chat)` | Answers a sign-in card, as the agent's `sign_in` setting says |
+   | `cf.sign_in(chat)` | Answers a sign-in card, as the agent's `sign_in` setting says; a judge then looks at the question sent before the card |
    | `cf.event(chat, name, value=None)`, `cf.end(chat)` | Sends an event; ends the chat |
    | `cf.abort_if_text(chat, text)` | Stops the test as a setup problem when the reply says text |
    | `cf.read_rows(query)` | Reads what a chat saved in Dataverse (GET only; needs `[dataverse]`) |

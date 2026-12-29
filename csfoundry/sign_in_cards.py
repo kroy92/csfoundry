@@ -18,7 +18,7 @@ import requests
 
 from csfoundry import masking, project, run, sign_in_user
 from csfoundry.chat import begin_step, latest_replies, send_turn, wait_turn
-from csfoundry.trace import SIGN_IN_CARDS
+from csfoundry.trace import SIGN_IN_CARDS, SIGN_IN_NOTES
 
 
 def sign_in(chat, only_if_asked=False, timeout_s=None):
@@ -70,7 +70,7 @@ def exchange_token(chat, card, timeout_s):
     activity = {"type": "invoke", "name": "signin/tokenExchange", "value": value}
     failed = "sign-in: the SSO token exchange did not work: "
     try:
-        replies = send_turn(chat, "sign in with SSO", activity, timeout_s)
+        replies = send_turn(chat, SIGN_IN_NOTES["sso"], activity, timeout_s)
     except RuntimeError as error:
         # Over Direct Line a failed exchange comes back as an error answer to the invoke.
         raise RuntimeError(failed + str(error)) from error
@@ -109,7 +109,7 @@ def post_token(chat, card, timeout_s):
         if response.status_code >= 300:
             raise RuntimeError("sign-in: the posted token was refused (" + str(response.status_code) + ")")
     # Nothing was sent in the chat, so the agent's answer is read the way wait_for_text reads it.
-    wait_turn(chat, "post the sign-in token", "", timeout_s)
+    wait_turn(chat, SIGN_IN_NOTES["token_post"], "", timeout_s)
 
 
 def sign_in_by_hand(chat, card, timeout_s):
@@ -123,7 +123,7 @@ def sign_in_by_hand(chat, card, timeout_s):
         print("Sign in as the agent's test user: " + sign_in_link(card), flush=True)
         code = input("Then type the validation code the page shows: ").strip()
         masking.hide(code, "<validation code>")
-    send_turn(chat, "type the validation code", {"type": "message", "text": code}, timeout_s)
+    send_turn(chat, SIGN_IN_NOTES["manual"], {"type": "message", "text": code}, timeout_s)
 
 
 def sign_in_link(card):
