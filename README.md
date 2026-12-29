@@ -3,8 +3,9 @@
 csfoundry tests Microsoft Copilot Studio agents with short Python tests, and judges their answers with the
 [Azure AI Evaluation SDK](https://pypi.org/project/azure-ai-evaluation/).
 
-Status: 0.1.0, not released yet. It is tested offline, and against real agents and judges (the example in
-[examples/shop](examples/shop)). It is on GitHub at [kroy92/csfoundry](https://github.com/kroy92/csfoundry), with a
+Status: 0.1.0, released on 2026-12-29 (tag `v0.1.0`). It is tested offline, against real agents and judges (the
+example in [examples/shop](examples/shop)), and in Azure DevOps: its CI on Windows and Linux, and the example's
+nightly live run. It is on GitHub at [kroy92/csfoundry](https://github.com/kroy92/csfoundry), with a
 copy in Azure Repos. csfoundry is a sister of [csevals](https://github.com/kroy92/csevals), which tests agents from
 data files and judges with DeepEval.
 
@@ -58,7 +59,7 @@ You need Python 3.13. Packages come from the approved feed, and csfoundry from G
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundry
+.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundry@v0.1.0
 .\.venv\Scripts\csfoundry skills .
 ```
 

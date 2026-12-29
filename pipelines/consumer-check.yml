@@ -1,0 +1,39 @@
+# The check a team's pipeline makes, on csfoundry's own example: on a clean machine, csfoundry is installed from its
+# GitHub tag (its packages only from the approved feed), then the example project is checked and replayed, and each
+# test shows in the Tests tab. Run it by hand after a release, with the release's tag.
+
+trigger: none
+
+pr: none
+
+parameters:
+  - name: tag
+    type: string
+    default: "v0.1.0"
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UsePythonVersion@0
+    displayName: Use Python 3.13
+    inputs:
+      versionSpec: "3.13"
+
+  - script: python -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ "csfoundry @ git+https://github.com/kroy92/csfoundry@${{ parameters.tag }}"
+    displayName: Install csfoundry ${{ parameters.tag }} from GitHub
+
+  # From another folder, so Python can't pick up this checkout's csfoundry folder instead of the installed one.
+  - script: cd $(Agent.TempDirectory) && csfoundry --version && python -c "import csfoundry; print(csfoundry.__file__)"
+    displayName: The installed csfoundry
+
+  - script: csfoundry check examples/shop && csfoundry run examples/shop
+    displayName: Check and replay the example project
+
+  - task: PublishTestResults@2
+    displayName: Publish the results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: examples/shop/runs/*/share/junit.xml
+      testRunTitle: csfoundry ${{ parameters.tag }} (consumer check)
