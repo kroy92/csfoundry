@@ -1,0 +1,94 @@
+# The example project's live run against the public sample agents, every night and when started by hand. It proves
+# the live stage of csfoundry's pipeline template (csfoundry/templates/pipelines/azure-pipelines.yml) for real, with
+# two differences:
+# - Only the Direct Line agents run (CSE-Policy and CSE-Classic). The Agents SDK agents need a test user's saved
+#   sign-in, which only a self-hosted Windows agent can keep. pytest's preflight checks only the agents and
+#   services the chosen tests use.
+# - The judge signs in through the service connection csfoundry-judge (workload identity federation: a managed
+#   identity with only the judge's roles). AzureCLI@2 signs the Azure CLI in with it, so the project's
+#   auth = "azure_cli" works unchanged.
+# The endpoints come from the variable group csfoundry-tests, as secrets. Azure Pipelines gives a script its secret
+# variables only when they are named, so each one is named below.
+
+trigger: none
+
+pr: none
+
+schedules:
+  - cron: "0 2 * * *" # 02:00 UTC
+    displayName: Nightly live run
+    branches:
+      include:
+        - main
+    always: true
+
+variables:
+  - group: csfoundry-tests
+  # Every package comes only from the approved feed.
+  - name: PIP_INDEX_URL
+    value: https://packagefeedproxy.microsoft.io/pypi/simple/
+
+stages:
+  - stage: live
+    displayName: Run against the real agents
+    jobs:
+      # A deployment job, so the run goes through the environment, whose Exclusive lock check lets only one live
+      # run at a time talk to the agents: their message limits hold.
+      - deployment: live
+        environment: copilot-studio-test-agent
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: UsePythonVersion@0
+                  displayName: Use Python 3.13
+                  inputs:
+                    versionSpec: "3.13"
+
+                - script: python -m pip install -r requirements.lock.txt && python -m pip install --no-deps -e .
+                  displayName: Install csfoundry from this checkout
+
+                - task: AzureCLI@2
+                  displayName: Run the Direct Line tests against the real agents
+                  inputs:
+                    azureSubscription: csfoundry-judge
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    workingDirectory: examples/shop
+                    inlineScript: python -m pytest tests/test_policy.py tests/test_classic.py --live
+                  env:
+                    CSFOUNDRY_LIVE: "1"
+                    POLICY_TOKEN_ENDPOINT: $(POLICY_TOKEN_ENDPOINT)
+                    CLASSIC_TOKEN_ENDPOINT: $(CLASSIC_TOKEN_ENDPOINT)
+                    JUDGE_ENDPOINT: $(JUDGE_ENDPOINT)
+                    FOUNDRY_PROJECT_ENDPOINT: $(FOUNDRY_PROJECT_ENDPOINT)
+
+                # Even when a test failed: each test is a test in the Tests tab.
+                - task: PublishTestResults@2
+                  displayName: Publish the results
+                  condition: succeededOrFailed()
+                  inputs:
+                    testResultsFormat: JUnit
+                    testResultsFiles: examples/shop/runs/*/share/junit.xml
+                    testRunTitle: csfoundry live (example)
+
+                # Only the run's share folder is kept. Its private folder (the chats and the judge calls) stays on
+                # the agent and goes with it.
+                - task: CopyFiles@2
+                  displayName: Collect the shareable reports
+                  condition: succeededOrFailed()
+                  inputs:
+                    sourceFolder: examples/shop/runs
+                    contents: "*/share/**"
+                    targetFolder: $(Build.ArtifactStagingDirectory)/csfoundry
+
+                - task: PublishPipelineArtifact@1
+                  displayName: Keep the reports (summary.md, report.html, junit.xml)
+                  condition: succeededOrFailed()
+                  inputs:
+                    targetPath: $(Build.ArtifactStagingDirectory)/csfoundry
+                    artifact: csfoundry-reports-$(System.JobAttempt)
