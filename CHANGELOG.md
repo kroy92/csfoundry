@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-30)
+
+A fix for projects coming from csfoundry: use it instead of 0.3.0.
 
 - A test user's saved sign-in is found again after the upgrade. csfoundryevals keeps the sign-ins where csfoundry
   saved them, in `%LOCALAPPDATA%\csfoundry\sign-ins` (`~/.csfoundry/sign-ins` without `LOCALAPPDATA`). 0.3.0 looked

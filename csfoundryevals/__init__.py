@@ -58,7 +58,7 @@ from csfoundryevals.side_effects import expect_balanced, expect_no_rows, expect_
 from csfoundryevals.sign_in_cards import sign_in
 from csfoundryevals.trace import trace_of
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 # What a test can use as cf.<name>: the steps first, then the checks and the judge.
 __all__ = [
