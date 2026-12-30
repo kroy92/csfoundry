@@ -11,7 +11,10 @@ service, never the agent's failure; 1 is the agent's failure.
 | `The settings have problems:` and lines like `csfoundry.toml [agents.policy]: unknown setting 'tokn_endpoint' (did you mean 'token_endpoint'?)` | Fix that setting, then run `csfoundry check <folder>`. It also reads the test files: unknown `cf.` names, agents and judges. |
 | `A live run calls the real agents and judges, so it needs CSFOUNDRY_LIVE=1 as well as --live` | Set `$env:CSFOUNDRY_LIVE = "1"` in this terminal, or the pipeline's variable. |
 | `setup: this test has no recording yet; record it with pytest --live --record` | Record the test once, live. |
-| `setup: turn N sends ..., but the recording sent ...; record the test again ...` | The test changed: record it again. When both sides name the same file with another `sha256`, the file itself changed (its line endings too): put it back, or record again, and mark the files binary in `.gitattributes` (`files/** binary`). |
+| `setup: turn N sends ..., but the recording sent ...; record the test again ...` | The test changed (its text, a card's values or an event's value): record it again. A value that changes from run to run, like today's date, never matches a recording: give the test a fixed value. When both sides name the same file with another `sha256`, the file itself changed (its line endings too): put it back, or record again, and mark the files binary in `.gitattributes` (`files/** binary`). |
+| `setup: chat N was recorded in locale 'X', not 'Y'; record the test again ...` | The test opens the chat in another locale than its recording: give `cf.start` the recording's locale, or record again. |
+| `setup: Dataverse read N asks ..., but the recording asked ...; record the test again ...` | The test's query changed: record it again. Queries are compared as written, before `{chat_started}` and the other values go in. |
+| `setup: judge call N (name) was recorded with another expected answer` (or rubric in rubrics.toml, scenario, expected outcome, agent's role, files) `; judge the test again with pytest --rejudge --record` | The recorded verdict is about something else: with `CSFOUNDRY_LIVE=1`, run `pytest <the test> --rejudge --record`, which calls only the judges. A new threshold, a rubric's pass mark, or which labels pass need no new call. |
 | `setup: the file files/a.pdf is not in the project's folder` | Put the file there, or fix its path in `files=`: paths start at the project's folder. |
 | `setup: this test changes data (...), but the run has reached [limits] max_write_tests_per_run = N` | Run fewer such tests, or raise the limit if the test data allows it. |
 | `setup: this test changes data (cf.writes), but agent X has no writes_allowed = true` | Set `writes_allowed = true` on that agent, only if it is a test agent whose data can be thrown away. |
@@ -43,7 +46,9 @@ service, never the agent's failure; 1 is the agent's failure.
 | `connection: could not reach ...` | Check the network, a proxy, or the address in the settings. |
 | `refused: the service refused the request (400): ... MessageSizeTooBig ...` | Direct Line takes at most 4 MB of files in one message: attach smaller or fewer files. |
 | `judge: relevance failed: ...` | The judge failed: check its deployment, its quota and `csfoundry check --preflight`. |
+| `judge: relevance's turn verdicts don't match the chat's turns (verdicts: N, turns: M); judge the test again ...` | The recording judged a whole chat that csfoundry now splits into turns differently (like a reply that came after a wait or a sign-in): run `pytest <the test> --rejudge --record`. |
 | a built-in evaluation method with `error SystemError` | Copilot Studio's own evaluation failed on that case; it often does on the published agent, so run the draft (leave out `--published`). |
+| `The built-in evaluation ended Failed with 0 test case results.` (or Cancelled, Abandoned, Deleted) | Copilot Studio's run did not complete or gave no results, so it proves nothing: open the run in the agent's Evaluation tab, then run again. |
 
 ## 5: the judges' budget
 
@@ -62,6 +67,14 @@ judge was asked, and its whole answer, is in `private/judge_calls/`, linked from
 - A test whose repeats disagree is flaky (`--repeat`).
 - A known defect that passes fails the run: the bug may be fixed, so remove `cf.known_defect`.
 - A judge marked n/a could not apply (like groundedness for a reply with no sources): it neither passes nor fails.
+- `judge relevance: The agent sent no reply to judge.` (or coherence, fluency): the step got no reply, or only a
+  sign-in card. Check the agent, or answer the card with `cf.sign_in` before judging.
+- A whole chat's reason "No reply to judge for: '...'" names messages the agent gave no reply; they aren't judged.
+  Check such a step's reply with a plain check when the agent must answer it.
+- `expect_tool_args: ... No one call had them all.`: each argument was in some call, but no one call had them
+  all; the reason lists each call's arguments.
+- `expect_no_error: Expected no error reply in chat 2 ...` or `... after turn N, the last turn the test checked
+  itself`: an On Error reply came in a chat, or in turns, that the test's own `expect_no_error` didn't look at.
 
 ## Other things
 

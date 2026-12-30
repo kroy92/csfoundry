@@ -18,9 +18,10 @@ This page follows one run from start to end, and names the file that does each p
 | `card_presses.py` | What a chat window sends when a card's button is pressed or a rich card's button is clicked, with the boxes' values and rules. |
 | `trace.py`, `trace_tools.py`, `cards.py` | Read a chat's turns: messages, cards, quick replies, citations, tool calls, events and timings. |
 | `checks.py`, `checks_cards_tools.py`, `checks_tools.py`, `similarity.py` | The plain checks, `expect_...`, and `cf.check` for a check of your own. |
-| `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge`: turn the chat (one reply or the whole chat, with each card as its JSON) into an evaluator's inputs, call it, and grade its verdict. |
+| `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge`: turn the chat (one reply, with each card as its JSON) into an evaluator's inputs, call it, and grade its verdict. After `cf.sign_in`, a judge looks at the question sent before the sign-in card. |
+| `whole_chats.py` | A whole chat as the SDK's conversation (`whole_chat=True`): each thing sent and the agent's whole reply to it, a reply that came in a later wait or after a sign-in included; the messages with no reply to judge are named, not judged. |
 | `rubrics.py`, `rubric_judges.py`, `judge_models.py`, `content_safety.py` | Your own judges: read rubrics.toml, give the judge model what a rubric reads, ask it (Azure OpenAI, or GPT or Claude on Foundry), and read its form. |
-| `judge_records.py` | Save each live judge call, masked, and find each judge's result in a recording for a replay. |
+| `judge_records.py` | Save each live judge call, masked, and find each judge's result in a recording for a replay, only when the judge would be given the same besides the chat. |
 | `check_judges.py` | Check the named judges, `[content_safety]` and rubrics.toml, beside `check_project.py`. |
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
 | `app_insights.py` | `cf.expect_answer_outcome`: the Result that Copilot Studio logged in Application Insights for a chat's generative answers. |
@@ -56,17 +57,24 @@ This page follows one run from start to end, and names the file that does each p
      as a `pvaSetContext` event;
    - replay and rejudge: from the test's recording, `recordings/<test file>/<test>.json`.
    Each step keeps a turn: what was sent and what the agent answered. In a replay, what the test sends must be
-   what was recorded, else the test has changed and must be recorded again. A message with files goes to Direct
+   what was recorded (its text, a card's values, an event's value, its files, and each chat's agent, variables
+   and locale), and a Dataverse read must ask the same query, as written; else the test has changed and must be
+   recorded again. Recordings made before csfoundry kept the locale or the query replay as before. Masked IDs are
+   compared as just `<id>`, since their numbers depend on the order a run hid them in. A message with files goes to Direct
    Line's upload address (Copilot Studio refuses files inside a message that comes through Direct Line) or, over
    the Agents SDK, inside the message. The turn keeps each file's fingerprint (sha256), so a changed file also
    needs a new recording.
 6. **Checks and judges.** Each check grades the reply and keeps its result. A failed check lets the test go on,
-   so every check and judge runs; at the test's end the plugin checks every chat for an On Error reply (unless the
-   test did) and fails the test with each failed check listed. With `[run] keep_going = false` a failed check
-   raises `AssertionError` at once. `critical=False` only reports a failure. A judge is called in a live run and
-   in a rejudge; a replay reuses its saved result. A judge that can't apply (no sources, no tool call) is noted
-   as not applicable and calls nothing. A judge gets the reply's messages, each card in full as its JSON and the quick
-   replies, masked. With `whole_chat=True` it scores every turn, and the chat passes only when every turn passes.
+   so every check and judge runs; at the test's end the plugin checks each chat for an On Error reply, in the
+   turns the test's own `expect_no_error` didn't look at, and fails the test with each failed check listed. With
+   `[run] keep_going = false` a failed check raises `AssertionError` at once. `critical=False` only reports a
+   failure. A judge is called in a live run and in a rejudge; a replay reuses its saved result when the judge
+   would be given the same besides the chat (the same `expected=`, and for a rubric the same steps, labels,
+   scenario, role and files), else the test must be judged again. A judge that can't apply (no sources, no tool
+   call) is noted as not applicable and calls nothing; `relevance`, `coherence` and `fluency` fail, calling
+   nothing, when the step got no reply to judge. A judge gets the reply's messages, each card in full as its JSON
+   and the quick replies, masked. With `whole_chat=True` it scores every turn, and the chat passes only when every
+   turn that could be judged passes; it is n/a when none could.
    A problem that is not the agent's fault raises `RuntimeError` with a kind, like `sign-in: ...`; a reply that
    says the agent was throttled is one (`service: ...`).
    At the test's end, `outcomes.py` decides how it ends: a failed check fails it, so does a likely defect

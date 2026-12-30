@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The docs catch up with 0.2.0: how a run works, troubleshooting (each new message), sign-in, security and the
+  sample agents. The csfoundry-run-tests skill says what "judge the test again" and a built-in evaluation's exit
+  code 4 mean.
+
 ## 0.2.0 (2026-12-30)
 
 Labels that pass or fail for your own judges, judges that judge any agent's chats right, and replays and checks

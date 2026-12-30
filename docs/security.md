@@ -14,6 +14,7 @@ What csfoundry keeps safe, how each sign-in method can go wrong, and what limits
 | No change made twice | A message that may have reached the agent is never sent again. |
 | No writes by surprise | The side-effect checks and `cf.read_rows` only read (GET). A test that changes data says so (`cf.writes`), runs live only within `[limits] max_write_tests_per_run` (0 unless the project says) and only with agents that have `writes_allowed = true`. |
 | No judge reads a secret | A judge gets the chat masked, as the recordings keep it, and every judge call is saved masked. |
+| Only what a replay needs, masked | Besides the chats, a recording keeps, masked, each Dataverse query as the test wrote it and what a judge was given besides the chat (its expected answer, a rubric's settings, scenario and role), so a replay can tell when they change. A file given to a judge (`files=`) is kept as its sha256 only. |
 
 ## Threat notes per sign-in method
 

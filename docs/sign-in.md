@@ -41,6 +41,10 @@ An agent set to "Authenticate manually" sends a sign-in card. `cf.sign_in(chat)`
 Over the Agents SDK an agent remembers a sign-in, so its card may come only once: use
 `cf.sign_in(chat, only_if_asked=True)`.
 
+After `cf.sign_in`, the checks look at the agent's reply to the sign-in. A judge looks at the step that asked for
+it: the question sent before the sign-in card, with the agent's whole reply, the answer after the sign-in included.
+A sign-in that the greeting asked for is judged on its own, since nothing was sent before it.
+
 ## The judge and Dataverse
 
 `[judge]` and `[dataverse]` sign in with their own `auth` setting:
