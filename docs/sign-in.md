@@ -20,8 +20,9 @@ written as `env:NAME`, and its value comes from the environment variable `NAME`.
 | `app_azure_pipelines` | Agents SDK | `tenant_id`, `client_id`, `service_connection_id` | azure-identity `AzurePipelinesCredential` (reads `SYSTEM_ACCESSTOKEN`). |
 
 - `user` is the test user's sign-in name. A sign-in with any other account is refused and forgotten.
-- The test user's sign-in is saved encrypted (with DPAPI on Windows), in `%LOCALAPPDATA%\csfoundryevals\sign-ins`,
-  one file for each project, agent and user. It is never in the project folder.
+- The test user's sign-in is saved encrypted (with DPAPI on Windows), in `%LOCALAPPDATA%\csfoundry\sign-ins`,
+  one file for each project, agent and user. It is never in the project folder. The folder keeps csfoundryevals'
+  old name, so a sign-in saved before the rename still works.
 - A live run never asks anyone to sign in in the middle of it. Sign in once with `csfoundryevals signin <folder>`.
 - An Agents SDK agent is named by `environment_id` and `schema_name`, or by its `connection_url` (Channels >
   App). `cloud` (like `Prod`, `High` or `Mooncake`) and `agent_type` (`published` or `prebuilt`) are optional.

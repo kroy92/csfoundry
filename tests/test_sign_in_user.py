@@ -92,7 +92,7 @@ def test_a_failed_sign_in_gives_microsofts_reason(monkeypatch):
 def test_each_project_agent_and_user_has_its_own_cache_file(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     one = sign_in_user.cache_path(tmp_path / "hr", "quiz", TEST_USER)
-    assert one.parent == tmp_path / "csfoundryevals" / "sign-ins"
+    assert one.parent == tmp_path / "csfoundry" / "sign-ins"
     assert "@" not in one.name and "learner" not in one.name
     assert one == sign_in_user.cache_path(tmp_path / "hr", "quiz", "LEARNER@contoso.com")
     assert one != sign_in_user.cache_path(tmp_path / "hr", "quiz", "someone@contoso.com")

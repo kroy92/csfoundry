@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A test user's saved sign-in is found again after the upgrade. csfoundryevals keeps the sign-ins where csfoundry
+  saved them, in `%LOCALAPPDATA%\csfoundry\sign-ins` (`~/.csfoundry/sign-ins` without `LOCALAPPDATA`). 0.3.0 looked
+  in a new `csfoundryevals` folder, so it asked for every sign-in again, and a pipeline's `user_cached` agent
+  stopped with exit code 3.
+
 ## 0.3.0 (2026-12-30)
 
 csfoundry is now csfoundryevals, like its sister csevals, and a sixth skill chooses the checks and judges

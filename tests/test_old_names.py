@@ -12,7 +12,7 @@ from plugin_fakes import RECORDING, TEST_TEXT, add_recording, make_project
 
 import csfoundry
 import csfoundryevals
-from csfoundryevals import check_project, cli, project, pytest_plugin, run
+from csfoundryevals import check_project, cli, project, pytest_plugin, run, sign_in_user
 
 FOLDER = Path(__file__).resolve().parent.parent
 # An old project's test file: the old import, a test that replays its recording, and a test that starts an agent
@@ -63,6 +63,19 @@ def test_the_old_live_switch_still_allows_a_live_run(monkeypatch):
     mode, problem = run.mode_of(options)
     assert mode == ""
     assert "it needs CSFOUNDRYEVALS_LIVE=1 as well as --live" in problem
+
+
+def test_saved_sign_ins_stay_in_the_old_folder(monkeypatch, tmp_path):
+    # Sign-ins saved before the rename are in csfoundry's folder, so csfoundryevals keeps using it.
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    path = sign_in_user.cache_path(tmp_path / "hr", "quiz", "learner@contoso.com")
+    assert path.parent == tmp_path / "local" / "csfoundry" / "sign-ins"
+    # Without LOCALAPPDATA (Linux and macOS), the folder is .csfoundry in the home folder.
+    monkeypatch.delenv("LOCALAPPDATA")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
+    path = sign_in_user.cache_path(tmp_path / "hr", "quiz", "learner@contoso.com")
+    assert path.parent == tmp_path / "home" / ".csfoundry" / "sign-ins"
 
 
 def test_the_skills_command_deletes_only_the_old_skill_folders(tmp_path, capsys):

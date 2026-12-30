@@ -100,10 +100,11 @@ def sign_in_host(agent):
 
 def cache_path(project_folder, agent_name, user):
     """The cache file of one project, agent and user, named by a fingerprint that shows no e-mail address."""
-    # Outside the project folder, so a saved sign-in is never shared or committed by mistake.
-    root = Path.home() / ".csfoundryevals"
+    # Outside the project folder, so a saved sign-in is never shared or committed by mistake. The folder keeps the
+    # old name, csfoundry, so the sign-ins saved before csfoundry became csfoundryevals are still found.
+    root = Path.home() / ".csfoundry"
     if os.environ.get("LOCALAPPDATA"):
-        root = Path(os.environ["LOCALAPPDATA"]) / "csfoundryevals"
+        root = Path(os.environ["LOCALAPPDATA"]) / "csfoundry"
     # sha256 turns the text into a fingerprint: the same text always gives the same name.
     key = str(Path(project_folder).resolve()) + "|" + agent_name + "|" + user.lower()
     return root / "sign-ins" / (hashlib.sha256(key.encode("utf-8")).hexdigest()[:24] + ".bin")
