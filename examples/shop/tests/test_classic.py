@@ -2,7 +2,7 @@
 hours, a demo booking form, a slow job, fallback, a handoff, the end of a chat, On Error, and the files attached to
 a message."""
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 
 def test_greeting_and_its_quick_replies():

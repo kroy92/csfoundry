@@ -6,7 +6,7 @@ CSE-Policy uses generative orchestration. An answer the orchestrator gives from 
 GenerativeAnswers event (seen live); a question its knowledge can't answer goes to Conversational boosting, whose
 generative answers node logs one, with the Result "No Search Results"."""
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 
 def test_a_question_outside_the_guide_is_logged_as_no_search_results():

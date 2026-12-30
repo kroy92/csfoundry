@@ -13,8 +13,8 @@ from agent_fakes import fake_agent as fake_sdk_agent
 from chat_fakes import SETTINGS, card_message, fake_agent, message, new_run
 from directline_fakes import fake_service
 
-import csfoundry as cf
-from csfoundry import agents_sdk, directline, foundry_inputs, recordings, rubric_judges, run
+import csfoundryevals as cf
+from csfoundryevals import agents_sdk, directline, foundry_inputs, recordings, rubric_judges, run
 
 BY_ENDPOINT = {"auth": "directline_token_endpoint", "token_endpoint": "env:FAQ_TOKEN_ENDPOINT"}
 

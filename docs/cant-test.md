@@ -1,6 +1,6 @@
-# What csfoundry can't test
+# What csfoundryevals can't test
 
-- **Teams and Microsoft 365 Copilot only behaviour.** csfoundry talks to an agent over Direct Line or the Agents
+- **Teams and Microsoft 365 Copilot only behaviour.** csfoundryevals talks to an agent over Direct Line or the Agents
   SDK. Teams-only card features (cards that refresh themselves, choices the agent loads while the card is open),
   Teams message extensions and Microsoft 365 Copilot's own answers don't come over those channels.
 - **The Customer Conversation harness's own channels**, and voice (telephony, speech).
@@ -14,10 +14,10 @@
 - **The tools a Microsoft Copilot harness agent could have chosen:** it sends no planner events, only a `toolCall`
   entity for each tool it called. The tool checks work, but the agent judges (`tool_call_accuracy` and the others)
   see only the tools it called, without their descriptions, and a rubric's `tools` read has no planner reasoning.
-- **A username and password sign-in:** it is blocked by multifactor authentication, and csfoundry never types a
+- **A username and password sign-in:** it is blocked by multifactor authentication, and csfoundryevals never types a
   password. A test user signs in once with a device code or a browser.
 - **Buttons that only work in a chat window:** `Action.ShowCard`, `Action.ToggleVisibility`, `Action.OpenUrl`,
-  and rich-card buttons that open a link, a file or a call send nothing to the agent. csfoundry checks where a link
+  and rich-card buttons that open a link, a file or a call send nothing to the agent. csfoundryevals checks where a link
   goes (`expect_card_link`) instead.
 - **What the agent decided without saying it,** over Direct Line: tool calls and the planner's reasoning come only
   through the Agents SDK. Over Direct Line, check the reply and what the chat saved.
@@ -28,7 +28,7 @@
   results is only in the agent's telemetry (`cf.expect_answer_outcome`, with `[app_insights]`).
 - **Files bigger than Direct Line takes:** Direct Line refuses a message with more than 4 MB of files
   (`MessageSizeTooBig`). The Agents SDK took 3 MB, but an agent may get a big file without reading it: in
-  csfoundry's tries, a standard agent read none of the text files of 300 KB or more. Keep test files small.
+  csfoundryevals' tries, a standard agent read none of the text files of 300 KB or more. Keep test files small.
 - **A link as an attachment:** over the Agents SDK neither a standard agent nor a Microsoft Copilot harness agent
   downloaded a public link sent as an attachment, so `files=` takes files from the project only.
 - **A file's own name on a Microsoft Copilot harness agent:** the harness renames the files it gets (like

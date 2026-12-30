@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import pytest
 from chat_fakes import SETTINGS, fake_agent, message, new_run, texts
 
-import csfoundry as cf
-from csfoundry import chat as chat_module
-from csfoundry import masking, recordings, run
+import csfoundryevals as cf
+from csfoundryevals import chat as chat_module
+from csfoundryevals import masking, recordings, run
 
 
 def record_and_save(tmp_path):
@@ -96,12 +96,12 @@ def test_a_replay_must_send_the_same_values_in_the_same_locale(monkeypatch, tmp_
 
 def test_a_replay_without_a_recording_says_how_to_make_one(monkeypatch, tmp_path):
     new_run(monkeypatch, "replay", tmp_path, SETTINGS)
-    with pytest.raises(RuntimeError, match=r"^setup: csfoundry.toml has no agent nobody \(its agents: helper\)$"):
+    with pytest.raises(RuntimeError, match=r"^setup: csfoundryevals.toml has no agent nobody \(its agents: helper\)$"):
         cf.start("nobody")
     with pytest.raises(RuntimeError, match="^setup: this test has no recording yet; record it with pytest --live"):
         cf.start("helper")
     new_run(monkeypatch, "replay", None, {})
-    with pytest.raises(RuntimeError, match="^setup: there is no csfoundry.toml in the tests' folder or above it"):
+    with pytest.raises(RuntimeError, match="^setup: there is no csfoundryevals.toml in the tests' folder or above it"):
         cf.start("helper")
 
 

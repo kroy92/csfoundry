@@ -1,6 +1,6 @@
 # The example project's live run against the public sample agents, every night and when started by hand. It proves
-# the live stage of csfoundry's pipeline template (csfoundry/templates/pipelines/azure-pipelines.yml) for real, with
-# two differences:
+# the live stage of csfoundryevals' pipeline template (csfoundryevals/templates/pipelines/azure-pipelines.yml) for
+# real, with two differences:
 # - Only the Direct Line agents run (CSE-Policy and CSE-Classic). The Agents SDK agents need a test user's saved
 #   sign-in, which only a self-hosted Windows agent can keep. pytest's preflight checks only the agents and
 #   services the chosen tests use.
@@ -50,7 +50,7 @@ stages:
                     versionSpec: "3.13"
 
                 - script: python -m pip install -r requirements.lock.txt && python -m pip install --no-deps -e .
-                  displayName: Install csfoundry from this checkout
+                  displayName: Install csfoundryevals from this checkout
 
                 - task: AzureCLI@2
                   displayName: Run the Direct Line tests against the real agents
@@ -61,7 +61,7 @@ stages:
                     workingDirectory: examples/shop
                     inlineScript: python -m pytest tests/test_policy.py tests/test_classic.py --live
                   env:
-                    CSFOUNDRY_LIVE: "1"
+                    CSFOUNDRYEVALS_LIVE: "1"
                     POLICY_TOKEN_ENDPOINT: $(POLICY_TOKEN_ENDPOINT)
                     CLASSIC_TOKEN_ENDPOINT: $(CLASSIC_TOKEN_ENDPOINT)
                     JUDGE_ENDPOINT: $(JUDGE_ENDPOINT)
@@ -74,7 +74,7 @@ stages:
                   inputs:
                     testResultsFormat: JUnit
                     testResultsFiles: examples/shop/runs/*/share/junit.xml
-                    testRunTitle: csfoundry live (example)
+                    testRunTitle: csfoundryevals live (example)
 
                 # Only the run's share folder is kept. Its private folder (the chats and the judge calls) stays on
                 # the agent and goes with it.
@@ -84,11 +84,11 @@ stages:
                   inputs:
                     sourceFolder: examples/shop/runs
                     contents: "*/share/**"
-                    targetFolder: $(Build.ArtifactStagingDirectory)/csfoundry
+                    targetFolder: $(Build.ArtifactStagingDirectory)/csfoundryevals
 
                 - task: PublishPipelineArtifact@1
                   displayName: Keep the reports (summary.md, report.html, junit.xml)
                   condition: succeededOrFailed()
                   inputs:
-                    targetPath: $(Build.ArtifactStagingDirectory)/csfoundry
-                    artifact: csfoundry-reports-$(System.JobAttempt)
+                    targetPath: $(Build.ArtifactStagingDirectory)/csfoundryevals
+                    artifact: csfoundryevals-reports-$(System.JobAttempt)

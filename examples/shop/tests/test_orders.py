@@ -1,9 +1,9 @@
-"""Tests for CSE-Orders, the order helpdesk of a made-up shop. csfoundry talks to it through the Agents SDK as the
+"""Tests for CSE-Orders, the order helpdesk of a made-up shop. csfoundryevals talks to it through the Agents SDK as the
 signed-in test user, the only route that carries the planner's events: which tools the agent used, with which
 arguments, and how they ended. Opening a ticket saves a row in Dataverse, so that test says it writes, and reads
 the row back."""
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 
 def test_the_status_of_an_order_comes_from_its_tool():

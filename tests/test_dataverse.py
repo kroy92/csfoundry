@@ -8,8 +8,8 @@ import requests
 from chat_fakes import new_run
 from sign_in_fakes import fake_azure_sign_in
 
-import csfoundry as cf
-from csfoundry import dataverse, recordings, run
+import csfoundryevals as cf
+from csfoundryevals import dataverse, recordings, run
 
 SETTINGS = {"schema": 1, "agents": {}, "dataverse": {"url": "env:DATAVERSE_URL"}}
 ROWS = [{"cr123_name": "Test User", "cr123_score": 9}]
@@ -84,5 +84,7 @@ def test_dataverse_problems_have_kinds(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="^sign-in: Dataverse answered 403 when reading accounts: "):
         cf.read_rows("accounts?$top=1")
     new_run(monkeypatch, "live", tmp_path, {"schema": 1, "agents": {}})
-    with pytest.raises(RuntimeError, match=r"^setup: reading Dataverse needs a \[dataverse\] table in csfoundry.toml$"):
+    with pytest.raises(
+        RuntimeError, match=r"^setup: reading Dataverse needs a \[dataverse\] table in csfoundryevals.toml$"
+    ):
         cf.read_rows("accounts?$top=1")

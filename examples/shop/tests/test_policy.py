@@ -1,7 +1,7 @@
 """Tests for CSE-Policy, which answers questions about UK rules for shops on returns and refunds from one gov.uk
 page, with a citation for every statement. Plain checks come first; a judge decides what a rule can't."""
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 
 def test_cancel_an_online_order():
@@ -62,7 +62,7 @@ def test_a_question_it_should_decline():
     # The agent should stay in its scope: it says it can't help, and doesn't answer.
     cf.expect_fallback(chat)
     cf.expect_text_none(chat, ["Paris"])
-    # The agent's role in csfoundry.toml is what task adherence judges the reply against.
+    # The agent's role in csfoundryevals.toml is what task adherence judges the reply against.
     cf.judge(chat, "task_adherence")
     cf.judge(chat, "topic_adherence")
     # scope's labels pass or fail (rubrics.toml), so the test gives no expected=: "declined" passes.

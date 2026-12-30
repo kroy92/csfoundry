@@ -1,32 +1,33 @@
 # CI guide (Azure Pipelines)
 
-Two kinds of pipeline use csfoundry: csfoundry's own checks, and the pipeline of a repository that tests its agent.
+Two kinds of pipeline use csfoundryevals: csfoundryevals' own checks, and the pipeline of a repository that tests
+its agent.
 
-## csfoundry itself
+## csfoundryevals itself
 
 `pipelines/csfoundry-ci.yml` runs on every pull request to main and on main itself, on Windows and Linux: lint and
 format, the offline tests (nothing is called), the example project checked and replayed, and the wheel installed
-in a clean folder, where it makes a project with `csfoundry new --pipelines` and checks it. Packages come only from
+in a clean folder, where it makes a project with `csfoundryevals new --pipelines` and checks it. Packages come only from
 the approved feed (`PIP_INDEX_URL`), which answers without a sign-in, so Microsoft-hosted agents can use it.
 
 ```powershell
-az pipelines create --name "csfoundry CI" --repository csfoundry --repository-type tfsgit --branch main --yml-path pipelines/csfoundry-ci.yml --org https://dev.azure.com/<organization> --project <project>
+az pipelines create --name "csfoundryevals CI" --repository csfoundryevals --repository-type tfsgit --branch main --yml-path pipelines/csfoundry-ci.yml --org https://dev.azure.com/<organization> --project <project>
 ```
 
 ## A repository that tests its agent
 
-`csfoundry new <folder> --pipelines` writes `azure-pipelines.yml` into the project. It names every variable the
+`csfoundryevals new <folder> --pipelines` writes `azure-pipelines.yml` into the project. It names every variable the
 project uses, because Azure Pipelines gives a script its secret variables only when they are named. Set the names
 marked "yours" in it.
 
 | Stage | When | What it does |
 |---|---|---|
-| replay | Every pull request | Installs csfoundry, runs `csfoundry check`, and replays every test. Each test shows in the Tests tab (`share/junit.xml`). No secrets, nothing is called. |
-| live | Nightly, or started by hand | `csfoundry check --preflight`, then `csfoundry run --live`. Each test shows in the Tests tab, and the run's `share` folder (never `private`) is kept as an artifact. |
+| replay | Every pull request | Installs csfoundryevals, runs `csfoundryevals check`, and replays every test. Each test shows in the Tests tab (`share/junit.xml`). No secrets, nothing is called. |
+| live | Nightly, or started by hand | `csfoundryevals check --preflight`, then `csfoundryevals run --live`. Each test shows in the Tests tab, and the run's `share` folder (never `private`) is kept as an artifact. |
 
-- **Where csfoundry comes from.** The `csfoundrySource` variable: its repository at a version you have tried. The
+- **Where csfoundryevals comes from.** The `csfoundrySource` variable: its repository at a version you have tried. The
   packages it needs come only from the approved feed.
-- **The variables.** Keep the project's IDs and secrets in a variable group linked to Key Vault (`csfoundry-tests`
+- **The variables.** Keep the project's IDs and secrets in a variable group linked to Key Vault (`csfoundryevals-tests`
   in the file).
 - **Attached files.** A replay compares the sha256 of each file a test attaches with its recording, so the files
   need the same bytes on a Linux agent as where they were recorded: mark their folder binary in
@@ -41,7 +42,7 @@ marked "yours" in it.
 | The agent's sign-in | What the live stage needs |
 |---|---|
 | Direct Line (`directline_token_endpoint`, `directline_secret`) | Any agent pool; the token endpoint or secret as a secret variable. |
-| A signed-in test user (`user_cached`) | A self-hosted Windows agent whose service account ran `csfoundry signin` once; the saved sign-in is encrypted for that account. |
+| A signed-in test user (`user_cached`) | A self-hosted Windows agent whose service account ran `csfoundryevals signin` once; the saved sign-in is encrypted for that account. |
 | An app (`app_azure_pipelines`) | Any agent pool; a service connection with workload identity federation, its ids as variables. No stored secret. |
 | The judge, Dataverse and Application Insights (`auth = "azure_pipelines"`) | The same kind of service connection, with only the roles they need. |
 
@@ -53,7 +54,7 @@ above, and it showed these:
 - **Pull requests in Azure Repos.** Azure Repos ignores a pipeline's `pr:` trigger: a pull request runs the replay
   only through a build-validation branch policy on main (Repos > Branches > main > Branch policies). GitHub uses the
   trigger.
-- **The judge without `azure_pipelines` settings.** Keep `auth = "azure_cli"` in `csfoundry.toml` and run the live
+- **The judge without `azure_pipelines` settings.** Keep `auth = "azure_cli"` in `csfoundryevals.toml` and run the live
   step inside the `AzureCLI@2` task with the service connection: it signs the Azure CLI in, and the judge's sign-in
   works as it does on a laptop. The service connection can use a user-assigned managed identity with a federated
   credential, given only the judge's roles (Cognitive Services OpenAI User on the judge's resource, and Foundry User
@@ -73,7 +74,7 @@ the reports artifacts, or run live from one self-hosted agent whose workspace is
 To try the steps of a live run on your own computer first:
 
 ```powershell
-csfoundry doctor examples\shop
-csfoundry check examples\shop --preflight
-csfoundry run examples\shop
+csfoundryevals doctor examples\shop
+csfoundryevals check examples\shop --preflight
+csfoundryevals run examples\shop
 ```

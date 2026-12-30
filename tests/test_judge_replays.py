@@ -7,8 +7,8 @@ import json
 import pytest
 from judge_fakes import answered_chat, fake_judges, scored
 
-import csfoundry as cf
-from csfoundry import judge_models, recordings, run
+import csfoundryevals as cf
+from csfoundryevals import judge_models, recordings, run
 
 AGAIN = "; judge the test again with pytest --rejudge --record$"
 
@@ -30,7 +30,7 @@ def test_a_new_expected_answer_needs_the_judge_again(monkeypatch, tmp_path):
     chat = answered_chat(monkeypatch, tmp_path, "replay")
     with pytest.raises(RuntimeError, match="^setup: judge call 1 \\(similarity\\) was recorded with another expected"):
         cf.judge(chat, "similarity", expected="You have 30 days to cancel.")
-    # A recording made before csfoundry kept what a judge was given replays as before.
+    # A recording made before csfoundryevals kept what a judge was given replays as before.
     path = recordings.path_of(tmp_path, run.test_name())
     old = recordings.load(path)
     del old["judged"][0]["given"]

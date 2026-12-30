@@ -1,13 +1,13 @@
 """The run's reports and files (report.py, report_summary.py, report_html.py, history.py, junit.py,
 calibration.py, cli_run.py): share/ without chat text, private/ with it, the history and trend, junit.xml, the
-calibration against a person's grades, csfoundry report, and the clean-up of old private folders. Everything is
+calibration against a person's grades, csfoundryevals report, and the clean-up of old private folders. Everything is
 masked and escaped."""
 
 import json
 import time
 import xml.etree.ElementTree as ElementTree
 
-from csfoundry import calibration, cli, history, masking, report
+from csfoundryevals import calibration, cli, history, masking, report
 
 ENDINGS = {
     "tests/test_policy.py::test_cancel_window": {"outcome": "passed", "code": 0, "reason": "", "seconds": 2.5},
@@ -59,7 +59,9 @@ def test_the_summary_lists_what_did_not_pass_first(tmp_path):
     run_folder, info, results, chats = made_run(tmp_path, "live")
     report.write_reports(run_folder, info, results, chats)
     summary = (run_folder / "share" / "summary.md").read_text(encoding="utf-8")
-    assert summary.startswith("# csfoundry run 2026-12-28_14-05-33\n\nMode: live. Exit code 3: a sign-in problem.\n")
+    assert summary.startswith(
+        "# csfoundryevals run 2026-12-28_14-05-33\n\nMode: live. Exit code 3: a sign-in problem.\n"
+    )
     tests_line = "Tests: 1 passed, 1 failed, 1 stopped by a problem, 1 skipped, 1 known defect(s), which don't fail"
     assert tests_line + " the run." in summary
     assert "Judges: 1 calls, 1200 tokens in this run." in summary
@@ -70,7 +72,7 @@ def test_the_summary_lists_what_did_not_pass_first(tmp_path):
     row = "| tests/test_policy.py::test_refund | failed | 1 fail | relevance: pass (needs review) |"
     assert row in summary
     assert "| relevance | 1 | 1 | 0 | 0 | 1 | 0 | 1200 |" in summary
-    assert "learner@contoso.com" not in summary  # masked, like everything csfoundry writes
+    assert "learner@contoso.com" not in summary  # masked, like everything csfoundryevals writes
 
 
 def test_the_shared_report_has_no_chat_text_and_the_private_one_has_it_all(tmp_path):

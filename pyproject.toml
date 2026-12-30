@@ -1,4 +1,5 @@
-# csfoundry: code-first tests for Microsoft Copilot Studio agents, judged with the Azure AI Evaluation SDK.
+# csfoundryevals (formerly csfoundry): code-first tests for Microsoft Copilot Studio agents, judged with the
+# Azure AI Evaluation SDK.
 # The exact versions are pinned in requirements.lock.txt (runtime) and requirements-dev.lock.txt (dev tools).
 # Packages come only from the approved feed: https://packagefeedproxy.microsoft.io/pypi/simple/
 
@@ -7,7 +8,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "csfoundry"
+name = "csfoundryevals"
 dynamic = ["version"]
 description = "Code-first tests for Microsoft Copilot Studio agents, judged with the Azure AI Evaluation SDK."
 readme = "README.md"
@@ -33,18 +34,23 @@ dependencies = [
 dev = ["coverage", "ruff"]
 
 [project.scripts]
-csfoundry = "csfoundry.cli:main"
+csfoundryevals = "csfoundryevals.cli:main"
+# The old name's command, so old projects and their pipelines keep working.
+csfoundry = "csfoundryevals.cli:main"
 
-# pytest loads csfoundry's options (--live, --rejudge, --record) and its reports in every project that installs it.
+# pytest loads csfoundryevals' options (--live, --rejudge, --record) and its reports in every project that
+# installs it.
 [project.entry-points.pytest11]
-csfoundry = "csfoundry.pytest_plugin"
+csfoundryevals = "csfoundryevals.pytest_plugin"
 
+# csfoundry hands everything over to csfoundryevals, so an old project's "import csfoundry as cf" still works.
 [tool.setuptools]
-packages = ["csfoundry"]
+packages = ["csfoundryevals", "csfoundry"]
 
-# The project template that "csfoundry new" copies, and the skills "csfoundry skills" writes, ship inside the package.
+# The project template that "csfoundryevals new" copies, and the skills "csfoundryevals skills" writes, ship
+# inside the package.
 [tool.setuptools.package-data]
-csfoundry = ["templates/project/*", "templates/project/tests/*", "templates/skills/*/*", "templates/pipelines/*"]
+csfoundryevals = ["templates/project/*", "templates/project/tests/*", "templates/skills/*/*", "templates/pipelines/*"]
 
 [tool.setuptools.dynamic]
-version = { attr = "csfoundry.__version__" }
+version = { attr = "csfoundryevals.__version__" }

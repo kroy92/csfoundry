@@ -7,9 +7,9 @@ import time
 from chat_fakes import new_run
 from plugin_fakes import FAKES_TEXT, make_project, run_folder_of
 
-from csfoundry import run, shared
+from csfoundryevals import run, shared
 
-PARALLEL_TESTS = """import csfoundry as cf
+PARALLEL_TESTS = """import csfoundryevals as cf
 
 
 def test_opening_hours():
@@ -81,15 +81,15 @@ def made_up_now():
 def test_a_run_in_two_workers_makes_one_set_of_reports(pytester, monkeypatch):
     folder = make_project(pytester, PARALLEL_TESTS)
     # The made-up agent may be in a test that writes, and one such test may run; messages 0.1 s apart.
-    with open(folder / "csfoundry.toml", "a", encoding="utf-8") as file:
+    with open(folder / "csfoundryevals.toml", "a", encoding="utf-8") as file:
         file.write("writes_allowed = true\n\n[limits]\nmax_write_tests_per_run = 1\nmax_messages_per_minute = 600\n")
     (folder / "conftest.py").write_text(FAKES_TEXT + COUNTED_PREFLIGHT, encoding="utf-8")
-    monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
+    monkeypatch.setenv("CSFOUNDRYEVALS_LIVE", "1")
     result = pytester.runpytest_subprocess("--live", "-n", "2")
     # One ticket test may write, the other stops with a setup problem (2), which is fixed before the failed
     # check of test_closing_hours (1).
     assert result.ret == 2
-    result.stdout.fnmatch_lines(["csfoundry: live run, exit code 2: a mistake in the settings or a test"])
+    result.stdout.fnmatch_lines(["csfoundryevals: live run, exit code 2: a mistake in the settings or a test"])
     # The controller ran the preflight once, for every agent, before the workers started.
     assert (folder / "preflights.txt").read_text(encoding="utf-8") == "None\n"
     run_folder = run_folder_of(folder)

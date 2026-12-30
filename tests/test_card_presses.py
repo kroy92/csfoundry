@@ -7,7 +7,7 @@ import re
 import pytest
 from chat_fakes import SETTINGS, card_message, fake_agent, message, new_run
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 ADAPTIVE = "application/vnd.microsoft.card.adaptive"
 
@@ -103,10 +103,10 @@ def test_plain_text_and_teams_buttons_send_what_a_chat_window_sends(monkeypatch,
         cf.fill(chat, {"comment": "Great"}, button="Yes")
     with pytest.raises(RuntimeError, match="^setup: the button 'Skip' sends none of the card's boxes"):
         cf.fill(chat, {"comment": "Great"}, button="Skip")
-    with pytest.raises(RuntimeError, match="^setup: csfoundry can't send a Teams 'task/fetch' button"):
+    with pytest.raises(RuntimeError, match="^setup: csfoundryevals can't send a Teams 'task/fetch' button"):
         cf.execute(chat, "Open task")
     with pytest.raises(
-        RuntimeError, match=re.escape("setup: csfoundry can't press the button 'Peek' (Action.Popover)")
+        RuntimeError, match=re.escape("setup: csfoundryevals can't press the button 'Peek' (Action.Popover)")
     ):
         cf.execute(chat, "Peek")
 
@@ -174,7 +174,7 @@ def test_answer_cards_answers_every_kind_of_box(monkeypatch, tmp_path):
         {"type": "Input.Rating", "id": "stars", "max": 5},
         {"type": "Input.Toggle", "id": "agree", "title": "I agree", "valueOn": "yes"},
         {"type": "Input.Time", "id": "when", "min": "09:00"},
-        # A kind of box csfoundry doesn't know: it keeps what the box shows, as a person would.
+        # A kind of box csfoundryevals doesn't know: it keeps what the box shows, as a person would.
         {"type": "Input.Slider", "id": "volume", "value": 7},
     ]
     card = card_message(adaptive("Rate us", body, [submit("Send")]))

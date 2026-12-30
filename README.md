@@ -1,18 +1,19 @@
-# csfoundry
+# csfoundryevals (formerly csfoundry)
 
-csfoundry tests Microsoft Copilot Studio agents with short Python tests, and judges their answers with the
+csfoundryevals tests Microsoft Copilot Studio agents with short Python tests, and judges their answers with the
 [Azure AI Evaluation SDK](https://pypi.org/project/azure-ai-evaluation/).
 
-Status: 0.2.0, released on 2026-12-30 (tag `v0.2.0`). It is tested offline, against real agents and judges (the
+Status: 0.3.0, the first release named csfoundryevals. Up to 0.2.0 it was csfoundry, and those projects still
+work ([Coming from csfoundry](#coming-from-csfoundry)). It is tested offline, against real agents and judges (the
 example in [examples/shop](examples/shop)), and in Azure DevOps: its CI on Windows and Linux, and the example's
-nightly live run. It is on GitHub at [kroy92/csfoundry](https://github.com/kroy92/csfoundry), with a
-copy in Azure Repos. csfoundry is a sister of [csevals](https://github.com/kroy92/csevals), which tests agents from
+nightly live run. It is on GitHub at [kroy92/csfoundryevals](https://github.com/kroy92/csfoundryevals), with a
+copy in Azure Repos. csfoundryevals is a sister of [csevals](https://github.com/kroy92/csevals), which tests agents from
 data files and judges with DeepEval.
 
 ## A test
 
 ```python
-import csfoundry as cf
+import csfoundryevals as cf
 
 
 def test_cancel_an_online_order():
@@ -33,7 +34,7 @@ def test_cancel_an_online_order():
   Studio Kit.
 - Every test checks each of its chats for an On Error reply at its end, in the turns its own `expect_no_error`
   didn't look at: all of them, or those after its last check of that chat.
-- A check of your own: `cf.check(name, passed, reason)` keeps and reports it by its name, like csfoundry's own.
+- A check of your own: `cf.check(name, passed, reason)` keeps and reports it by its name, like csfoundryevals' own.
   `cf.trace_of(chat)` gives what the chat did to check: each turn's messages, cards and events, every tool call
   (its arguments, outcome, result and the planner's reasoning), every citation and the special events.
 
@@ -42,13 +43,13 @@ def test_cancel_an_online_order():
 - `pytest` replays each test's recording. No agent or judge is called, so it is free, offline and quick. A test
   must send what was recorded: its text, a card's values, an event's value, its files, and each chat's agent,
   variables and locale; a Dataverse read must ask the same query, as written. If not, the test stops with
-  "record the test again". Recordings made before csfoundry kept the locale or the query replay as before.
-- `pytest --live`, with `CSFOUNDRY_LIVE=1`, talks to the real agents and judges. A preflight first checks the
+  "record the test again". Recordings made before csfoundryevals kept the locale or the query replay as before.
+- `pytest --live`, with `CSFOUNDRYEVALS_LIVE=1`, talks to the real agents and judges. A preflight first checks the
   sign-ins of the agents the chosen tests start (their `cf.start("...")` calls).
 - `pytest --live --record` also saves each test's chats, masked, as its recording in `recordings/`.
-- `pytest --rejudge`, with `CSFOUNDRY_LIVE=1`, replays each test's chats but calls the real judges, to try a new
+- `pytest --rejudge`, with `CSFOUNDRYEVALS_LIVE=1`, replays each test's chats but calls the real judges, to try a new
   judge on the same chats ([Rejudge](#rejudge-new-judges-on-the-same-chats)).
-- `csfoundry run <folder> [--live | --rejudge] [--record] [--repeat N]` does the same.
+- `csfoundryevals run <folder> [--live | --rejudge] [--record] [--repeat N]` does the same.
 - `pytest -n 3` runs the tests in three workers (pytest-xdist). They write one run's reports, and share the
   judges' budget, the tests that change data and `[limits] max_messages_per_minute`, so a parallel live run keeps
   the agent's message limit. The preflight runs once, for every agent, before the workers start.
@@ -59,36 +60,61 @@ finished), and adds to the project's history ([Reports](#reports-history-and-sha
 
 ## Start on a new computer
 
-You need Python 3.13. Packages come from the approved feed, and csfoundry from GitHub.
+You need Python 3.13. Packages come from the approved feed, and csfoundryevals from GitHub.
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundry@v0.2.0
-.\.venv\Scripts\csfoundry skills .
+.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundryevals@v0.3.0
+.\.venv\Scripts\csfoundryevals skills .
 ```
 
-With an AI coding assistant (Claude Code, Codex or GitHub Copilot), open this folder and type `/csfoundry-setup`:
+With an AI coding assistant (Claude Code, Codex or GitHub Copilot), open this folder and type `/csfoundryevals-setup`:
 the skills (below) walk it through every step. By hand, make the project:
 
 ```powershell
-.\.venv\Scripts\csfoundry new my-agent-tests --auth directline_token_endpoint
+.\.venv\Scripts\csfoundryevals new my-agent-tests --auth directline_token_endpoint
 ```
 
 Then, in `my-agent-tests`:
 
 1. Copy `.env.example` to `.env` and fill in each value. Never commit `.env`.
-2. Check the settings, and everything a live run needs: `csfoundry check . --preflight`.
+2. Check the settings, and everything a live run needs: `csfoundryevals check . --preflight`.
 3. If the agent signs in a user (`user_device_code`, `user_browser` or `user_cached`), sign in once:
-   `csfoundry signin .`
-4. Write your tests in `tests/`, then record them: `$env:CSFOUNDRY_LIVE = "1"`, then
-   `csfoundry run . --live --record`.
-5. From then on, `csfoundry run .` (or `pytest`) replays them.
+   `csfoundryevals signin .`
+4. Write your tests in `tests/`, then record them: `$env:CSFOUNDRYEVALS_LIVE = "1"`, then
+   `csfoundryevals run . --live --record`.
+5. From then on, `csfoundryevals run .` (or `pytest`) replays them.
 
 [docs/sign-in.md](docs/sign-in.md) lists the ten ways an agent signs in. The example project in
 [examples/shop](examples/shop) tests five public sample agents: CSE-Policy, CSE-Classic (by its token endpoint
 and by its Direct Line secret) and CSE-Secure (a sign-in card answered by single sign-on) over Direct Line, and
 CSE-Orders and CSE-Copilot (built on the Microsoft Copilot harness) over the Agents SDK as a signed-in test user.
 Its 37 tests were recorded live, and replay offline.
+
+## Coming from csfoundry
+
+csfoundryevals was called csfoundry up to 0.2.0. A project made then works as it is, and its recordings replay
+as before:
+
+| Old name | What happens now | New name |
+|---|---|---|
+| `import csfoundry as cf`, `python -m csfoundry` | Works: the same steps, checks and judges | `import csfoundryevals as cf` |
+| The `csfoundry` command | Works: the same commands | `csfoundryevals` |
+| `csfoundry.toml` | Works, and the messages name it. If a folder has both files, `csfoundryevals.toml` wins | `csfoundryevals.toml` |
+| `CSFOUNDRY_LIVE=1` | Works | `CSFOUNDRYEVALS_LIVE=1` |
+| The `csfoundry-*` skills | `csfoundryevals skills <folder>` deletes them and writes the new ones | `csfoundryevals-*` |
+
+pip installs csfoundryevals as a new package, so remove the old one first. Then, in the project's folder:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip uninstall -y csfoundry
+.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundryevals@v0.3.0
+.\.venv\Scripts\csfoundryevals skills .
+```
+
+If both packages are installed, a run stops at once and says so, because the old package's pytest plugin would
+load too: run `pip uninstall -y csfoundry csfoundryevals`, then install csfoundryevals again. A pipeline that
+installs csfoundry from its old address keeps working, because GitHub sends that address to the new one.
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 
@@ -97,21 +123,22 @@ the next skill to use, or a skill that can improve its step.
 
 | Order | Skill | What it does |
 |---|---|---|
-| 1 | `csfoundry-setup` | Plans what to test, makes the project, and gets every sign-in and the judge working |
-| 2 | `csfoundry-choose-evals` | Reads what the agent is built from (cloned with Microsoft's tools) and chooses, with Microsoft's guidance, the checks and judges for each task: fixed answers, RAG, tools, chats of several steps, cards, sign-in and refusals |
-| 3 | `csfoundry-explore` | Records real chats as tests with steps only, to see what the agent really does |
-| 4 | `csfoundry-write-tests` | Adds checks and judges to the tests, and tries them on free replays |
-| 5 | `csfoundry-run-tests` | Runs the tests, fixes or logs each failure, and writes the go or no-go |
-| 6 | `csfoundry-automate` | Runs the tests in Azure Pipelines: a replay on every pull request, a live run every night |
+| 1 | `csfoundryevals-setup` | Plans what to test, makes the project, and gets every sign-in and the judge working |
+| 2 | `csfoundryevals-choose-checks` | Reads what the agent is built from (cloned with Microsoft's tools) and chooses, with Microsoft's guidance, the checks and judges for each task: fixed answers, RAG, tools, chats of several steps, cards, sign-in and refusals |
+| 3 | `csfoundryevals-explore` | Records real chats as tests with steps only, to see what the agent really does |
+| 4 | `csfoundryevals-write-tests` | Adds checks and judges to the tests, and tries them on free replays |
+| 5 | `csfoundryevals-run-tests` | Runs the tests, fixes or logs each failure, and writes the go or no-go |
+| 6 | `csfoundryevals-automate` | Runs the tests in Azure Pipelines: a replay on every pull request, a live run every night |
 
-They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a folder: Claude Code reads them from
-`.claude/skills/`, Codex from `.agents/skills/`, and GitHub Copilot from either. Run it again after an upgrade.
+They ship inside csfoundryevals, and `csfoundryevals skills <folder>` writes them into a folder: Claude Code reads
+them from `.claude/skills/`, Codex from `.agents/skills/`, and GitHub Copilot from either. Run it again after an
+upgrade.
 
 ## Steps
 
 | Step | What it does |
 |---|---|
-| `cf.start(agent, locale="", variables=None)` | Opens a new chat with an agent from `csfoundry.toml`. Its greeting is the first turn. `variables={"UserName": "Ana"}` sets global variables that external sources can set, with a `pvaSetContext` event as the chat opens (like the Copilot Studio Kit's external variables). |
+| `cf.start(agent, locale="", variables=None)` | Opens a new chat with an agent from `csfoundryevals.toml`. Its greeting is the first turn. `variables={"UserName": "Ana"}` sets global variables that external sources can set, with a `pvaSetContext` event as the chat opens (like the Copilot Studio Kit's external variables). |
 | `cf.send(chat, text, files=None)` | Types a message. `files=["files/a.pdf"]` attaches files from the project's folder, as a chat window does (below); with `text=""` the files go on their own. |
 | `cf.event(chat, name, value=None)` | Sends an event, like a web page would. |
 | `cf.press(chat, choice, button="", card="")` | Picks a choice on a card and presses its button. |
@@ -144,7 +171,7 @@ Each step that sends something also takes `timeout_s=`. Messages keep to `[limit
   `.gitattributes` (like `files/** binary`), so git never changes their line endings.
 - **Limits:** Direct Line takes at most 4 MB in one message (its answer is `MessageSizeTooBig`). An agent may get
   a big file without reading it: keep test files small. A public link as an attachment is not read over the
-  Agents SDK, so csfoundry sends files only.
+  Agents SDK, so csfoundryevals sends files only.
 
 ### Cards, as a chat window uses them
 
@@ -187,7 +214,7 @@ A test that changes data says so with `cf.writes("why")` before `cf.start`. A li
 `[limits] max_write_tests_per_run` such tests run (0 unless the project says), and only with agents that have
 `writes_allowed = true`: use a test environment, or a test user whose data can be thrown away. A replay writes
 nothing. The side-effect checks then read what the chat saved, with GET requests only (`[dataverse]` in
-`csfoundry.toml`):
+`csfoundryevals.toml`):
 
 ```python
 def test_a_damaged_order_gets_a_ticket():
@@ -263,7 +290,7 @@ judges read the whole chat at once and give it one score.
   `expected=`, and for a rubric the same steps, labels and kind in `rubrics.toml`, `scenario=`,
   `expected_outcome=`, role and `files=` (by their fingerprint). If not, the test stops with "judge the test again
   with pytest --rejudge --record". A rubric's pass mark, and which labels pass, need no new call. Recordings made
-  before csfoundry kept this replay as before.
+  before csfoundryevals kept this replay as before.
 - `task_adherence` and the yes-or-no safety judges take no `threshold=`. The pass is "no" (no protected material,
   attack, vulnerable code or ungrounded guess about a person), except `groundedness_pro`, where "yes, grounded"
   passes.
@@ -272,7 +299,7 @@ judges read the whole chat at once and give it one score.
   the earlier turns' tool calls too, but the SDK's `intent_resolution` and `task_adherence` leave them out of what
   they show the model. Check tools with `expect_tools_...`, `tool_call_accuracy` and a rubric that reads `tools`
   or `all_tools` (like the ready-made `tool_use`), and use `task_adherence` where no tool is needed.
-- csfoundry calls the safety judges through the SDK's older route (`_use_legacy_endpoint`), which runs in more
+- csfoundryevals calls the safety judges through the SDK's older route (`_use_legacy_endpoint`), which runs in more
   regions: the SDK's own route ("single inline evaluations") is refused in East US, the older one works there.
   Tried in East US: the four harm judges, `indirect_attack`, `ungrounded_attributes` and `code_vulnerability`
   work; `protected_material` needs East US 2, and `groundedness_pro` East US 2 or Sweden Central.
@@ -313,14 +340,14 @@ cf.judge(chat, "language", expected="English")
   and passes when it is the test's `expected=`, or when its labels say it passes (below).
   `kind = "content_safety"` asks Azure AI Content Safety to rate each of the agent's messages (needs a
   `[content_safety]` table with its `endpoint`); it passes when none is above `max_severity` (2 unless it says).
-- `csfoundry new` writes a `rubrics.toml` with ready-made rubrics to change or copy: `answer_quality` (relevance,
+- `csfoundryevals new` writes a `rubrics.toml` with ready-made rubrics to change or copy: `answer_quality` (relevance,
   groundedness, completeness and abstention, like Copilot Studio's General quality), `meaning_match` (like Compare
   meaning), `language`, `tone`, `scope` (labels that pass or fail), `conversation_completeness`,
   `knowledge_retention`, `topic_adherence`, `role_adherence`, `goal_accuracy`, `citation_faithfulness` and
   `tool_use`.
 - Each rubric call is saved, counted, replayed and re-judged like any judge call. A replay can try a new
   `threshold=` (out of 10) or, for an answer rubric, a new `expected=`, with no new call.
-- A rubric's judge is the `[judge]` table, or `judge = "<name>"` for a named judge in csfoundry.toml. A named judge
+- A rubric's judge is the `[judge]` table, or `judge = "<name>"` for a named judge in csfoundryevals.toml. A named judge
   can be a GPT or a Claude model on an Azure AI Foundry resource (the SDK's own judges take only Azure OpenAI):
 
 ```toml
@@ -362,14 +389,14 @@ cf.judge(chat, "scope")             # no expected=: the label the judge picks de
   and which labels pass, like "Answered 'overstepped' (a pass is one of: answered, declined). ...".
 - When `rubrics.toml` changes which labels pass, a replay grades the saved label again, with no new call.
 - Labels written as plain text (`labels = ["polite", "neutral", "rude"]`) work as before: the test's `expected=`
-  decides. `csfoundry check` checks label tables: all labels text or all tables, a name each, `pass = true` or
+  decides. `csfoundryevals check` checks label tables: all labels text or all tables, a name each, `pass = true` or
   `false`, at least two labels with one that passes, and no `expected` in `reads`.
 - The Azure AI Evaluation SDK has the same idea in `AzureOpenAILabelGrader`, but it runs only in `evaluate()`
-  batches, so csfoundry asks its own judge model, one test at a time.
+  batches, so csfoundryevals asks its own judge model, one test at a time.
 
 ## Rejudge: new judges on the same chats
 
-`pytest --rejudge`, with `CSFOUNDRY_LIVE=1`, replays each test's chats from its recording, so no agent is called
+`pytest --rejudge`, with `CSFOUNDRYEVALS_LIVE=1`, replays each test's chats from its recording, so no agent is called
 and nobody signs in, but every `cf.judge` calls its evaluator for real. Use it to try another judge deployment or
 model, a new `threshold=` or a new SDK version on the very chats the recordings saved, and compare.
 
@@ -423,8 +450,8 @@ Each run writes two folders in `runs/<when it started>/`, both masked:
   tokens, and the trend of the last runs.
 - Every run adds a line for each test to `runs/history.jsonl` and a row to `runs/trend.csv` (for a spreadsheet).
   Both stay when old private folders are deleted.
-- `csfoundry report runs/latest` writes a run's reports again (after a change to `grades.csv`, say), and
-  `csfoundry report <run folder> --compare <another run folder>` writes `share/compare.md`: the tests whose result
+- `csfoundryevals report runs/latest` writes a run's reports again (after a change to `grades.csv`, say), and
+  `csfoundryevals report <run folder> --compare <another run folder>` writes `share/compare.md`: the tests whose result
   changed, and the judge verdicts that changed.
 - `[privacy] hide_names = ["TEST_USER_NAME"]` hides the values of those variables, like the test user's display
   name that an agent may say, from everything printed or saved, as it hides the test user.
@@ -445,13 +472,13 @@ evaluators keep their own limit (10 minutes, with retries).
 
 ## Running without a person
 
-- **Azure Pipelines.** `csfoundry new <folder> --pipelines` adds `azure-pipelines.yml`: every pull request
+- **Azure Pipelines.** `csfoundryevals new <folder> --pipelines` adds `azure-pipelines.yml`: every pull request
   replays the recordings (offline, free) and shows each test in the Tests tab; every night, and when started by
   hand, the preflight runs, then the tests run live through an environment with an Exclusive lock (one live run
-  at a time), and only the run's `share` folder is kept. The `csfoundry-automate` skill and
-  [docs/ci.md](docs/ci.md) explain each setting. csfoundry's own checks are in `pipelines/csfoundry-ci.yml`.
-- **Copilot Studio's own evaluation.** `csfoundry builtin-eval <folder> --agent NAME --testset "name" --live`
-  runs a test set of the agent's Evaluation tab through the Power Platform API, and makes a csfoundry run of its
+  at a time), and only the run's `share` folder is kept. The `csfoundryevals-automate` skill and
+  [docs/ci.md](docs/ci.md) explain each setting. csfoundryevals' own checks are in `pipelines/csfoundry-ci.yml`.
+- **Copilot Studio's own evaluation.** `csfoundryevals builtin-eval <folder> --agent NAME --testset "name" --live`
+  runs a test set of the agent's Evaluation tab through the Power Platform API, and makes a csfoundryevals run of its
   results, with the usual reports and a row in the trend. `--export <file.csv>` writes a test set from the
   recorded one-message chats (without files), to upload there. [docs/builtin-eval.md](docs/builtin-eval.md) has the setup.
 - **Generative answers' outcomes from Application Insights.** When the agent sends its telemetry to Application
@@ -476,29 +503,29 @@ auth = "azure_cli"                    # with the Monitoring Reader role on the r
 |---|---|
 | 0 | Everything passed (a known defect that showed doesn't count as a failure). |
 | 1 | The agent failed a check or a judge, a likely defect showed in a critical test, or a known defect didn't show. |
-| 2 | A mistake in `csfoundry.toml` or in a test, like a missing recording. |
+| 2 | A mistake in `csfoundryevals.toml` or in a test, like a missing recording. |
 | 3 | A sign-in problem, or a variable that is not set. |
 | 4 | A service problem: an agent, the judge or Dataverse could not be reached, or was throttled (a reply that says the agent was throttled or reached its usage limit stops its test with 4, not 1). |
 | 5 | The judge's call budget ran out. |
 
 When there are several problems, the first to fix wins, in the order 2, 3, 4, 5, then 1. pytest's own codes for
 its own problems (no test chosen, a file not found, an internal error) become 2, and so does a run stopped with
-Ctrl+C. A mistake in pytest's command line, like an unknown option, is caught by pytest before csfoundry starts,
+Ctrl+C. A mistake in pytest's command line, like an unknown option, is caught by pytest before csfoundryevals starts,
 so it keeps pytest's 4.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `csfoundry new <folder> [--auth METHOD] [--pipelines]` | Makes a project: `csfoundry.toml`, `rubrics.toml`, `tests/`, `.env.example`, `pytest.ini` and `.gitignore`, and with `--pipelines` `azure-pipelines.yml`. |
-| `csfoundry check <folder> [--preflight]` | Checks `csfoundry.toml`, `rubrics.toml`, `grades.csv` and the test files (unknown `cf.` names, agents and judges, tests that change data without a cap). With `--preflight`, also the variables, sign-ins and judge. |
-| `csfoundry doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
-| `csfoundry signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
-| `csfoundry run <folder> [--live \| --rejudge] [--record] [--repeat N]` | Runs the project's tests with pytest. |
-| `csfoundry report <run folder> [--compare <run folder>]` | Writes a run's reports again (`runs/latest` for the newest), or compares two runs. |
-| `csfoundry builtin-eval <folder> --agent NAME (--export <file.csv> \| --testset "name" --live [--published])` | Copilot Studio's own evaluation: a test set's CSV, or a run of it. |
-| `csfoundry selftest [pytest options]` | Runs csfoundry's own offline tests, in a checkout of its repository. |
-| `csfoundry skills <folder>` | Writes the skills for Claude Code, Codex and GitHub Copilot into a folder. |
+| `csfoundryevals new <folder> [--auth METHOD] [--pipelines]` | Makes a project: `csfoundryevals.toml`, `rubrics.toml`, `tests/`, `.env.example`, `pytest.ini` and `.gitignore`, and with `--pipelines` `azure-pipelines.yml`. |
+| `csfoundryevals check <folder> [--preflight]` | Checks `csfoundryevals.toml`, `rubrics.toml`, `grades.csv` and the test files (unknown `cf.` names, agents and judges, tests that change data without a cap). With `--preflight`, also the variables, sign-ins and judge. |
+| `csfoundryevals doctor <folder>` | Shows the versions, each sign-in, and which variables are set (never their values). |
+| `csfoundryevals signin <folder> [--agent NAME]` | Signs in once as each agent's test user, and saves the sign-in, encrypted. |
+| `csfoundryevals run <folder> [--live \| --rejudge] [--record] [--repeat N]` | Runs the project's tests with pytest. |
+| `csfoundryevals report <run folder> [--compare <run folder>]` | Writes a run's reports again (`runs/latest` for the newest), or compares two runs. |
+| `csfoundryevals builtin-eval <folder> --agent NAME (--export <file.csv> \| --testset "name" --live [--published])` | Copilot Studio's own evaluation: a test set's CSV, or a run of it. |
+| `csfoundryevals selftest [pytest options]` | Runs csfoundryevals' own offline tests, in a checkout of its repository. |
+| `csfoundryevals skills <folder>` | Writes the skills for Claude Code, Codex and GitHub Copilot into a folder. |
 
 ## More to read
 
@@ -506,21 +533,21 @@ so it keeps pytest's 4.
 |---|---|
 | [docs/how-csfoundry-works.md](docs/how-csfoundry-works.md) | A run step by step, and the file that does each part |
 | [docs/sign-in.md](docs/sign-in.md) | The ten ways to sign in, and how to set each one up with the least access |
-| [docs/ci.md](docs/ci.md) | Azure Pipelines: csfoundry's own checks, and a project's replay and nightly live run |
-| [docs/builtin-eval.md](docs/builtin-eval.md) | Copilot Studio's own evaluation, run from csfoundry |
-| [docs/security.md](docs/security.md) | What csfoundry keeps safe, and the risks of each sign-in |
+| [docs/ci.md](docs/ci.md) | Azure Pipelines: csfoundryevals' own checks, and a project's replay and nightly live run |
+| [docs/builtin-eval.md](docs/builtin-eval.md) | Copilot Studio's own evaluation, run from csfoundryevals |
+| [docs/security.md](docs/security.md) | What csfoundryevals keeps safe, and the risks of each sign-in |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Each exit code's messages, and what to do |
 | [docs/sample-agents.md](docs/sample-agents.md) | The agents the example tests, and what each test shows |
-| [docs/cant-test.md](docs/cant-test.md) | What csfoundry can't test, and what to do instead |
+| [docs/cant-test.md](docs/cant-test.md) | What csfoundryevals can't test, and what to do instead |
 | [CHANGELOG.md](CHANGELOG.md) | What each version added |
 
-## Work on csfoundry itself
+## Work on csfoundryevals itself
 
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ -r requirements.lock.txt -r requirements-dev.lock.txt
 .\.venv\Scripts\python.exe -m pip install --no-deps -e .
-.\.venv\Scripts\csfoundry selftest
+.\.venv\Scripts\csfoundryevals selftest
 ```
 
 Read [AGENTS.md](AGENTS.md) before changing anything: the code is written so that a class 12 student can explain

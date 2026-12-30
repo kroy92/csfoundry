@@ -1,8 +1,8 @@
 """Tests for CSE-Secure, a test agent that signs people in with Microsoft Entra ID before it helps them. Its greeting
-is a sign-in card. csfoundry answers it by single sign-on: it sends the test user's token for the agent's Token
-exchange URL (sso_scope), from the sign-in that csfoundry signin saved. No password is ever typed."""
+is a sign-in card. csfoundryevals answers it by single sign-on: it sends the test user's token for the agent's Token
+exchange URL (sso_scope), from the sign-in that csfoundryevals signin saved. No password is ever typed."""
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 
 def test_single_sign_on_answers_the_sign_in_card():

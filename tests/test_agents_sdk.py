@@ -7,8 +7,8 @@ from agent_fakes import AGENT, DISCOVERED, HELLO, fake_agent
 from microsoft_agents.activity import Activity
 from microsoft_agents.copilotstudio.client import AgentType, PowerPlatformCloud
 
-from csfoundry import agents_sdk
-from csfoundry.trace import build_trace
+from csfoundryevals import agents_sdk
+from csfoundryevals.trace import build_trace
 
 SERVICE_FAILED = aiohttp.ClientError("Error sending request: 503")
 TOO_MANY = aiohttp.ClientError("Error sending request: 429")
@@ -97,7 +97,7 @@ def test_only_opening_a_chat_is_tried_again(monkeypatch):
         agents_sdk.start(AGENT, "token-1", "")
     assert happened["calls"] == ["start"]
 
-    # Three passing problems in a row: csfoundry gives up after the third try.
+    # Three passing problems in a row: csfoundryevals gives up after the third try.
     failures = {"start 1": TOO_MANY, "start 2": TOO_MANY, "start 3": TOO_MANY}
     fake_agent(monkeypatch, failures, [HELLO])
     with pytest.raises(RuntimeError, match=r"\(opening the chat, try 3\)$"):

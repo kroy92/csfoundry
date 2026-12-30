@@ -4,7 +4,7 @@ and the headings and buttons of rich text, tap areas and rich cards. A made-up a
 import pytest
 from chat_fakes import SETTINGS, fake_agent, new_run
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 TABLE_CELL = {"type": "TableCell", "items": [{"type": "TextBlock", "text": "2 laptops"}]}
 PICTURE = {"type": "Image", "url": "https://example.com/van.png", "altText": "A delivery van"}

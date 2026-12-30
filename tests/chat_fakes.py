@@ -4,8 +4,8 @@ answers each thing sent with the next planned reply, so no channel and no networ
 
 from types import SimpleNamespace
 
-from csfoundry import chat as chat_module
-from csfoundry import run
+from csfoundryevals import chat as chat_module
+from csfoundryevals import run
 
 # A project with one agent on Direct Line (its token endpoint is never called: fake_agent opens the chat).
 SETTINGS = {"schema": 1, "agents": {"helper": {"transport": "directline", "auth": "directline_token_endpoint"}}}

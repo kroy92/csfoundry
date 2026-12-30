@@ -1,7 +1,7 @@
-"""Lets csfoundry run as python -m csfoundry, the same as the csfoundry command."""
+"""Lets an old project run python -m csfoundry, the same as python -m csfoundryevals."""
 
 import sys
 
-from csfoundry.cli import main
+from csfoundryevals.cli import main
 
 sys.exit(main())

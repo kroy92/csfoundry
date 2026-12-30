@@ -2,14 +2,30 @@
 
 ## Unreleased
 
-- A sixth skill, csfoundry-choose-evals, between csfoundry-setup and csfoundry-explore. It reads what the agent
-  is built from, cloned with Microsoft's tools (the Copilot Studio skills' `clone-agent`, or the Copilot Studio
-  extension for VS Code), and chooses the checks, judges and rubrics for each task with Microsoft's guidance:
-  fixed answers, answers from documents (RAG), tools, chats of several steps, cards, sign-in, handoff and
-  refusals. It writes the design into `test-plan.md`, under How to test each task.
+csfoundry is now csfoundryevals, like its sister csevals. Every old name still works, so a project made with
+csfoundry 0.2.0 or older needs no change, and its recordings replay as before.
+
+- The new names: the package `csfoundryevals` (`import csfoundryevals as cf`), the command `csfoundryevals`, the
+  settings file `csfoundryevals.toml`, the live switch `CSFOUNDRYEVALS_LIVE=1`, and the skills
+  `csfoundryevals-*`. The repository is kroy92/csfoundryevals; GitHub sends the old address there.
+- The old names still work: `import csfoundry as cf` and `python -m csfoundry` (a small `csfoundry` package hands
+  everything over), the `csfoundry` command, `csfoundry.toml` (if a folder has both files, `csfoundryevals.toml`
+  wins), and `CSFOUNDRY_LIVE=1`. The messages name the settings file the project really has.
+- Upgrade: pip installs csfoundryevals as a new package, so first `pip uninstall -y csfoundry`, then install
+  csfoundryevals. If both are installed, a run stops at once with exit code 2 and says how to fix it, because the
+  old package's pytest plugin would load too. Then `csfoundryevals skills <folder>` writes the new skills and
+  deletes the six old `csfoundry-*` skill folders, and no others.
+- To move a project to the new names when you like: rename `csfoundry.toml` to `csfoundryevals.toml`, write
+  `import csfoundryevals as cf` in its tests, and set `CSFOUNDRYEVALS_LIVE` in its pipeline. New projects' pipelines
+  name their variable group `csfoundryevals-tests`.
+- A sixth skill, csfoundryevals-choose-checks, between csfoundryevals-setup and csfoundryevals-explore. It reads
+  what the agent is built from, cloned with Microsoft's tools (the Copilot Studio skills' `clone-agent`, or the
+  Copilot Studio extension for VS Code), and chooses the checks, judges and rubrics for each task with
+  Microsoft's guidance: fixed answers, answers from documents (RAG), tools, chats of several steps, cards,
+  sign-in, handoff and refusals. It writes the design into `test-plan.md`, under How to test each task.
 - The docs catch up with 0.2.0: how a run works, troubleshooting (each new message), sign-in, security and the
-  sample agents. The csfoundry-run-tests skill says what "judge the test again" and a built-in evaluation's exit
-  code 4 mean.
+  sample agents. The csfoundryevals-run-tests skill says what "judge the test again" and a built-in evaluation's
+  exit code 4 mean.
 
 ## 0.2.0 (2026-12-30)
 

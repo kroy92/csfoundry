@@ -12,8 +12,8 @@ from azure.core.exceptions import ClientAuthenticationError
 from chat_fakes import fake_agent, message, new_run
 from judge_fakes import CITATION, JUDGE, answered_chat, fake_judges, judged_project, scored
 
-import csfoundry as cf
-from csfoundry import foundry_inputs, judges, masking, recordings, report, run, sign_in_app, verdicts
+import csfoundryevals as cf
+from csfoundryevals import foundry_inputs, judges, masking, recordings, report, run, sign_in_app, verdicts
 
 
 def test_a_live_judge_call_is_saved_and_its_recording_replays_it(monkeypatch, tmp_path):
@@ -207,7 +207,7 @@ def test_setup_mistakes_say_what_to_change(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="^setup: judge similarity needs expected=, the answer it compares"):
         cf.judge(chat, "similarity")
     del run.RUN["settings"]["judge"]
-    with pytest.raises(RuntimeError, match=r"^setup: judge relevance needs a \[judge\] table in csfoundry.toml$"):
+    with pytest.raises(RuntimeError, match=r"^setup: judge relevance needs a \[judge\] table in csfoundryevals.toml$"):
         cf.judge(chat, "relevance")
     greeting_only = cf.start("helper")
     with pytest.raises(RuntimeError, match="^setup: judge relevance needs something sent first"):

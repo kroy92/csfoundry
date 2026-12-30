@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from microsoft_agents.activity import Activity
 
-from csfoundry import agents_sdk
+from csfoundryevals import agents_sdk
 
 AGENT = {"transport": "agents_sdk", "cloud": "Prod", "agent_type": "published", "turn_timeout_s": 30}
 AGENT["auth"] = "user_device_code"

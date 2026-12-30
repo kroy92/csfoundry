@@ -1,6 +1,6 @@
 """A stand-in for the Direct Line 3.0 service, so the Direct Line tests never call an agent.
 
-It answers the requests directline.py makes, on a clock that moves only when csfoundry sleeps. Like the real
+It answers the requests directline.py makes, on a clock that moves only when csfoundryevals sleeps. Like the real
 service it lists our own activities with the agent's, shows a reply once its time has come, keeps a watermark
 and refuses an expired token. It also refuses polls less than a second apart. A test plans the agent's
 replies, like {"Hi": [[1, "Hello!"]]}, and can make any request fail, like {"get activities 2": 429}.
@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import requests
 
-from csfoundry import directline, masking
+from csfoundryevals import directline, masking
 
 HOST = "https://directline.botframework.com"
 REGION_HOST = "https://europe.directline.botframework.com"
@@ -125,7 +125,7 @@ def new_token(happened):
 def receive(happened, plan, body):
     """Take an activity from the test user and plan the agent's replies to it. Gives back its id."""
     # Like the real service (seen live with a token endpoint's token), the conversation shows it from the user
-    # the token was made for, not from the id csfoundry sent.
+    # the token was made for, not from the id csfoundryevals sent.
     activity = dict(body)
     activity["from"] = {"id": "user-of-the-token"}
     sent_id = add_to_conversation(happened, activity)

@@ -10,8 +10,8 @@ import requests
 from chat_fakes import fake_agent, message, new_run
 from sign_in_fakes import fake_azure_sign_in
 
-import csfoundry as cf
-from csfoundry import dataverse, recordings, run, side_effects
+import csfoundryevals as cf
+from csfoundryevals import dataverse, recordings, run, side_effects
 
 AGENT = {"transport": "directline", "auth": "directline_token_endpoint", "token_endpoint": "env:HELPER_TOKEN"}
 AGENT["writes_allowed"] = True
@@ -84,7 +84,7 @@ def test_a_test_that_writes_runs_live_only_within_the_limit_and_with_an_allowed_
     with pytest.raises(RuntimeError, match=message_start + "max_write_tests_per_run = 1$"):
         cf.writes("opens a ticket")
 
-    # Without a limit in csfoundry.toml no test may write; a replay writes nothing, so it has no limit.
+    # Without a limit in csfoundryevals.toml no test may write; a replay writes nothing, so it has no limit.
     no_limit = {"schema": 1, "agents": {"helper": AGENT}}
     new_run(monkeypatch, "live", tmp_path, no_limit)
     with pytest.raises(RuntimeError, match="max_write_tests_per_run = 0$"):

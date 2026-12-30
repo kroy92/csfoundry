@@ -8,10 +8,10 @@ from types import SimpleNamespace
 import anthropic
 import openai
 
-import csfoundry
-from csfoundry import check_judges, judge_models, rubrics, sign_in_app
+import csfoundryevals
+from csfoundryevals import check_judges, judge_models, rubrics, sign_in_app
 
-TEMPLATE = Path(csfoundry.__file__).parent / "templates" / "project"
+TEMPLATE = Path(csfoundryevals.__file__).parent / "templates" / "project"
 JUDGE = {"endpoint": "env:JUDGE_ENDPOINT", "deployment": "gpt-4.1-mini"}
 
 
@@ -78,18 +78,20 @@ def test_mistakes_in_rubrics_and_judges_say_what_to_change():
     settings["judges"]["claude"]["reasoning_effort"] = "max"
     problems = check_judges.problems_of(settings, data)
     assert problems == [
-        "csfoundry.toml [judges.claude]: 'endpoint' must be written as env:NAME (IDs and secrets stay out of files)",
-        "csfoundry.toml [judges.claude] provider: 'foundry_claud' must be one of: azure_openai, foundry_gpt, "
+        "csfoundryevals.toml [judges.claude]: 'endpoint' must be written as env:NAME "
+        "(IDs and secrets stay out of files)",
+        "csfoundryevals.toml [judges.claude] provider: 'foundry_claud' must be one of: azure_openai, foundry_gpt, "
         "foundry_claude (did you mean 'foundry_claude'?)",
-        "csfoundry.toml [judges.claude]: needs deployment, the model's deployment name",
-        "csfoundry.toml [judges.claude] reasoning_effort: 'max' must be one of: minimal, low, medium, high",
+        "csfoundryevals.toml [judges.claude]: needs deployment, the model's deployment name",
+        "csfoundryevals.toml [judges.claude] reasoning_effort: 'max' must be one of: minimal, low, medium, high",
         "rubrics.toml: pass_mark must be more than 0 and at most 1, like 0.75",
         "rubrics.toml [metric.relevance]: relevance is a built-in judge's name, so give this rubric another one",
         "rubrics.toml [metric.flow] kind: 'story' must be one of: steps, answer, content_safety",
         "rubrics.toml [metric.flow]: needs steps, the list of steps its judge follows",
         "rubrics.toml [metric.flow]: reads has no 'chats' (did you mean 'chat'?)",
-        "rubrics.toml [metric.flow]: csfoundry.toml has no [judges.claud] (did you mean 'claude'?)",
-        "rubrics.toml [metric.safe]: needs a [content_safety] table in csfoundry.toml, with the service's endpoint",
+        "rubrics.toml [metric.flow]: csfoundryevals.toml has no [judges.claud] (did you mean 'claude'?)",
+        "rubrics.toml [metric.safe]: needs a [content_safety] table in csfoundryevals.toml, "
+        "with the service's endpoint",
         "rubrics.toml [metric.safe]: categories has no 'Rudeness'",
         "rubrics.toml [metric.safe]: max_severity must be a whole number from 0 to 6",
     ]

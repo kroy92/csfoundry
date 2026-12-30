@@ -6,7 +6,7 @@ import json
 import pytest
 from directline_fakes import ENVIRONMENT, HOST, REGION_HOST, SECRET, TOKEN_ENDPOINT, fake_service
 
-from csfoundry import directline, masking
+from csfoundryevals import directline, masking
 
 BY_ENDPOINT = {"auth": "directline_token_endpoint", "token_endpoint": "env:FAQ_TOKEN_ENDPOINT"}
 BY_SECRET = {"auth": "directline_secret", "secret": "env:FAQ_DIRECTLINE_SECRET"}
@@ -101,7 +101,7 @@ def test_a_poll_is_tried_again_after_429_or_a_lost_connection(monkeypatch):
     assert happened["sleeps"] == [1, 5, 2, 1, 1, 1]
     assert greeting[0]["received_ms"] == 8000
 
-    # Four passing problems in a row: csfoundry gives up.
+    # Four passing problems in a row: csfoundryevals gives up.
     failures = {}
     for number in [1, 2, 3, 4]:
         failures["get activities " + str(number)] = 503

@@ -8,25 +8,26 @@ service, never the agent's failure; 1 is the agent's failure.
 
 | Message | What to do |
 |---|---|
-| `The settings have problems:` and lines like `csfoundry.toml [agents.policy]: unknown setting 'tokn_endpoint' (did you mean 'token_endpoint'?)` | Fix that setting, then run `csfoundry check <folder>`. It also reads the test files: unknown `cf.` names, agents and judges. |
-| `A live run calls the real agents and judges, so it needs CSFOUNDRY_LIVE=1 as well as --live` | Set `$env:CSFOUNDRY_LIVE = "1"` in this terminal, or the pipeline's variable. |
+| `The settings have problems:` and lines like `csfoundryevals.toml [agents.policy]: unknown setting 'tokn_endpoint' (did you mean 'token_endpoint'?)` | Fix that setting, then run `csfoundryevals check <folder>`. It also reads the test files: unknown `cf.` names, agents and judges. |
+| `A live run calls the real agents and judges, so it needs CSFOUNDRYEVALS_LIVE=1 as well as --live` | Set `$env:CSFOUNDRYEVALS_LIVE = "1"` in this terminal, or the pipeline's variable. |
 | `setup: this test has no recording yet; record it with pytest --live --record` | Record the test once, live. |
 | `setup: turn N sends ..., but the recording sent ...; record the test again ...` | The test changed (its text, a card's values or an event's value): record it again. A value that changes from run to run, like today's date, never matches a recording: give the test a fixed value. When both sides name the same file with another `sha256`, the file itself changed (its line endings too): put it back, or record again, and mark the files binary in `.gitattributes` (`files/** binary`). |
 | `setup: chat N was recorded in locale 'X', not 'Y'; record the test again ...` | The test opens the chat in another locale than its recording: give `cf.start` the recording's locale, or record again. |
 | `setup: Dataverse read N asks ..., but the recording asked ...; record the test again ...` | The test's query changed: record it again. Queries are compared as written, before `{chat_started}` and the other values go in. |
-| `setup: judge call N (name) was recorded with another expected answer` (or rubric in rubrics.toml, scenario, expected outcome, agent's role, files) `; judge the test again with pytest --rejudge --record` | The recorded verdict is about something else: with `CSFOUNDRY_LIVE=1`, run `pytest <the test> --rejudge --record`, which calls only the judges. A new threshold, a rubric's pass mark, or which labels pass need no new call. |
+| `setup: judge call N (name) was recorded with another expected answer` (or rubric in rubrics.toml, scenario, expected outcome, agent's role, files) `; judge the test again with pytest --rejudge --record` | The recorded verdict is about something else: with `CSFOUNDRYEVALS_LIVE=1`, run `pytest <the test> --rejudge --record`, which calls only the judges. A new threshold, a rubric's pass mark, or which labels pass need no new call. |
 | `setup: the file files/a.pdf is not in the project's folder` | Put the file there, or fix its path in `files=`: paths start at the project's folder. |
 | `setup: this test changes data (...), but the run has reached [limits] max_write_tests_per_run = N` | Run fewer such tests, or raise the limit if the test data allows it. |
 | `setup: this test changes data (cf.writes), but agent X has no writes_allowed = true` | Set `writes_allowed = true` on that agent, only if it is a test agent whose data can be thrown away. |
 | `setup: the card can't be sent: ...` | A box rule of the card (required, pattern, range): the test fills it in wrongly, as a chat window would refuse. |
 | `--repeat runs each test again against the real agents, so it needs --live, and not --record` | Use `--repeat` only with `--live`. |
+| `setup: pip still has the old csfoundry package beside csfoundryevals. ...` | Its pytest plugin would load too. Run `pip uninstall -y csfoundry csfoundryevals`, then install csfoundryevals again ([Coming from csfoundry](../README.md#coming-from-csfoundry)). |
 
 ## 3: a sign-in or the preflight
 
 | Message | What to do |
 |---|---|
-| `The preflight found problems:` and `... is not set` | Add the variable to the project's `.env` (copy `.env.example`) or the pipeline's variables. `csfoundry doctor` lists them all. |
-| `sign-in: there is no saved sign-in for the agent's test user, or it has expired; run csfoundry signin` | Run `csfoundry signin <folder>`. In a pipeline (`user_cached`), run it on the agent machine as its service account. |
+| `The preflight found problems:` and `... is not set` | Add the variable to the project's `.env` (copy `.env.example`) or the pipeline's variables. `csfoundryevals doctor` lists them all. |
+| `sign-in: there is no saved sign-in for the agent's test user, or it has expired; run csfoundryevals signin` | Run `csfoundryevals signin <folder>`. In a pipeline (`user_cached`), run it on the agent machine as its service account. |
 | `sign-in: that was another account than the test user` | Sign in again with the account in the agent's `user` setting. |
 | `sign-in: the agent refused the sign-in (401)` or `(403)` | Share the agent with the test user or the app, check the app's API permission and admin consent, and publish the agent. |
 | `sign-in: AADSTS...` | Microsoft Entra ID's own message: its code says what to fix (AADSTS7000215 is a wrong secret). |
@@ -34,7 +35,7 @@ service, never the agent's failure; 1 is the agent's failure.
 | `sign-in: the SSO token exchange did not work: ...` (412) | The agent could not swap the test user's token. Set its service provider to "Microsoft Entra ID V2 with client secrets", check that the Token exchange URL is the scope in `sso_scope`, and publish again ([sign-in.md](sign-in.md)). |
 | `sign-in: manual sign-in needs a person at the keyboard (run pytest with -s)` | Run it yourself in a terminal with `pytest -s`, or answer the card with `sso` or `token_post`. |
 
-## 4: csfoundry could not talk to the agent, the judge or a service
+## 4: csfoundryevals could not talk to the agent, the judge or a service
 
 | Message | What to do |
 |---|---|
@@ -45,8 +46,8 @@ service, never the agent's failure; 1 is the agent's failure.
 | `service: the service failed (5xx)` | A problem on the service's side: run again later. |
 | `connection: could not reach ...` | Check the network, a proxy, or the address in the settings. |
 | `refused: the service refused the request (400): ... MessageSizeTooBig ...` | Direct Line takes at most 4 MB of files in one message: attach smaller or fewer files. |
-| `judge: relevance failed: ...` | The judge failed: check its deployment, its quota and `csfoundry check --preflight`. |
-| `judge: relevance's turn verdicts don't match the chat's turns (verdicts: N, turns: M); judge the test again ...` | The recording judged a whole chat that csfoundry now splits into turns differently (like a reply that came after a wait or a sign-in): run `pytest <the test> --rejudge --record`. |
+| `judge: relevance failed: ...` | The judge failed: check its deployment, its quota and `csfoundryevals check --preflight`. |
+| `judge: relevance's turn verdicts don't match the chat's turns (verdicts: N, turns: M); judge the test again ...` | The recording judged a whole chat that csfoundryevals now splits into turns differently (like a reply that came after a wait or a sign-in): run `pytest <the test> --rejudge --record`. |
 | a built-in evaluation method with `error SystemError` | Copilot Studio's own evaluation failed on that case; it often does on the published agent, so run the draft (leave out `--published`). |
 | `The built-in evaluation ended Failed with 0 test case results.` (or Cancelled, Abandoned, Deleted) | Copilot Studio's run did not complete or gave no results, so it proves nothing: open the run in the agent's Evaluation tab, then run again. |
 
@@ -78,7 +79,7 @@ judge was asked, and its whole answer, is in `private/judge_calls/`, linked from
 
 ## Other things
 
-- `csfoundry doctor <folder>` shows the versions, each sign-in and which variables are set, without calling
+- `csfoundryevals doctor <folder>` shows the versions, each sign-in and which variables are set, without calling
   anything or showing any value.
 - Windows prints `?` for some characters in a pipeline log; the reports keep them.
 - azure-ai-evaluation's plain maths judges (bleu, gleu, meteor) download word data from the internet the first

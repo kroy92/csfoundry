@@ -1,8 +1,8 @@
 # Signing in
 
-An agent's `auth` setting in `csfoundry.toml` says how csfoundry signs in to it. Every ID and secret is written as
-`env:NAME`, and its value comes from the environment variable `NAME`. `csfoundry new <folder> --auth METHOD`
-makes a project with the right settings for a method.
+An agent's `auth` setting in `csfoundryevals.toml` says how csfoundryevals signs in to it. Every ID and secret is
+written as `env:NAME`, and its value comes from the environment variable `NAME`.
+`csfoundryevals new <folder> --auth METHOD` makes a project with the right settings for a method.
 
 ## The ten methods
 
@@ -12,7 +12,7 @@ makes a project with the right settings for a method.
 | `directline_secret` | Direct Line | `secret` | A Direct Line token made from the agent's Direct Line secret ("Require secured access" on). |
 | `user_device_code` | Agents SDK | `tenant_id`, `client_id`, `user` | MSAL: a device code once, then the saved sign-in. |
 | `user_browser` | Agents SDK | `tenant_id`, `client_id`, `user` | MSAL: a browser window once, then the saved sign-in. |
-| `user_cached` | Agents SDK | `tenant_id`, `client_id`, `user` | MSAL: only the sign-in that `csfoundry signin` saved. For pipelines. |
+| `user_cached` | Agents SDK | `tenant_id`, `client_id`, `user` | MSAL: only the sign-in that `csfoundryevals signin` saved. For pipelines. |
 | `app_secret` | Agents SDK | `tenant_id`, `client_id`, `secret` | azure-identity `ClientSecretCredential`. |
 | `app_certificate` | Agents SDK | `tenant_id`, `client_id`, `certificate` | azure-identity `CertificateCredential` (a PEM file with the key). |
 | `app_managed_identity` | Agents SDK | nothing (`client_id` for a user-assigned identity) | azure-identity `ManagedIdentityCredential`. |
@@ -20,9 +20,9 @@ makes a project with the right settings for a method.
 | `app_azure_pipelines` | Agents SDK | `tenant_id`, `client_id`, `service_connection_id` | azure-identity `AzurePipelinesCredential` (reads `SYSTEM_ACCESSTOKEN`). |
 
 - `user` is the test user's sign-in name. A sign-in with any other account is refused and forgotten.
-- The test user's sign-in is saved encrypted (with DPAPI on Windows), in `%LOCALAPPDATA%\csfoundry\sign-ins`,
+- The test user's sign-in is saved encrypted (with DPAPI on Windows), in `%LOCALAPPDATA%\csfoundryevals\sign-ins`,
   one file for each project, agent and user. It is never in the project folder.
-- A live run never asks anyone to sign in in the middle of it. Sign in once with `csfoundry signin <folder>`.
+- A live run never asks anyone to sign in in the middle of it. Sign in once with `csfoundryevals signin <folder>`.
 - An Agents SDK agent is named by `environment_id` and `schema_name`, or by its `connection_url` (Channels >
   App). `cloud` (like `Prod`, `High` or `Mooncake`) and `agent_type` (`published` or `prebuilt`) are optional.
 - With `region = "auto"`, a Direct Line agent's region is found through its token endpoint.
@@ -56,12 +56,12 @@ A sign-in that the greeting asked for is judged on its own, since nothing was se
 | `azure_pipelines` | azure-identity `AzurePipelinesCredential`: needs `tenant_id`, `client_id`, `service_connection_id`. |
 | `api_key` (judge only) | The key in `api_key`. |
 
-Check every sign-in before a live run with `csfoundry check <folder> --preflight`.
+Check every sign-in before a live run with `csfoundryevals check <folder> --preflight`.
 
 ## Setting each one up
 
 Find the agent's row, then do its steps. Every value goes into the project's `.env` (or the pipeline's variables)
-under the name its `env:NAME` gives; `csfoundry new <folder> --auth METHOD` writes the settings and `.env.example`.
+under the name its `env:NAME` gives; `csfoundryevals new <folder> --auth METHOD` writes the settings and `.env.example`.
 
 | The agent in Copilot Studio | `auth` |
 |---|---|
@@ -77,7 +77,7 @@ under the name its `env:NAME` gives; `csfoundry new <folder> --auth METHOD` writ
    published version only.
 2. Secured access off: Channels > Native app (it was called Mobile app) > **Token Endpoint** is `token_endpoint`.
    Secured access on (Settings > Security > Web channel security): **Secret 1** is `secret`. Keep `token_endpoint`
-   with `region = "auto"` too, so csfoundry finds the agent's region; turning secured access on or off can take up
+   with `region = "auto"` too, so csfoundryevals finds the agent's region; turning secured access on or off can take up
    to two hours to work.
 
 Least access: a token endpoint needs no identity, but anyone who finds it can chat with the agent, so use it only
@@ -96,7 +96,7 @@ swap to the other one and then regenerate the first.
 4. In Copilot Studio: publish the agent and share it with the test user. Copy the environment id and the agent's
    schema name (Settings > Advanced > Metadata), or the **Connection string** (Channels > App, under Microsoft 365
    Agents SDK) as `connection_url`.
-5. `csfoundry signin <folder>` signs the test user in once on this computer.
+5. `csfoundryevals signin <folder>` signs the test user in once on this computer.
 
 Least access: the test user is a test account that can use only the agents under test, with no admin roles and
 its own test data. The test client has only the delegated permission, so it can do nothing the test user can't.
@@ -111,8 +111,8 @@ For single sign-on (`sign_in = "sso"`):
    the agent's **Token exchange URL**, and `sso_scope`.
 3. A second app registration, the test client (`sso_client_id`, in `sso_tenant_id`): a public client with the
    delegated permission to that scope and admin consent, added to the scope's authorised client applications.
-4. `csfoundry signin <folder>` saves the test user's sign-in for that scope. csfoundry sends the token only when a
-   card asks for exactly `sso_scope`.
+4. `csfoundryevals signin <folder>` saves the test user's sign-in for that scope. csfoundryevals sends the token
+   only when a card asks for exactly `sso_scope`.
 
 `token_post` takes `sso_token`, a token from another provider (Direct Line only). `manual` needs a person at the
 keyboard (`pytest -s`), who opens the card's link, signs in and types the code; the code is hidden from everything

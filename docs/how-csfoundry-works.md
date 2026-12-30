@@ -1,4 +1,4 @@
-# How csfoundry works
+# How csfoundryevals works
 
 This page follows one run from start to end, and names the file that does each part.
 
@@ -6,7 +6,7 @@ This page follows one run from start to end, and names the file that does each p
 
 | File | Its job |
 |---|---|
-| `project.py`, `check_project.py`, `checked_project.py` | Find the project, read `csfoundry.toml`, and find its mistakes (and those in `rubrics.toml` and `grades.csv`). `env:NAME` values come from environment variables. |
+| `project.py`, `check_project.py`, `checked_project.py` | Find the project, read `csfoundryevals.toml`, and find its mistakes (and those in `rubrics.toml` and `grades.csv`). `env:NAME` values come from environment variables. |
 | `sign_in_methods.py` | Every way an agent signs in, and what each one needs. |
 | `masking.py` | Hide secrets, tokens, IDs, e-mail addresses and test users in everything printed or saved. |
 | `directline.py`, `agents_sdk.py` | The two channels to an agent: Direct Line 3.0, and the Agents SDK's `CopilotClient`. |
@@ -25,7 +25,7 @@ This page follows one run from start to end, and names the file that does each p
 | `check_judges.py` | Check the named judges, `[content_safety]` and rubrics.toml, beside `check_project.py`. |
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
 | `app_insights.py` | `cf.expect_answer_outcome`: the Result that Copilot Studio logged in Application Insights for a chat's generative answers. |
-| `builtin_eval.py` | `csfoundry builtin-eval`: a test set of Copilot Studio's own evaluation, run through the Power Platform API, as a csfoundry run. |
+| `builtin_eval.py` | `csfoundryevals builtin-eval`: a test set of Copilot Studio's own evaluation, run through the Power Platform API, as a csfoundryevals run. |
 | `run_end.py` | The end of a run: its exit code, the flaky tests, the history and the reports; in a parallel run, the results the workers left. |
 | `shared.py` | What the workers of a parallel run (`pytest -n`) share through a small file in the run folder: the judges' calls and tokens, the tests that changed data, and the pacing of messages. |
 | `outcomes.py` | How each test ends: failed checks, known defects, the triage of judged scores, and flaky tests found by repeats. |
@@ -34,24 +34,26 @@ This page follows one run from start to end, and names the file that does each p
 | `pytest_plugin.py` | Connects all of this to pytest: options, preflight, recordings, exit code and reports. |
 | `report.py`, `report_summary.py`, `report_html.py`, `timeline.py` | The run's files in `share/` and `private/`: `summary.md`, `report.html` (the private one with each chat as a timeline), `run.json`, `results.json` and `chats.json`. In a rejudge, each judge's old and new verdict side by side. |
 | `history.py`, `junit.py`, `calibration.py` | The project's history (`runs/history.jsonl` and `runs/trend.csv`), `junit.xml`, and how often each judge agrees with a person's `grades.csv`. |
-| `cli.py`, `cli_run.py`, `cli_doctor.py` | The `csfoundry` command: `cli_run.py` runs the tests, writes or compares reports and runs the built-in evaluation, `cli_doctor.py` shows what a project would use. |
-| `templates/` | What `csfoundry new` writes (`project/`, and `pipelines/azure-pipelines.yml` with `--pipelines`), and the skills. |
+| `cli.py`, `cli_run.py`, `cli_doctor.py` | The `csfoundryevals` command: `cli_run.py` runs the tests, writes or compares reports and runs the built-in evaluation, `cli_doctor.py` shows what a project would use. |
+| `templates/` | What `csfoundryevals new` writes (`project/`, and `pipelines/azure-pipelines.yml` with `--pipelines`), and the skills. |
+| `csfoundry/` (beside `csfoundryevals/`) | The old name: it hands every step, check and judge over to csfoundryevals, so a project made before the rename still runs `import csfoundry as cf`. `project.py` also finds an old `csfoundry.toml`, and `run.py` takes the old `CSFOUNDRY_LIVE=1`. |
 
 ## A run, step by step
 
-1. **pytest starts.** pytest loads csfoundry's plugin, because csfoundry is installed (the `pytest11` entry
-   point in `pyproject.toml`). The plugin acts only when pytest's root folder has a `csfoundry.toml`. A project
-   made with `csfoundry new` has a `pytest.ini`, so its folder is pytest's root.
-2. **The mode.** With no options, the run is a replay. `--live` needs `CSFOUNDRY_LIVE=1` as well, so nobody calls
+1. **pytest starts.** pytest loads csfoundryevals' plugin, because csfoundryevals is installed (the `pytest11` entry
+   point in `pyproject.toml`). The plugin acts only when pytest's root folder has a `csfoundryevals.toml` (or an
+   older project's `csfoundry.toml`). A project made with `csfoundryevals new` has a `pytest.ini`, so its folder is
+   pytest's root.
+2. **The mode.** With no options, the run is a replay. `--live` needs `CSFOUNDRYEVALS_LIVE=1` as well, so nobody calls
    an agent by accident. `--rejudge` (replay the chats, but call the judges) needs it too, because judge calls
    cost money. `--record` needs `--live` or `--rejudge`.
-3. **The settings.** `csfoundry.toml` is read and checked. A mistake stops the run with exit code 2. The
+3. **The settings.** `csfoundryevals.toml` is read and checked. A mistake stops the run with exit code 2. The
    project's `.env` file is read, but variables that are already set (in a pipeline) win.
 4. **The preflight** (live runs and rejudges), once pytest has chosen the tests. The sign-ins of the agents they
    start (their `cf.start("...")` calls) are tried without opening a chat; a rejudge tries only the judge's. A
    problem stops the run with its exit code, before any test runs. A device-code sign-in is asked
    for only with `pytest -s` in a terminal; otherwise the test user's sign-in must be saved first, with
-   `csfoundry signin`.
+   `csfoundryevals signin`.
 5. **Each test runs.** `cf.start` opens a chat:
    - live: through the agent's channel, signed in as its settings say, with the test's `variables=` sent first
      as a `pvaSetContext` event;
@@ -59,7 +61,7 @@ This page follows one run from start to end, and names the file that does each p
    Each step keeps a turn: what was sent and what the agent answered. In a replay, what the test sends must be
    what was recorded (its text, a card's values, an event's value, its files, and each chat's agent, variables
    and locale), and a Dataverse read must ask the same query, as written; else the test has changed and must be
-   recorded again. Recordings made before csfoundry kept the locale or the query replay as before. Masked IDs are
+   recorded again. Recordings made before csfoundryevals kept the locale or the query replay as before. Masked IDs are
    compared as just `<id>`, since their numbers depend on the order a run hid them in. A message with files goes to Direct
    Line's upload address (Copilot Studio refuses files inside a message that comes through Direct Line) or, over
    the Agents SDK, inside the message. The turn keeps each file's fingerprint (sha256), so a changed file also

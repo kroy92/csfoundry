@@ -1,13 +1,13 @@
-"""The test user's sign-in (sign_in_user.py) against a fake MSAL (sign_in_fakes.py), and csfoundry signin.
+"""The test user's sign-in (sign_in_user.py) against a fake MSAL (sign_in_fakes.py), and csfoundryevals signin.
 Nothing reaches Microsoft Entra ID."""
 
 import pytest
 from sign_in_fakes import DEVICE_MESSAGE, TEST_USER, TOKEN, agent_with, fake_msal, signed_in_as
 
-from csfoundry import cli, sign_in_user
+from csfoundryevals import cli, sign_in_user
 
 SCOPE = "https://api.powerplatform.com/.default"
-# Made-up values for the env: names of a project made with csfoundry new --auth user_device_code.
+# Made-up values for the env: names of a project made with csfoundryevals new --auth user_device_code.
 USER_VALUES = {
     "AGENT_ENVIRONMENT_ID": "environment-1",
     "AGENT_SCHEMA_NAME": "cr123_helper",
@@ -34,7 +34,7 @@ def test_without_a_saved_sign_in_a_run_never_asks(monkeypatch):
     # A saved sign-in that has expired can't be used either, and the run still never asks.
     happened = fake_msal(monkeypatch, [TEST_USER], signed_in_as(TEST_USER))
     happened["expired"] = True
-    with pytest.raises(RuntimeError, match="or it has expired; run csfoundry signin$"):
+    with pytest.raises(RuntimeError, match="or it has expired; run csfoundryevals signin$"):
         sign_in_user.get_token(agent_with("user_device_code", "Prod"), SCOPE, False)
     assert happened["device_flows"] == 0
 
@@ -70,7 +70,7 @@ def test_the_browser_sign_in_suggests_the_test_user(monkeypatch):
 
 
 def test_user_cached_signs_in_with_a_device_code_only_when_asked(monkeypatch):
-    # csfoundry signin asks, and saves the sign-in that a pipeline's runs (user_cached) use from then on.
+    # csfoundryevals signin asks, and saves the sign-in that a pipeline's runs (user_cached) use from then on.
     happened = fake_msal(monkeypatch, [], signed_in_as(TEST_USER))
     agent = agent_with("user_cached", "Prod")
     assert sign_in_user.get_token(agent, SCOPE, True) == TOKEN
@@ -92,7 +92,7 @@ def test_a_failed_sign_in_gives_microsofts_reason(monkeypatch):
 def test_each_project_agent_and_user_has_its_own_cache_file(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     one = sign_in_user.cache_path(tmp_path / "hr", "quiz", TEST_USER)
-    assert one.parent == tmp_path / "csfoundry" / "sign-ins"
+    assert one.parent == tmp_path / "csfoundryevals" / "sign-ins"
     assert "@" not in one.name and "learner" not in one.name
     assert one == sign_in_user.cache_path(tmp_path / "hr", "quiz", "LEARNER@contoso.com")
     assert one != sign_in_user.cache_path(tmp_path / "hr", "quiz", "someone@contoso.com")
@@ -121,7 +121,7 @@ def new_project(tmp_path, capsys, auth):
     """A new project in tmp_path whose agent signs in with auth. Gives back its folder."""
     folder = tmp_path / auth
     assert cli.main(["new", str(folder), "--auth", auth]) == 0
-    capsys.readouterr()  # what csfoundry new printed is not part of the test
+    capsys.readouterr()  # what csfoundryevals new printed is not part of the test
     return folder
 
 

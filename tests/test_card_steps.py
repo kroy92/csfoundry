@@ -4,8 +4,8 @@ when the card is not as the test expects."""
 import pytest
 from chat_fakes import SETTINGS, card_message, fake_agent, message, new_run, texts
 
-import csfoundry as cf
-from csfoundry import recordings, run
+import csfoundryevals as cf
+from csfoundryevals import recordings, run
 
 ORDER_CARD = {
     "type": "AdaptiveCard",

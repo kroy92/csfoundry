@@ -7,8 +7,8 @@ import pytest
 from chat_fakes import SETTINGS, fake_agent, message, new_run
 from sign_in_fakes import TEST_USER, TOKEN, fake_msal
 
-import csfoundry as cf
-from csfoundry import masking, recordings, run, sign_in_cards
+import csfoundryevals as cf
+from csfoundryevals import masking, recordings, run, sign_in_cards
 
 SCOPE = "api://auth-app-1/sso"  # the agent's Token exchange URL
 SIGN_IN_BUTTON = {"type": "signin", "title": "Sign in", "value": "https://token.example/signin?code=made-up"}

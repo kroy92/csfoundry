@@ -2,7 +2,7 @@
 
 import base64
 
-from csfoundry import masking
+from csfoundryevals import masking
 
 GUID_1 = "1f6c2a4e-8b3d-4c1a-9e2f-0a1b2c3d4e5f"
 GUID_2 = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"

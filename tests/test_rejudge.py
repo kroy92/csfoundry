@@ -8,8 +8,8 @@ import pytest
 from chat_fakes import fake_agent, message, new_run
 from judge_fakes import ANSWER, fake_judges, judged_project, scored
 
-import csfoundry as cf
-from csfoundry import recordings, report, run, verdicts
+import csfoundryevals as cf
+from csfoundryevals import recordings, report, run, verdicts
 
 
 def asked_about_cancelling(monkeypatch, tmp_path, mode):

@@ -1,4 +1,4 @@
-"""Running without a person: csfoundry new --pipelines (cli.py), Copilot Studio's own evaluation
+"""Running without a person: csfoundryevals new --pipelines (cli.py), Copilot Studio's own evaluation
 (builtin_eval.py), and the generative answers' outcome from Application Insights (app_insights.py). Made-up
 services answer, so nothing is called."""
 
@@ -9,9 +9,9 @@ import pytest
 from chat_fakes import fake_agent, message, new_run
 from sign_in_fakes import fake_azure_sign_in
 
-import csfoundry as cf
-from csfoundry import app_insights, builtin_eval, cli, recordings, run, sign_in_user
-from csfoundry.check_project import check_settings
+import csfoundryevals as cf
+from csfoundryevals import app_insights, builtin_eval, cli, recordings, run, sign_in_user
+from csfoundryevals.check_project import check_settings
 
 SETTINGS = {"schema": 1, "agents": {"helper": {"transport": "directline", "auth": "directline_token_endpoint"}}}
 SETTINGS["agents"]["helper"]["token_endpoint"] = "env:HELPER_TOKEN"
@@ -79,8 +79,8 @@ def test_the_builtin_evaluation_runs_a_test_set_and_makes_a_run(tmp_path, monkey
     finished["testCasesResults"].append({"testCaseId": "case-3", "metricsResults": [broken]})
     testsets = {"value": [{"displayName": "smoke", "id": "set-1"}]}
     asked = fake_evaluation_api(monkeypatch, [testsets, {"runId": "run-1"}, {"state": "Running"}, finished])
-    monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
-    (tmp_path / "csfoundry.toml").write_text("schema = 1\n", encoding="utf-8")
+    monkeypatch.setenv("CSFOUNDRYEVALS_LIVE", "1")
+    (tmp_path / "csfoundryevals.toml").write_text("schema = 1\n", encoding="utf-8")
     words = ["--agent", "helper", "--testset", "smoke", "--live"]
     code = builtin_eval.from_options(tmp_path, settings, words)
     # A method's Error is a service problem (4), which is fixed before the agent's failure (1).
@@ -101,7 +101,7 @@ def test_the_builtin_evaluation_runs_a_test_set_and_makes_a_run(tmp_path, monkey
     }
     assert "error SystemError" in results[2]["reason"]
     assert (tmp_path / "runs" / "trend.csv").is_file()
-    # Without --live (and CSFOUNDRY_LIVE=1) nothing runs; a test set that isn't there is named.
+    # Without --live (and CSFOUNDRYEVALS_LIVE=1) nothing runs; a test set that isn't there is named.
     assert builtin_eval.from_options(tmp_path, settings, ["--agent", "helper", "--testset", "smoke"]) == 2
     fake_evaluation_api(monkeypatch, [testsets])
     assert builtin_eval.from_options(tmp_path, settings, ["--agent", "helper", "--testset", "nightly", "--live"]) == 2
@@ -116,8 +116,8 @@ def test_a_builtin_evaluation_that_proves_nothing_never_passes(tmp_path, monkeyp
     for name in ["ENVIRONMENT", "BOT", "TENANT", "EVAL_CLIENT", "MAKER"]:
         monkeypatch.setenv(name, "made-up-" + name.lower())
     monkeypatch.setattr(sign_in_user, "get_token", made_up_token)
-    monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
-    (tmp_path / "csfoundry.toml").write_text("schema = 1\n", encoding="utf-8")
+    monkeypatch.setenv("CSFOUNDRYEVALS_LIVE", "1")
+    (tmp_path / "csfoundryevals.toml").write_text("schema = 1\n", encoding="utf-8")
     testsets = {"value": [{"displayName": "smoke", "id": "set-1"}]}
     words = ["--agent", "helper", "--testset", "smoke", "--live"]
     # A run that failed or was cancelled gives no results: a service problem (4), not a pass.

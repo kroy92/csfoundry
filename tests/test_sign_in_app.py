@@ -13,7 +13,7 @@ from azure.identity import (
 )
 from sign_in_fakes import fake_azure_sign_in, refused_credential
 
-from csfoundry import masking, sign_in_app
+from csfoundryevals import masking, sign_in_app
 
 SECRET = "made-up-app-secret-123"
 PIPELINE_TOKEN = "made-up-pipeline-token"

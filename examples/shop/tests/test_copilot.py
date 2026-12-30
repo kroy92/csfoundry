@@ -1,9 +1,9 @@
-"""Tests for CSE-Copilot, an agent on the Microsoft Copilot harness. csfoundry talks to it through the Agents SDK as
-the signed-in test user. This harness sends no planner events: it names each tool call in a toolCall entity on its
-progress messages, and csfoundry reads those, so the tool checks work as they do for any agent. The judges see
+"""Tests for CSE-Copilot, an agent on the Microsoft Copilot harness. csfoundryevals talks to it through the Agents SDK
+as the signed-in test user. This harness sends no planner events: it names each tool call in a toolCall entity on its
+progress messages, and csfoundryevals reads those, so the tool checks work as they do for any agent. The judges see
 only the tools it called, because no planner lists the tools it could have chosen."""
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 
 def test_a_cancellation_answer_cites_its_guide():

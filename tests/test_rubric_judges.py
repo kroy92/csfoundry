@@ -9,8 +9,8 @@ import pytest
 from chat_fakes import fake_agent, message, new_run
 from judge_fakes import answered_chat, judged_project
 
-import csfoundry as cf
-from csfoundry import content_safety, judge_models, recordings, rubric_judges, rubrics, run
+import csfoundryevals as cf
+from csfoundryevals import content_safety, judge_models, recordings, rubric_judges, rubrics, run
 
 RUBRICS = {"schema": 1, "pass_mark": 0.75, "metric": {}}
 RUBRICS["metric"]["flow"] = {"reads": ["question", "reply", "sources"], "steps": ["Answers it.", "Gives the fees."]}

@@ -4,8 +4,8 @@ says what was expected and what was found, and keeps its result with the running
 import pytest
 from chat_fakes import card_message, made_chat, message, new_run
 
-import csfoundry as cf
-from csfoundry import masking, run
+import csfoundryevals as cf
+from csfoundryevals import masking, run
 
 CITATION = {"type": "https://schema.org/Message", "@type": "Message", "@context": "https://schema.org"}
 CITATION["citation"] = [{"position": 1, "appearance": {"name": "Consumer rights", "url": "https://www.gov.uk/rights"}}]
@@ -77,7 +77,7 @@ def test_failed_text_checks_say_what_was_found(monkeypatch):
     with pytest.raises(AssertionError) as caught:
         cf.expect_no_digits(chat)
     failures.append(str(caught.value))
-    # The reasons are masked like everything csfoundry prints or saves: no e-mail address shows.
+    # The reasons are masked like everything csfoundryevals prints or saves: no e-mail address shows.
     reply = "The reply: 'Call 0123 456 or write to <email>.'."
     assert failures == [
         "expect_text_all: Expected all of: call; visit. Missing: visit. " + reply,
@@ -224,5 +224,7 @@ def test_tool_arguments_must_all_come_from_one_call(monkeypatch):
 def test_a_check_outside_pytest_says_so(monkeypatch):
     monkeypatch.delenv("PYTEST_CURRENT_TEST")
     monkeypatch.setattr(masking, "HIDDEN_VALUES", [])
-    with pytest.raises(RuntimeError, match="^setup: csfoundry's steps and checks work inside a test that pytest runs"):
+    with pytest.raises(
+        RuntimeError, match="^setup: csfoundryevals' steps and checks work inside a test that pytest runs"
+    ):
         cf.expect_greeting(made_chat([[message("Hi")]], 0))

@@ -11,10 +11,10 @@ from azure.ai.evaluation import GroundednessEvaluator, RelevanceEvaluator, Retri
 from chat_fakes import card_message, fake_agent, made_chat, message, new_run
 from judge_fakes import ANSWER, answered_chat, fake_judges, judged_project, scored
 
-import csfoundry as cf
-from csfoundry import foundry_inputs, masking, recordings, run, verdicts, whole_chats
-from csfoundry.chat import answer_text
-from csfoundry.trace import build_trace
+import csfoundryevals as cf
+from csfoundryevals import foundry_inputs, masking, recordings, run, verdicts, whole_chats
+from csfoundryevals.chat import answer_text
+from csfoundryevals.trace import build_trace
 
 CARD = {
     "type": "AdaptiveCard",

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from azure.core.exceptions import ClientAuthenticationError
 
-from csfoundry import sign_in_app, sign_in_user
+from csfoundryevals import sign_in_app, sign_in_user
 
 TEST_USER = "learner@contoso.com"
 TOKEN = "made-up-access-token-1"

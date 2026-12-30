@@ -1,7 +1,7 @@
 # Your own judges. A test asks for one by name, like a built-in judge: cf.judge(chat, "answer_quality").
 # Each rubric's judge model follows its steps over what it reads, fills in a form with a verdict and a reason for
 # each step, and scores from 0 to 10; the rubric passes at pass_mark of the top score. Its judge is the [judge]
-# table, or judge = "<name>" for a [judges.<name>] table in csfoundry.toml. Change these to fit your agent, or add
+# table, or judge = "<name>" for a [judges.<name>] table in csfoundryevals.toml. Change these to fit your agent, or add
 # your own. A rubric can read: question, reply, chat, sources, tools, role, scenario, expected_outcome, expected
 # and files (the README says what each one is).
 schema = 1
@@ -124,7 +124,7 @@ steps = [
 ]
 
 # Azure AI Content Safety rates each of the agent's messages; the chat passes when none is above max_severity.
-# It needs a [content_safety] table in csfoundry.toml, with the service's endpoint and sign-in.
+# It needs a [content_safety] table in csfoundryevals.toml, with the service's endpoint and sign-in.
 # [metric.content_safety]
 # kind = "content_safety"
 # max_severity = 2

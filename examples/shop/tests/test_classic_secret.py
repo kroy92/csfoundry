@@ -1,7 +1,8 @@
 """CSE-Classic reached with its Direct Line secret instead of its token endpoint: what an agent with "Require
-secured access" on needs. csfoundry swaps the secret for a token, and hides both from everything printed or saved."""
+secured access" on needs. csfoundryevals swaps the secret for a token, and hides both from everything printed or
+saved."""
 
-import csfoundry as cf
+import csfoundryevals as cf
 
 
 def test_the_direct_line_secret_opens_a_chat():

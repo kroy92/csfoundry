@@ -4,8 +4,8 @@ model, safety service or download is ever called. Also a made-up chat whose agen
 
 from chat_fakes import SETTINGS, fake_agent, new_run
 
-import csfoundry as cf
-from csfoundry import judges
+import csfoundryevals as cf
+from csfoundryevals import judges
 
 JUDGE = {"endpoint": "env:JUDGE_ENDPOINT", "deployment": "gpt-4.1-mini", "max_calls_per_run": 2}
 CITATION = {"type": "https://schema.org/Message", "@type": "Message", "@context": "https://schema.org"}

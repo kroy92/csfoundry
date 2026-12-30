@@ -1,6 +1,6 @@
-# The check a team's pipeline makes, on csfoundry's own example: on a clean machine, csfoundry is installed from its
-# GitHub tag (its packages only from the approved feed), then the example project is checked and replayed, and each
-# test shows in the Tests tab. Run it by hand after a release, with the release's tag.
+# The check a team's pipeline makes, on csfoundryevals' own example: on a clean machine, csfoundryevals is
+# installed from its GitHub tag (its packages only from the approved feed), then the example project is checked
+# and replayed, and each test shows in the Tests tab. Run it by hand after a release, with the release's tag.
 
 trigger: none
 
@@ -9,7 +9,7 @@ pr: none
 parameters:
   - name: tag
     type: string
-    default: "v0.2.0"
+    default: "v0.3.0"
 
 pool:
   vmImage: ubuntu-latest
@@ -20,14 +20,17 @@ steps:
     inputs:
       versionSpec: "3.13"
 
-  - script: python -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ "csfoundry @ git+https://github.com/kroy92/csfoundry@${{ parameters.tag }}"
-    displayName: Install csfoundry ${{ parameters.tag }} from GitHub
+  - script: python -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ "csfoundryevals @ git+https://github.com/kroy92/csfoundryevals@${{ parameters.tag }}"
+    displayName: Install csfoundryevals ${{ parameters.tag }} from GitHub
 
-  # From another folder, so Python can't pick up this checkout's csfoundry folder instead of the installed one.
-  - script: cd $(Agent.TempDirectory) && csfoundry --version && python -c "import csfoundry; print(csfoundry.__file__)"
-    displayName: The installed csfoundry
+  # From another folder, so Python can't pick up this checkout's csfoundryevals folder instead of the installed one.
+  # The old name, csfoundry, still works: its command and its import.
+  - script: >-
+      cd $(Agent.TempDirectory) && csfoundryevals --version && csfoundry --version &&
+      python -c "import csfoundry, csfoundryevals; print(csfoundryevals.__file__)"
+    displayName: The installed csfoundryevals
 
-  - script: csfoundry check examples/shop && csfoundry run examples/shop
+  - script: csfoundryevals check examples/shop && csfoundryevals run examples/shop
     displayName: Check and replay the example project
 
   - task: PublishTestResults@2
@@ -36,4 +39,4 @@ steps:
     inputs:
       testResultsFormat: JUnit
       testResultsFiles: examples/shop/runs/*/share/junit.xml
-      testRunTitle: csfoundry ${{ parameters.tag }} (consumer check)
+      testRunTitle: csfoundryevals ${{ parameters.tag }} (consumer check)

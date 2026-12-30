@@ -15,10 +15,10 @@ import pytest
 from chat_fakes import made_chat, message, new_run
 from plugin_fakes import FAKES_TEXT, make_project, run_folder_of
 
-import csfoundry as cf
-from csfoundry import preflight, project
+import csfoundryevals as cf
+from csfoundryevals import preflight, project
 
-CHECKS_TEXT = """import csfoundry as cf
+CHECKS_TEXT = """import csfoundryevals as cf
 
 
 def test_opening_hours():
@@ -29,7 +29,7 @@ def test_opening_hours():
     cf.expect_text_none(chat, ["9"], critical=False)
     cf.expect_text_any(chat, ["9"])
 """
-ERROR_TESTS = """import csfoundry as cf
+ERROR_TESTS = """import csfoundryevals as cf
 
 
 def test_an_error_nobody_checked():
@@ -62,10 +62,10 @@ def test_an_error_after_the_tests_own_check():
 def live_project(pytester, monkeypatch, tests_text, reply="We open at 9.", more_settings=""):
     """A made-up project whose agent gives this reply to anything, ready for a live run."""
     folder = make_project(pytester, tests_text)
-    with open(folder / "csfoundry.toml", "a", encoding="utf-8") as file:
+    with open(folder / "csfoundryevals.toml", "a", encoding="utf-8") as file:
         file.write(more_settings)
     (folder / "conftest.py").write_text(FAKES_TEXT.replace("We open at 9.", reply), encoding="utf-8")
-    monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
+    monkeypatch.setenv("CSFOUNDRYEVALS_LIVE", "1")
     return folder
 
 
@@ -113,7 +113,7 @@ def test_a_throttled_reply_stops_the_test_as_a_service_problem(pytester, monkeyp
 
 def test_pytests_own_exit_codes_become_2(pytester):
     make_project(pytester, CHECKS_TEXT)
-    # pytest says 5 when no test is chosen, but in csfoundry 5 means the judge's budget ran out.
+    # pytest says 5 when no test is chosen, but in csfoundryevals 5 means the judge's budget ran out.
     assert pytester.runpytest_subprocess("-k", "no_such_test").ret == 2
 
 

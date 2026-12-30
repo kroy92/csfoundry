@@ -1,11 +1,11 @@
 """Which step a judge looks at (foundry_inputs.judged_start): the test's latest step, or, when that step answered a
 sign-in card (cf.sign_in), the step that asked for the sign-in, since the agent's answer after a sign-in answers
-what was sent before the card. Made-up chats in each of the three ways csfoundry signs in, so nothing is called."""
+what was sent before the card. Made-up chats in each of the three ways csfoundryevals signs in, so nothing is called."""
 
 from chat_fakes import message
 
-from csfoundry import foundry_inputs, rubric_judges, whole_chats
-from csfoundry.trace import SIGN_IN_NOTES
+from csfoundryevals import foundry_inputs, rubric_judges, whole_chats
+from csfoundryevals.trace import SIGN_IN_NOTES
 
 SIGN_IN_CARD = {"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.oauth"}]}
 CITATION = {"type": "https://schema.org/Message", "@type": "Message", "@context": "https://schema.org"}

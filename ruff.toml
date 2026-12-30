@@ -1,4 +1,4 @@
-# Lint and format rules for csfoundry, chosen to keep the code easy for beginners to read:
+# Lint and format rules for csfoundryevals, chosen to keep the code easy for beginners to read:
 #   E, W  style mistakes      F  real errors (unused names, undefined names)      B  common bugs
 #   I     sorted imports      N  clear naming                                     C90  short, simple functions
 # Rules that push clever one-liners (comprehension or ternary suggestions) are deliberately not selected.

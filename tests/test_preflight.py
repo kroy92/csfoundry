@@ -8,7 +8,7 @@ import requests
 from directline_fakes import fake_service
 from sign_in_fakes import TEST_USER, fake_azure_sign_in, fake_msal, refused_credential, signed_in_as
 
-from csfoundry import cli, masking, preflight, project, sign_in_app
+from csfoundryevals import cli, masking, preflight, project, sign_in_app
 
 SETTINGS_TEXT = """schema = 1
 
@@ -39,7 +39,7 @@ VALUES = {
 }
 MODELS = "https://judge.example.com/openai/v1/models"
 NOT_SAVED = "Agent helper: sign-in: there is no saved sign-in for the agent's test user, or it has expired; "
-NOT_SAVED = NOT_SAVED + "run csfoundry signin"
+NOT_SAVED = NOT_SAVED + "run csfoundryevals signin"
 REFUSED = "sign-in: AADSTS7000215: Invalid client secret provided."
 
 
@@ -61,7 +61,7 @@ def fake_judge_service(monkeypatch, status, text):
 def ready_project(monkeypatch, tmp_path):
     """A project in tmp_path whose variables are set, whose test user's sign-in is saved, and whose judge and
     Dataverse take their sign-in. Gives back its settings and what happened."""
-    (tmp_path / "csfoundry.toml").write_text(SETTINGS_TEXT, encoding="utf-8")
+    (tmp_path / "csfoundryevals.toml").write_text(SETTINGS_TEXT, encoding="utf-8")
     settings, problem = project.read_project(tmp_path)
     for name in VALUES:
         monkeypatch.setenv(name, VALUES[name])
@@ -162,7 +162,7 @@ def test_sign_in_cards_that_cant_be_answered_give_3(monkeypatch, tmp_path):
     assert preflight.preflight(settings, tmp_path, False) == [[3, message]]
     assert preflight.preflight(settings, tmp_path, True) == []
 
-    # SSO needs the test user's saved sign-in (csfoundry signin); the preflight never asks for it.
+    # SSO needs the test user's saved sign-in (csfoundryevals signin); the preflight never asks for it.
     happened = fake_msal(monkeypatch, [], signed_in_as(TEST_USER))
     monkeypatch.setenv("AGENT_SSO_SCOPE", "api://auth-app-1/sso")
     sso = {"sign_in": "sso", "sso_scope": "env:AGENT_SSO_SCOPE", "user": "env:AGENT_USER"}
@@ -175,7 +175,7 @@ def test_sign_in_cards_that_cant_be_answered_give_3(monkeypatch, tmp_path):
 
 def test_a_mistake_in_the_settings_gives_2_before_the_preflight(monkeypatch, tmp_path, capsys):
     settings, happened = ready_project(monkeypatch, tmp_path)
-    settings_file = tmp_path / "csfoundry.toml"
+    settings_file = tmp_path / "csfoundryevals.toml"
     settings_file.write_text(SETTINGS_TEXT.replace("schema = 1", "schema = 2"), encoding="utf-8")
     assert cli.main(["check", str(tmp_path), "--preflight"]) == 2
     assert happened["silent"] == []  # the preflight did not start
@@ -233,7 +233,7 @@ def test_a_rejudge_checks_only_the_judge(monkeypatch, tmp_path):
     monkeypatch.delenv("JUDGE_ENDPOINT")
     assert preflight.judge_preflight(settings) == [[3, "The environment variable JUDGE_ENDPOINT is not set."]]
     del settings["judge"]
-    message = "A rejudge calls the judge, but csfoundry.toml has no [judge] table."
+    message = "A rejudge calls the judge, but csfoundryevals.toml has no [judge] table."
     assert preflight.judge_preflight(settings) == [[2, message]]
 
 

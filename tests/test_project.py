@@ -1,8 +1,8 @@
-"""Tests for reading a project: finding csfoundry.toml, env:NAME values, and the variables a project uses."""
+"""Tests for reading a project: finding csfoundryevals.toml, env:NAME values, and the variables a project uses."""
 
 import pytest
 
-from csfoundry import masking, project
+from csfoundryevals import masking, project
 
 SETTINGS = """schema = 1
 [agents.policy]
@@ -20,8 +20,8 @@ deployment = "gpt-4.1-mini"
 
 
 def make_project(folder, text=SETTINGS):
-    """Write a csfoundry.toml in folder and give back the folder."""
-    (folder / "csfoundry.toml").write_text(text, encoding="utf-8")
+    """Write a csfoundryevals.toml in folder and give back the folder."""
+    (folder / "csfoundryevals.toml").write_text(text, encoding="utf-8")
     return folder
 
 
@@ -41,9 +41,9 @@ def test_read_project_gives_the_settings_or_a_problem(tmp_path):
     assert problem == "" and settings["agents"]["policy"]["auth"] == "directline_token_endpoint"
     make_project(tmp_path, "schema = = 1")
     settings, problem = project.read_project(tmp_path)
-    assert settings is None and problem.startswith("csfoundry.toml: ")
+    assert settings is None and problem.startswith("csfoundryevals.toml: ")
     settings, problem = project.read_project(tmp_path / "missing")
-    assert settings is None and "csfoundry new" in problem
+    assert settings is None and "csfoundryevals new" in problem
 
 
 def test_env_values_and_secrets(monkeypatch):

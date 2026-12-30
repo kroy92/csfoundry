@@ -8,11 +8,11 @@ import pytest
 from chat_fakes import new_run
 from plugin_fakes import FAKES_TEXT, make_project, run_folder_of
 
-import csfoundry as cf
-from csfoundry import outcomes, run
+import csfoundryevals as cf
+from csfoundryevals import outcomes, run
 
 PHRASES = {"schema": 1, "agents": {}, "triage": {"critical_phrases": ["even though", "should have"]}}
-KNOWN_DEFECT_TESTS = """import csfoundry as cf
+KNOWN_DEFECT_TESTS = """import csfoundryevals as cf
 
 
 def test_a_known_defect_that_shows():
@@ -112,7 +112,7 @@ def test_repeats_that_disagree_are_flaky():
 def test_a_known_defect_is_expected_and_its_pass_fails_the_run(pytester, monkeypatch):
     folder = make_project(pytester, KNOWN_DEFECT_TESTS)
     (folder / "conftest.py").write_text(FAKES_TEXT, encoding="utf-8")
-    monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
+    monkeypatch.setenv("CSFOUNDRYEVALS_LIVE", "1")
     result = pytester.runpytest_subprocess("--live")
     result.assert_outcomes(failed=1, xfailed=1)
     assert result.ret == 1
@@ -127,9 +127,9 @@ def test_a_known_defect_is_expected_and_its_pass_fails_the_run(pytester, monkeyp
 
 
 def test_repeats_run_live_and_find_flaky_tests(pytester, monkeypatch):
-    folder = make_project(pytester, "import csfoundry as cf\n\n\n" + KNOWN_DEFECT_TESTS.split("\n\n\n")[2])
+    folder = make_project(pytester, "import csfoundryevals as cf\n\n\n" + KNOWN_DEFECT_TESTS.split("\n\n\n")[2])
     (folder / "conftest.py").write_text(FAKES_TEXT + TAKING_TURNS, encoding="utf-8")
-    monkeypatch.setenv("CSFOUNDRY_LIVE", "1")
+    monkeypatch.setenv("CSFOUNDRYEVALS_LIVE", "1")
     result = pytester.runpytest_subprocess("--live", "--repeat", "2")
     # The repeat that says 9 shows the known defect; the one that says 10 passes, so it fails the run.
     result.assert_outcomes(failed=1, xfailed=1)
