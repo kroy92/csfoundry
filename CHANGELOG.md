@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-30)
 
-csfoundry is now csfoundryevals, like its sister csevals. Every old name still works, so a project made with
-csfoundry 0.2.0 or older needs no change, and its recordings replay as before.
+csfoundry is now csfoundryevals, like its sister csevals, and a sixth skill chooses the checks and judges
+for an agent. Every old name still works, so a project made with csfoundry 0.2.0 or older needs no change, and
+its recordings replay as before.
 
 - The new names: the package `csfoundryevals` (`import csfoundryevals as cf`), the command `csfoundryevals`, the
   settings file `csfoundryevals.toml`, the live switch `CSFOUNDRYEVALS_LIVE=1`, and the skills

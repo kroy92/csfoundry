@@ -3,12 +3,13 @@
 csfoundryevals tests Microsoft Copilot Studio agents with short Python tests, and judges their answers with the
 [Azure AI Evaluation SDK](https://pypi.org/project/azure-ai-evaluation/).
 
-Status: 0.3.0, the first release named csfoundryevals. Up to 0.2.0 it was csfoundry, and those projects still
-work ([Coming from csfoundry](#coming-from-csfoundry)). It is tested offline, against real agents and judges (the
-example in [examples/shop](examples/shop)), and in Azure DevOps: its CI on Windows and Linux, and the example's
-nightly live run. It is on GitHub at [kroy92/csfoundryevals](https://github.com/kroy92/csfoundryevals), with a
-copy in Azure Repos. csfoundryevals is a sister of [csevals](https://github.com/kroy92/csevals), which tests agents from
-data files and judges with DeepEval.
+Status: 0.3.0, released on 2026-12-30 (tag `v0.3.0`), the first release named csfoundryevals. Up to 0.2.0 it
+was csfoundry, and those projects still work ([Coming from csfoundry](#coming-from-csfoundry)). It is tested
+offline, against real agents and judges (the example in [examples/shop](examples/shop)), and in Azure DevOps:
+its CI on Windows and Linux, and the example's nightly live run. It is on GitHub at
+[kroy92/csfoundryevals](https://github.com/kroy92/csfoundryevals), with a copy in Azure Repos. csfoundryevals is
+a sister of [csevals](https://github.com/kroy92/csevals), which tests agents from data files and judges with
+DeepEval.
 
 ## A test
 
