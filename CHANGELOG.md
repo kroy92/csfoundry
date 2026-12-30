@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-30)
+
+Labels that pass or fail for your own judges, judges that judge any agent's chats right, and replays and checks
+that never pass without the evidence for it. Projects upgrade without changing a test; older recordings replay
+as before.
 
 - Labels that pass or fail, like Copilot Studio's Custom test method: an answer rubric's labels can each be a
   table with a `name`, a `description` and `pass`. The judge sees what each label means, the label it picks

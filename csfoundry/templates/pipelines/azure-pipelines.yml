@@ -27,7 +27,7 @@ variables:
     value: "."
   # Where csfoundry comes from: its repository, at a version you have tried (yours).
   - name: csfoundrySource
-    value: "git+https://github.com/kroy92/csfoundry@v0.1.0"
+    value: "git+https://github.com/kroy92/csfoundry@v0.2.0"
 
 stages:
   - stage: replay
