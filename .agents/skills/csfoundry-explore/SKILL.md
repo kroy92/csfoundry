@@ -1,13 +1,13 @@
 ---
 name: csfoundry-explore
-description: Records real chats with a Copilot Studio agent through csfoundry, as short Python tests with steps but no checks yet, to see what the agent really sends before checking it - its words, cards, buttons, sources, tools and timing. Use after csfoundry-setup, or when the agent has changed.
+description: Records real chats with a Copilot Studio agent through csfoundry, as short Python tests with steps but no checks yet, to see what the agent really sends before checking it - its words, cards, buttons, sources, tools and timing. Use after csfoundry-choose-evals, or when the agent has changed.
 ---
 
 # Explore the agent
 
-The five skills, in order: csfoundry-setup → **csfoundry-explore** → csfoundry-write-tests → csfoundry-run-tests →
-csfoundry-automate.
-This is the second one. Real chats show what the agent really does, so the checks test the right things. Each
+The six skills, in order: csfoundry-setup → csfoundry-choose-evals → **csfoundry-explore** → csfoundry-write-tests →
+csfoundry-run-tests → csfoundry-automate.
+This is the third one. Real chats show what the agent really does, so the checks test the right things. Each
 chat is recorded once; after that, every run replays it for free.
 
 ## Rules
@@ -25,8 +25,9 @@ chat is recorded once; after that, every run replays it for free.
 
 ## Steps
 
-1. **Write one short test for each main task** in `test-plan.md`, and one for a question the agent should
-   refuse. Put them in `tests\test_explore.py`, with steps only, no checks yet:
+1. **Write one short test for each row** of How to test each task in `test-plan.md` (from
+   csfoundry-choose-evals; without it, one for each main task and one for a question the agent should refuse).
+   Put them in `tests\test_explore.py`, with steps only, no checks yet:
 
    ```python
    import csfoundry as cf

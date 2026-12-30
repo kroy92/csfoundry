@@ -92,16 +92,17 @@ Its 37 tests were recorded live, and replay offline.
 
 ## Skills for Claude Code, Codex and GitHub Copilot
 
-Five skills walk an AI coding assistant through testing an agent, in short plain steps. Each one ends by naming
+Six skills walk an AI coding assistant through testing an agent, in short plain steps. Each one ends by naming
 the next skill to use, or a skill that can improve its step.
 
 | Order | Skill | What it does |
 |---|---|---|
 | 1 | `csfoundry-setup` | Plans what to test, makes the project, and gets every sign-in and the judge working |
-| 2 | `csfoundry-explore` | Records real chats as tests with steps only, to see what the agent really does |
-| 3 | `csfoundry-write-tests` | Adds checks and judges to the tests, and tries them on free replays |
-| 4 | `csfoundry-run-tests` | Runs the tests, fixes or logs each failure, and writes the go or no-go |
-| 5 | `csfoundry-automate` | Runs the tests in Azure Pipelines: a replay on every pull request, a live run every night |
+| 2 | `csfoundry-choose-evals` | Reads what the agent is built from (cloned with Microsoft's tools) and chooses, with Microsoft's guidance, the checks and judges for each task: fixed answers, RAG, tools, chats of several steps, cards, sign-in and refusals |
+| 3 | `csfoundry-explore` | Records real chats as tests with steps only, to see what the agent really does |
+| 4 | `csfoundry-write-tests` | Adds checks and judges to the tests, and tries them on free replays |
+| 5 | `csfoundry-run-tests` | Runs the tests, fixes or logs each failure, and writes the go or no-go |
+| 6 | `csfoundry-automate` | Runs the tests in Azure Pipelines: a replay on every pull request, a live run every night |
 
 They ship inside csfoundry, and `csfoundry skills <folder>` writes them into a folder: Claude Code reads them from
 `.claude/skills/`, Codex from `.agents/skills/`, and GitHub Copilot from either. Run it again after an upgrade.

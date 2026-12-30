@@ -5,8 +5,8 @@ description: Runs csfoundry tests for a Copilot Studio agent in Azure Pipelines 
 
 # Automate csfoundry tests
 
-The five skills, in order: csfoundry-setup → csfoundry-explore → csfoundry-write-tests → csfoundry-run-tests →
-**csfoundry-automate**. This is the last one.
+The six skills, in order: csfoundry-setup → csfoundry-choose-evals → csfoundry-explore → csfoundry-write-tests →
+csfoundry-run-tests → **csfoundry-automate**. This is the last one.
 
 ## Rules
 

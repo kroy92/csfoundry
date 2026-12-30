@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A sixth skill, csfoundry-choose-evals, between csfoundry-setup and csfoundry-explore. It reads what the agent
+  is built from, cloned with Microsoft's tools (the Copilot Studio skills' `clone-agent`, or the Copilot Studio
+  extension for VS Code), and chooses the checks, judges and rubrics for each task with Microsoft's guidance:
+  fixed answers, answers from documents (RAG), tools, chats of several steps, cards, sign-in, handoff and
+  refusals. It writes the design into `test-plan.md`, under How to test each task.
 - The docs catch up with 0.2.0: how a run works, troubleshooting (each new message), sign-in, security and the
   sample agents. The csfoundry-run-tests skill says what "judge the test again" and a built-in evaluation's exit
   code 4 mean.

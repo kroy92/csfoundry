@@ -10,7 +10,8 @@ from csfoundry import cli, judges, rubrics
 
 FOLDER = Path(__file__).resolve().parent.parent
 # In the order a team uses them.
-SKILLS = ["csfoundry-setup", "csfoundry-explore", "csfoundry-write-tests", "csfoundry-run-tests", "csfoundry-automate"]
+SKILLS = ["csfoundry-setup", "csfoundry-choose-evals", "csfoundry-explore", "csfoundry-write-tests"]
+SKILLS = SKILLS + ["csfoundry-run-tests", "csfoundry-automate"]
 
 
 def skill_names(skills_folder):
@@ -92,6 +93,21 @@ def test_every_judge_in_the_write_skill_is_real():
             for word in re.findall(r"`([a-z_0-9]+)`", row.split("|")[2]):
                 named.append(word)
     assert sorted(named) == sorted(judges.JUDGES)
+
+
+def test_every_judge_the_choose_skill_picks_is_real():
+    # The choose skill's evidence table names judges and rubrics in its third column, between its "| Shape |"
+    # header and step 5. A misspelt one would send the assistant to a judge csfoundry lacks.
+    table = skill_text(cli.SKILLS_TEMPLATE, "csfoundry-choose-evals").split("| Shape |")[1].split("5. ")[0]
+    named = []
+    for line in table.splitlines()[2:]:
+        row = line.strip()
+        if row.startswith("|"):
+            for word in re.findall(r"`([a-z_0-9]+)`", row.split("|")[3]):
+                named.append(word)
+    assert len(named) > 20
+    for word in named:
+        assert word in judges.JUDGES or word in READY_MADE_RUBRICS, "the choose skill picks " + word
 
 
 def test_csfoundry_skills_writes_them_for_every_tool(tmp_path, capsys):

@@ -5,9 +5,9 @@ description: Runs csfoundry tests on a Copilot Studio agent - free replays first
 
 # Run csfoundry tests
 
-The five skills, in order: csfoundry-setup → csfoundry-explore → csfoundry-write-tests → **csfoundry-run-tests** →
-csfoundry-automate.
-This is the fourth one.
+The six skills, in order: csfoundry-setup → csfoundry-choose-evals → csfoundry-explore → csfoundry-write-tests →
+**csfoundry-run-tests** → csfoundry-automate.
+This is the fifth one.
 
 ## Rules
 

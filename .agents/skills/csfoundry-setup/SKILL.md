@@ -5,8 +5,8 @@ description: Start here to test a Copilot Studio agent with csfoundry, which tes
 
 # Set up csfoundry
 
-The five skills, in order: **csfoundry-setup** → csfoundry-explore → csfoundry-write-tests → csfoundry-run-tests →
-csfoundry-automate.
+The six skills, in order: **csfoundry-setup** → csfoundry-choose-evals → csfoundry-explore → csfoundry-write-tests →
+csfoundry-run-tests → csfoundry-automate.
 This is the first one. It ends when csfoundry can sign in to the agent and to the judge.
 
 ## Rules
@@ -114,7 +114,7 @@ Done when `csfoundry check <folder> --preflight` ends with exit code 0.
 Tell the person, in a few short lines:
 
 - What you did, and which files changed.
-- Next: **csfoundry-explore**, to record real chats and see what the agent really does.
+- Next: **csfoundry-choose-evals**, to choose how to test each task from what the agent is built from.
 - To improve this step: if the Copilot Studio skills are installed, `detect-mode` can read the agent's sign-in
   setting for you. [How csfoundry works](https://github.com/kroy92/csfoundry/blob/main/docs/how-csfoundry-works.md) explains a run step by step.
 - What only they can do now, if anything.

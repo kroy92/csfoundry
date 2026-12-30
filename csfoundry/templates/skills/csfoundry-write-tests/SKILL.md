@@ -5,9 +5,9 @@ description: Writes csfoundry tests for a Copilot Studio agent - short Python te
 
 # Write csfoundry tests
 
-The five skills, in order: csfoundry-setup → csfoundry-explore → **csfoundry-write-tests** → csfoundry-run-tests →
-csfoundry-automate.
-This is the third one. A test is a plain Python function: it starts a chat, takes some steps, and checks the
+The six skills, in order: csfoundry-setup → csfoundry-choose-evals → csfoundry-explore → **csfoundry-write-tests** →
+csfoundry-run-tests → csfoundry-automate.
+This is the fourth one. A test is a plain Python function: it starts a chat, takes some steps, and checks the
 agent's reply. A check that fails says what was expected and what was found.
 
 ## Rules
@@ -26,7 +26,8 @@ agent's reply. A check that fails says what was expected and what was found.
 
 ## Steps
 
-1. **Start from the plan and the recorded tests** in `test-plan.md` and `tests\test_explore.py`. Move each
+1. **Start from the plan and the recorded tests** in `test-plan.md` and `tests\test_explore.py`. The plan's How
+   to test each task (from csfoundry-choose-evals) says which checks and judges each test needs. Move each
    test into a file named after its topic, like `tests\test_returns.py`, and keep its recording: a test's
    recording is `recordings\<test file>\<test>.json`, so move that file too (or record the test again).
 
@@ -109,7 +110,7 @@ agent's reply. A check that fails says what was expected and what was found.
    at most 4 MB in one message).
 
 6. **Answers a rule can't check:** ask a judge, `cf.judge(chat, "relevance")`. The test fails when its
-   verdict is fail.
+   verdict is fail. Use the judges and rubrics the plan's How to test each task names for each task.
 
    | Kind | Judges | Needs |
    |---|---|---|
