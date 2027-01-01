@@ -4,7 +4,7 @@
 1  a test did not pass: the agent's failure
 2  a mistake in what was asked, in csfoundryevals.toml, or in a test (like a missing recording)
 3  sign-in or preflight: a variable not set, a sign-in that does not work, a judge that is not ready
-4  a service: csfoundryevals could not talk to the agent, the judge or Dataverse, or was throttled
+4  a service problem, throttling, or missing or ambiguous evidence for a required check
 5  the judge's call budget ran out
 
 A problem that is not the agent's failure is raised as a RuntimeError whose text starts with its kind, like
@@ -24,7 +24,7 @@ MEANINGS = {
     FAILED: "the agent failed a check",
     CONFIG: "a mistake in the settings or a test",
     SIGN_IN: "a sign-in problem",
-    SERVICE: "a service problem",
+    SERVICE: "a service problem or missing or ambiguous evidence for a required check",
     BUDGET: "the judge's call budget ran out",
 }
 # The kinds of problem, and the exit code each one gives.

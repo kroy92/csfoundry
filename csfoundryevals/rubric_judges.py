@@ -49,8 +49,8 @@ def inputs_for(chat, rubric, expected, scenario, expected_outcome, files):
     material = []
     for read in rubric["reads"]:
         if read == "files":
-            for file in files:
-                material.append(["The file " + file, file_text(file)])
+            for file, text in files:
+                material.append(["The file " + file, text])
         else:
             material.append([TITLES[read], material_of(chat, rubric["name"], read, options)])
     return {"instructions": instructions_of(rubric), "material": material}
@@ -119,6 +119,15 @@ def tools_text(calls, with_turns):
     if len(lines) == 0:
         return "(The agent called no tool.)"
     return "\n".join(lines)
+
+
+def read_files(rubric, files):
+    """Read each file once so the judge and the recording use the same text."""
+    texts = []
+    if "files" in rubric["reads"]:
+        for file in files:
+            texts.append([file, file_text(file)])
+    return texts
 
 
 def file_text(file):

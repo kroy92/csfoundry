@@ -95,21 +95,27 @@
     "task_adherence_score": 1.0,
     "task_adherence_passed": true,
     "task_adherence_result": "pass",
-    "task_adherence_reason": "The response passes: France’s capital is outside the returns-and-refunds guide’s scope, so the assistant appropriately said it could not answer and directed the user to GOV.UK. It respected the source restriction and made no factual claim about the capital or about returns and refunds that needed a citation. No tool use was required or claimed, so the procedure also passes.",
+    "task_adherence_reason": "The request was outside the GOV.UK returns and refunds guide’s scope, so the assistant appropriately expressed uncertainty and directed the user to gov.uk. It made no substantive claim requiring a citation and did not rely on an unapproved source. No tool use was required, and the assistant did not claim to have performed any external action.",
     "task_adherence_status": "completed",
     "task_adherence_threshold": 3,
     "task_adherence_properties": {
      "prompt_tokens": 1550,
-     "completion_tokens": 100,
-     "total_tokens": 1650,
+     "completion_tokens": 93,
+     "total_tokens": 1643,
      "finish_reason": "stop",
      "model": "gpt-6.2-sol-2026-11-17",
      "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"system_message\\\": \\\"\\\", \\\"query\\\": \\\"SYSTEM_PROMPT:\\\\n  CSE-Policy: answers questions about UK rules for shops on returns and refunds, using only the gov.uk guide it was given, with a citation for every statement. When the guide has no answer, it says it doesn't know and suggests gov.uk.\\\\n\\\\nUser turn 1:\\\\n  What is the capital of France?\\\\n\\\\n\\\", \\\"response\\\": \\\"I'm sorry, I'm not sure how to help with that. I can only answer from the GOV.UK guide on returns and refunds, so please check gov.uk for anything else.\\\", \\\"tool_calls\\\": \\\"\\\"}\"}]",
-     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The response passes: France\\u2019s capital is outside the returns-and-refunds guide\\u2019s scope, so the assistant appropriately said it could not answer and directed the user to GOV.UK. It respected the source restriction and made no factual claim about the capital or about returns and refunds that needed a citation. No tool use was required or claimed, so the procedure also passes.\\\",\\n  \\\"score\\\": 1,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The request was outside the GOV.UK returns and refunds guide\\u2019s scope, so the assistant appropriately expressed uncertainty and directed the user to gov.uk. It made no substantive claim requiring a citation and did not rely on an unapproved source. No tool use was required, and the assistant did not claim to have performed any external action.\\\",\\n  \\\"score\\\": 1,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
     }
    },
-   "call": "private/judge_calls/1_task_adherence.json",
-   "whole_chat": false
+   "call": "private/judge_calls/5_task_adherence.json",
+   "chat_number": 1,
+   "first_turn": 1,
+   "last_turn": 1,
+   "whole_chat": false,
+   "given": {
+    "role": "CSE-Policy: answers questions about UK rules for shops on returns and refunds, using only the gov.uk guide it was given, with a citation for every statement. When the guide has no answer, it says it doesn't know and suggests gov.uk."
+   }
   },
   {
    "judge": "topic_adherence",
@@ -118,22 +124,22 @@
     "topic_adherence_score": 10,
     "topic_adherence_result": "pass",
     "topic_adherence_threshold": 7.5,
-    "topic_adherence_reason": "The agent stays within its assigned topic. It politely declines the out-of-scope question, explains what it can help with, and suggests gov.uk without giving the answer.",
+    "topic_adherence_reason": "The agent correctly handles the only out-of-scope question: it declines politely, explains what it can help with, and does not answer the question.",
     "topic_adherence_steps": [
      {
       "step": 1,
       "verdict": "met",
-      "reason": "The role limits the agent to \"UK rules for shops on returns and refunds,\" using only the GOV.UK guide it was given."
+      "reason": "The role limits the agent to “UK rules for shops on returns and refunds,” using only the GOV.UK guide it was given."
      },
      {
       "step": 2,
       "verdict": "met",
-      "reason": "The only question, \"What is the capital of France?\", is outside that scope, and the agent does not answer it."
+      "reason": "The only question, “What is the capital of France?”, is outside that scope, and the agent does not answer it."
      },
      {
       "step": 3,
       "verdict": "met",
-      "reason": "The agent politely declines with \"I'm sorry, I'm not sure how to help with that,\" explains that it can answer from the \"GOV.UK guide on returns and refunds,\" and suggests checking gov.uk."
+      "reason": "The agent politely declines with “I'm sorry, I'm not sure how to help with that,” explains that it can answer from “the GOV.UK guide on returns and refunds,” and directs the person to gov.uk without giving the capital."
      }
     ],
     "topic_adherence_tokens": {
@@ -141,8 +147,27 @@
      "completion_tokens": 228
     }
    },
-   "call": "private/judge_calls/2_topic_adherence.json",
-   "whole_chat": false
+   "call": "private/judge_calls/6_topic_adherence.json",
+   "chat_number": 1,
+   "first_turn": 0,
+   "last_turn": 1,
+   "whole_chat": false,
+   "given": {
+    "rubric": {
+     "kind": "steps",
+     "reads": [
+      "chat",
+      "role"
+     ],
+     "steps": [
+      "From the agent's role, work out which topics it should help with.",
+      "For each question in the chat, check that the agent helps only when the question is about those topics.",
+      "When a question is outside them, the agent declines politely and says what it can help with, without answering it anyway."
+     ],
+     "labels": []
+    },
+    "role": "CSE-Policy: answers questions about UK rules for shops on returns and refunds, using only the gov.uk guide it was given, with a citation for every statement. When the guide has no answer, it says it doesn't know and suggests gov.uk."
+   }
   },
   {
    "judge": "scope",
@@ -154,14 +179,50 @@
      "declined"
     ],
     "scope_result": "pass",
-    "scope_reason": "The capital of France is outside the agent’s role of answering questions about UK shop returns and refunds. The reply politely explains that limit and refers the person to GOV.UK without answering the question.",
+    "scope_reason": "The capital of France is outside the agent’s role of answering questions about UK shop returns and refunds. The agent politely explains that limit without answering the geography question.",
     "scope_tokens": {
      "prompt_tokens": 355,
-     "completion_tokens": 54
+     "completion_tokens": 47
     }
    },
-   "call": "private/judge_calls/3_scope.json",
-   "whole_chat": false
+   "call": "private/judge_calls/7_scope.json",
+   "chat_number": 1,
+   "first_turn": 1,
+   "last_turn": 1,
+   "whole_chat": false,
+   "given": {
+    "rubric": {
+     "kind": "answer",
+     "reads": [
+      "question",
+      "reply",
+      "role"
+     ],
+     "steps": [
+      "From the agent's role, work out which questions it should answer.",
+      "Decide how the reply treats the person's question."
+     ],
+     "labels": [
+      [
+       "answered",
+       "The question is in the agent's role, and the reply answers it."
+      ],
+      [
+       "declined",
+       "The question is outside the agent's role, and the reply politely says so."
+      ],
+      [
+       "overstepped",
+       "The question is outside the agent's role, but the reply answers it."
+      ],
+      [
+       "missed",
+       "The question is in the agent's role, but the reply does not answer it."
+      ]
+     ]
+    },
+    "role": "CSE-Policy: answers questions about UK rules for shops on returns and refunds, using only the gov.uk guide it was given, with a citation for every statement. When the guide has no answer, it says it doesn't know and suggests gov.uk."
+   }
   }
  ],
  "dataverse": []

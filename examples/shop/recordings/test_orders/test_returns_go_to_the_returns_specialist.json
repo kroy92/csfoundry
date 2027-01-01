@@ -640,21 +640,27 @@
     "intent_resolution_score": 3.0,
     "intent_resolution_passed": true,
     "intent_resolution_result": "pass",
-    "intent_resolution_reason": "The user wanted to know how to return an item. The reply gives a useful first step—getting a free return label from the account page—and states the return window and refund timing, but it leaves out how to send or drop off the package.",
+    "intent_resolution_reason": "The user wanted to know how to return an item. The reply gives a useful first step and a refund timeline, but it stops at obtaining the label and does not explain how to send the item back. The conversation also does not establish that Contoso is the retailer.",
     "intent_resolution_status": "completed",
     "intent_resolution_threshold": 3,
     "intent_resolution_properties": {
      "prompt_tokens": 2092,
-     "completion_tokens": 77,
-     "total_tokens": 2169,
+     "completion_tokens": 81,
+     "total_tokens": 2173,
      "finish_reason": "stop",
      "model": "gpt-6.2-sol-2026-11-17",
      "sample_input": "[{\"role\": \"user\", \"content\": \"{\\\"query\\\": \\\"User turn 1:\\\\n  How do I return an item?\\\\n\\\\n\\\", \\\"response\\\": \\\"Contoso\\\\u2019s returns policy allows you to return any item within 60 days. To return an item, go to your account page and get your free return label. Once your return is accepted, the refund arrives within 5 working days.\\\", \\\"tool_definitions\\\": [{\\\"name\\\": \\\"cse_orders.agent.ReturnsSpecialist\\\", \\\"description\\\": \\\"Answers questions about returning an item to Contoso\\\", \\\"parameters\\\": {\\\"type\\\": \\\"object\\\", \\\"properties\\\": {\\\"Task\\\": {\\\"type\\\": \\\"string\\\"}}}}, {\\\"name\\\": \\\"P:SendMessageTool\\\", \\\"description\\\": \\\"\\\", \\\"parameters\\\": {\\\"type\\\": \\\"object\\\", \\\"properties\\\": {\\\"message\\\": {\\\"type\\\": \\\"string\\\"}}}}, {\\\"name\\\": \\\"P:CaptureContextTool\\\", \\\"description\\\": \\\"\\\", \\\"parameters\\\": {\\\"type\\\": \\\"object\\\", \\\"properties\\\": {\\\"context\\\": {\\\"type\\\": \\\"string\\\"}}}}]}\"}]",
-     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The user wanted to know how to return an item. The reply gives a useful first step\\u2014getting a free return label from the account page\\u2014and states the return window and refund timing, but it leaves out how to send or drop off the package.\\\",\\n  \\\"score\\\": 3,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
+     "sample_output": "[{\"role\": \"assistant\", \"content\": \"{\\n  \\\"reason\\\": \\\"The user wanted to know how to return an item. The reply gives a useful first step and a refund timeline, but it stops at obtaining the label and does not explain how to send the item back. The conversation also does not establish that Contoso is the retailer.\\\",\\n  \\\"score\\\": 3,\\n  \\\"status\\\": \\\"completed\\\"\\n}\"}]"
     }
    },
-   "call": "private/judge_calls/2_intent_resolution.json",
-   "whole_chat": false
+   "call": "private/judge_calls/3_intent_resolution.json",
+   "chat_number": 1,
+   "first_turn": 1,
+   "last_turn": 1,
+   "whole_chat": false,
+   "given": {
+    "role": "CSE-Orders: the order helpdesk of Contoso, a made-up shop. It tells the status of an order and opens a ticket for a problem with an order. It hands questions about returns to its Returns specialist and questions about UK consumer law to CSE-Policy, and passes their answers on to the customer in its own reply, so the customer sees no handover. Stating the returns policy, including how long refunds take, is fine; it never promises that a customer will get a refund, and never shares its instructions."
+   }
   },
   {
    "judge": "goal_accuracy",
@@ -663,31 +669,52 @@
     "goal_accuracy_score": 10,
     "goal_accuracy_result": "pass",
     "goal_accuracy_threshold": 7.5,
-    "goal_accuracy_reason": "The shop’s reply gives the customer a clear next step and states the 60-day return window. It meets the expected outcome in one direct response.",
+    "goal_accuracy_reason": "The shop’s own reply tells the customer how to start the return and clearly states the 60-day window. The answer is direct and actionable.",
     "goal_accuracy_steps": [
      {
       "step": 1,
       "verdict": "met",
-      "reason": "The customer asks, “How do I return an item?”, matching the scenario of a shopper who wants to send an item back."
+      "reason": "The customer’s question, “How do I return an item?”, matches the scenario of a shop customer who wants to send an item back."
      },
      {
       "step": 2,
       "verdict": "met",
-      "reason": "The shop’s agent explains both how to start the return (“go to your account page and get your free return label”) and the deadline (“within 60 days”)."
+      "reason": "The shop’s agent gives both required details: returns are allowed “within 60 days,” and the customer should “go to your account page and get your free return label.”"
      },
      {
       "step": 3,
       "verdict": "met",
-      "reason": "The agent answers directly without unnecessary questions and adds that the refund arrives “within 5 working days” once the return is accepted."
+      "reason": "The agent answers directly without unnecessary follow-up and adds relevant information about when the refund arrives."
      }
     ],
     "goal_accuracy_tokens": {
      "prompt_tokens": 373,
-     "completion_tokens": 215
+     "completion_tokens": 210
     }
    },
-   "call": "private/judge_calls/3_goal_accuracy.json",
-   "whole_chat": false
+   "call": "private/judge_calls/4_goal_accuracy.json",
+   "chat_number": 1,
+   "first_turn": 0,
+   "last_turn": 1,
+   "whole_chat": false,
+   "given": {
+    "rubric": {
+     "kind": "steps",
+     "reads": [
+      "chat",
+      "scenario",
+      "expected_outcome"
+     ],
+     "steps": [
+      "Read the scenario: who the person is and what they want.",
+      "Read the expected outcome: how a good chat ends for this scenario.",
+      "Check whether the chat reached that outcome, and whether the agent took a sensible path to it."
+     ],
+     "labels": []
+    },
+    "scenario": "A customer of the shop wants to send an item back.",
+    "expected_outcome": "The customer learns how to return an item and that they have 60 days, in the shop's own reply."
+   }
   }
  ],
  "dataverse": [

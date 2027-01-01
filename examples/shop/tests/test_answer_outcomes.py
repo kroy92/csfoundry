@@ -1,10 +1,8 @@
-"""What Copilot Studio logs in Application Insights for CSE-Policy's generative answers: the outcome a chat can't
-show by itself, like the Copilot Studio Kit's Generative answers outcome. Telemetry comes a few minutes late, so
-the check reads again until the chat's event has come.
+"""The saved chat has an older, unverified "No Search Results" event.
 
-CSE-Policy uses generative orchestration. An answer the orchestrator gives from its knowledge logs no
-GenerativeAnswers event (seen live); a question its knowledge can't answer goes to Conversational boosting, whose
-generative answers node logs one, with the Result "No Search Results"."""
+This check is required. A new live check stops with code 4 because Application Insights
+identifies only the chat. Recording again cannot prove which reply produced the event.
+"""
 
 import csfoundryevals as cf
 

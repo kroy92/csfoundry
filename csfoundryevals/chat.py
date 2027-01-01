@@ -27,7 +27,7 @@ from csfoundryevals import (
     sign_in_app,
     sign_in_user,
 )
-from csfoundryevals.trace import problem_in, with_line_breaks
+from csfoundryevals.trace import SIGN_IN_NOTES, problem_in, with_line_breaks
 
 RECORD_AGAIN = "; record the test again with pytest --live --record"
 
@@ -41,6 +41,7 @@ def start(agent_name, locale="", variables=None):
     if variables is None:
         variables = {}
     chat = {"agent": agent, "turns": [], "step_start": 0, "live": None, "recorded": None, "variables": variables}
+    chat["number"] = len(record["chats"]) + 1
     # The side-effect checks keep to the rows saved since then ({chat_started}).
     chat["started"] = time.time()
     if locale == "":
@@ -103,18 +104,31 @@ def recorded_chat(record, agent_name, variables, locale):
     return recorded
 
 
-def begin_step(chat):
+def begin_step(chat, local_button=False):
     """Mark where the test's next step starts: the checks look at the agent's replies from here on."""
+    # Earlier versions kept the last step across any number of buttons that sent nothing.
+    if local_button:
+        if "before_button" not in chat:
+            chat["before_button"] = chat["step_start"]
+    else:
+        chat.pop("before_button", None)
     chat["step_start"] = len(chat["turns"])
 
 
-def send_turn(chat, note, activity, timeout_s):
+def send_turn(chat, note, activity, timeout_s, question=False):
     """Send one activity and keep it with the agent's replies as a turn. Gives back the replies. The turn keeps
     attached files as their names and fingerprints, never the files themselves."""
     kept = attached_files.without_content(activity)
     if run.is_live():
         if activity.get("type") == "message":
             pace()
+        # A wait or sign-in continues an exchange. Keep its original send time for Application Insights.
+        if question:
+            chat["questions"] = chat.get("questions", 0) + 1
+            chat["sent_at"] = time.time()
+            chat["question_turn"] = len(chat["turns"])
+        elif note not in SIGN_IN_NOTES.values() and activity["type"] != "endOfConversation":
+            chat["competing_activity"] = True
         replies = channel_of(chat).send(chat["live"], activity, timeout_s)
     else:
         replies = recorded_replies(chat, kept)
@@ -217,7 +231,7 @@ def send(chat, text, timeout_s=None, files=None):
         else:
             note = note + " and attach " + names
     begin_step(chat)
-    return send_turn(chat, note, activity, timeout_s)
+    return send_turn(chat, note, activity, timeout_s, question=True)
 
 
 def event(chat, name, value=None, timeout_s=None):

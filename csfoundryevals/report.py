@@ -13,7 +13,17 @@ import json
 import shutil
 import time
 
-from csfoundryevals import calibration, history, junit, masking, outcomes, report_html, report_summary, verdicts
+from csfoundryevals import (
+    calibration,
+    history,
+    judge_records,
+    junit,
+    masking,
+    outcomes,
+    report_html,
+    report_summary,
+    verdicts,
+)
 
 
 def outcome_of(ending):
@@ -35,6 +45,14 @@ def test_results(endings, tests, mode):
         record = tests.get(name, {"checks": [], "judged": [], "recording": None})
         result = {"test": name, "result": outcome_of(ending), "code": ending["code"], "reason": ending["reason"]}
         result["seconds"] = ending.get("seconds", 0)
+        result["captured_on"] = "unknown"
+        if record.get("recording") is not None:
+            result["captured_on"] = record["recording"].get("captured_on", "unknown")
+        elif "captured_on" in record:
+            result["captured_on"] = record["captured_on"]  # saved by this run
+        elif mode in ["live", "record"] and record.get("chats"):
+            # A live chat this run did not save: a live run, or a recording run that a problem stopped.
+            result["captured_on"] = "live"
         result["severity"] = outcomes.severity_of(record)
         result["known_defect"] = record.get("known_defect", "")
         result["writes"] = record.get("writes", "")
@@ -50,9 +68,11 @@ def test_results(endings, tests, mode):
 def judged_of(record, mode):
     """A test's judge calls: each judge, its verdict in a few words, its tokens and its saved call. In a rejudge,
     also its verdict in the recording ("before")."""
-    recorded = []
-    if mode.startswith("rejudge") and record["recording"] is not None:
-        recorded = record["recording"]["judged"]
+    if mode.startswith("rejudge"):
+        recorded = []
+        if record["recording"] is not None:
+            recorded = record["recording"]["judged"]
+        before = previous_verdicts(recorded, record["judged"])
     found = []
     for number in range(len(record["judged"])):
         judged = record["judged"][number]
@@ -68,18 +88,70 @@ def judged_of(record, mode):
             item["tokens"] = verdicts.tokens_of(name, judged["result"])
         item["call"] = judged.get("call", "")
         if mode.startswith("rejudge"):
-            item["before"] = "not in the recording"
-            if number < len(recorded) and same_question(recorded[number], judged):
-                item["before"] = verdicts.short_verdict(name, recorded[number]["result"])
+            item["before"] = before[number]
         found.append(item)
     return found
 
 
+def previous_verdicts(recorded, calls):
+    """Match each saved call once. Only a match in the same place can show a verdict."""
+    before = {}
+    unused = list(range(len(recorded)))
+    for number in range(min(len(recorded), len(calls))):
+        old = recorded[number]
+        if same_question(old, calls[number]):
+            before[number] = verdicts.short_verdict(old["judge"], old["result"])
+            unused.remove(number)
+    # Look for moves before explaining differences. A moved call can look like a changed turn.
+    for number in range(len(calls)):
+        if number in before:
+            continue
+        for index in unused:
+            if same_question(recorded[index], calls[number]):
+                before[number] = "judge calls in a different order"
+                unused.remove(index)
+                break
+    for number in range(len(calls)):
+        if number in before:
+            continue
+        index = changed_call(recorded, unused, calls[number], number)
+        if index is None:
+            before[number] = "not in the recording"
+        else:
+            before[number] = "not compared because " + comparison_problem(recorded[index], calls[number])
+            unused.remove(index)
+    return before
+
+
+def changed_call(recorded, unused, judged, number):
+    """Find the same judge among unmatched calls, preferring its original place."""
+    if number in unused and recorded[number]["judge"] == judged["judge"]:
+        return number
+    for index in unused:
+        if recorded[index]["judge"] == judged["judge"]:
+            return index
+    return None
+
+
 def same_question(recorded, judged):
-    """True when a recorded judge call asked the same judge about the same thing (the latest reply, or the whole
-    chat) as this run's call."""
-    # Recordings made before whole chats could be judged have no whole_chat.
-    return recorded["judge"] == judged["judge"] and recorded.get("whole_chat", False) == judged["whole_chat"]
+    """Compare only calls that gave the same judge the same material."""
+    return recorded["judge"] == judged["judge"] and not comparison_problem(recorded, judged)
+
+
+def comparison_problem(recorded, judged):
+    """Explain why two calls to the same judge are different."""
+    if recorded.get("whole_chat", False) != judged.get("whole_chat", False):
+        return "only one call judged the whole chat"
+    problem = judge_records.position_problem(recorded, judged)
+    if problem:
+        return "this call " + problem
+    missing = judge_records.missing_evidence(recorded, judged.get("given", {}))
+    if missing:
+        return "the recording does not keep " + missing
+    changed = judge_records.different_input(recorded, judged.get("given", {}))
+    if changed:
+        return "the " + changed + " changed"
+    return ""
 
 
 def chats_of(tests):

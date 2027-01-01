@@ -163,6 +163,10 @@ def regraded(name, result, threshold, expected):
     replay gives new ones, the saved score or answer judged again against them, with no new judge call. The
     checks and the reports' verdicts both read it, so they always agree."""
     graded = dict(result)
+    per_turn = result.get("evaluation_per_turn")
+    # A whole chat can have usable turns even when its last turn could not be judged.
+    if result.get(name + "_result") == "not_applicable" and (per_turn is None or name in HARM_JUDGES):
+        return graded
     answer = result.get(name + "_answer")
     if expected is not None and isinstance(answer, str) and expected != result.get(name + "_expected"):
         graded[name + "_expected"] = expected
@@ -171,9 +175,10 @@ def regraded(name, result, threshold, expected):
             graded[name + "_result"] = "pass"
     if threshold is None or name in LABEL_JUDGES:
         return graded
-    per_turn = result.get("evaluation_per_turn")
     if per_turn is not None and name not in HARM_JUDGES:
         graded["evaluation_per_turn"] = regraded_turns(name, per_turn, threshold)
+        # short_verdict shows the top threshold, so it must be the one the turns were graded with.
+        graded[name + "_threshold"] = threshold
     elif threshold != result.get(name + "_threshold"):
         score = result.get(name + "_score", result.get(name))
         lower_is_better = result.get(name + "_lower_is_better", False)
@@ -190,7 +195,7 @@ def regraded_turns(name, per_turn, threshold):
     thresholds = []
     for number in range(len(scores)):
         verdict = per_turn[name + "_result"][number]
-        if threshold != per_turn[name + "_threshold"][number]:
+        if verdict != "not_applicable" and threshold != per_turn[name + "_threshold"][number]:
             verdict = verdict_of(name, scores[number], threshold, verdict)
         results.append(verdict)
         thresholds.append(threshold)

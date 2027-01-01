@@ -14,7 +14,7 @@ from judge_fakes import ANSWER, answered_chat, fake_judges, judged_project, scor
 import csfoundryevals as cf
 from csfoundryevals import foundry_inputs, masking, recordings, run, verdicts, whole_chats
 from csfoundryevals.chat import answer_text
-from csfoundryevals.trace import build_trace
+from csfoundryevals.trace import SIGN_IN_NOTES, build_trace
 
 CARD = {
     "type": "AdaptiveCard",
@@ -30,6 +30,21 @@ HERO = {"title": "Our offices", "text": "Pick one", "buttons": [{"type": "imBack
 QUICK_REPLIES = {"actions": [{"type": "imBack", "title": "Yes"}, {"type": "imBack", "title": "No"}]}
 # Only to make the SDK's evaluators, whose own code reads the conversation here. Nothing is called.
 MODEL = {"azure_endpoint": "https://judge.example.com", "azure_deployment": "made-up", "api_key": "made-up"}
+
+
+def test_empty_card_steps_leave_the_transcript_but_no_step_reply(monkeypatch, tmp_path):
+    from csfoundryevals import judge_records
+
+    chat = answered_chat(monkeypatch, tmp_path, "live")
+    assert "14 days" in answer_text(chat)
+    cf.answer_cards(chat, stop_when_text="14 days")
+    assert answer_text(chat) == ""
+    assert judge_records.position_of(chat, True, None)["first_turn"] == 1
+    for rubric in [{"kind": "steps", "reads": ["chat"]}, {"kind": "content_safety"}]:
+        assert judge_records.position_of(chat, False, rubric)["first_turn"] == 0
+    assert cf.judge(chat, "relevance") is None
+    assert run.current()["checks"][-1]["result"] == "n/a"
+    assert not run.current()["judged"]
 
 
 def test_a_judge_gets_each_card_in_full_as_its_json():
@@ -134,6 +149,20 @@ def test_a_reply_that_comes_in_a_later_wait_belongs_to_what_was_sent_before_it()
     citations = build_trace(turns)["citations"]
     assert whole_chats.exchange_context(citations, exchange) == "Rights: You have 14 days to cancel."
     assert whole_chats.unanswered_in(chat) == []
+
+
+def test_one_reply_and_the_whole_chat_agree_after_sign_in_and_a_wait():
+    turns = [
+        {"note": "open a new chat", "sent": None, "replies": []},
+        {"note": "", "sent": {"text": "Can I cancel?"}, "replies": [SIGN_IN_CARD]},
+        {"note": SIGN_IN_NOTES["sso"], "sent": {"type": "invoke"}, "replies": [message("Checking.")]},
+        {"note": "wait for '14 days'", "sent": None, "replies": [ANSWER]},
+    ]
+    chat = {"agent": {}, "turns": turns, "step_start": 3}
+    exchange = whole_chats.exchanges_of(chat)[0]
+    assert exchange["turns"] == [1, 2, 3]
+    assert foundry_inputs.question_of(chat, "relevance") == exchange["said"] == "Can I cancel?"
+    assert foundry_inputs.step_reply(chat) == exchange["reply"] == "Checking.\n" + ANSWER["text"]
 
 
 def two_questions(monkeypatch, tmp_path, mode):

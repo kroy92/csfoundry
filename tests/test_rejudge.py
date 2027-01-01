@@ -3,6 +3,7 @@ is called as in a live run, to try another judge model, threshold or SDK version
 stand in for the SDK's evaluators, so no judge is ever called."""
 
 import json
+from datetime import date
 
 import pytest
 from chat_fakes import fake_agent, message, new_run
@@ -57,6 +58,10 @@ def test_rejudge_and_record_saves_the_new_judge_results_and_keeps_the_chats(monk
     path = recordings.path_of(tmp_path, run.test_name())
     recordings.save(path, run.current())
     before = json.loads(path.read_text(encoding="utf-8"))
+    # A rejudge can add the position to an older recording.
+    for field in ["chat_number", "first_turn", "last_turn"]:
+        del before["judged"][0][field]
+    path.write_text(json.dumps(before), encoding="utf-8")
 
     chat, happened = asked_about_cancelling(monkeypatch, tmp_path, "rejudge and record")
     cf.judge(chat, "relevance")
@@ -67,10 +72,32 @@ def test_rejudge_and_record_saves_the_new_judge_results_and_keeps_the_chats(monk
     after = json.loads(path.read_text(encoding="utf-8"))
     assert after["chats"] == before["chats"]
     assert after["judged"][0]["result"]["relevance_reason"] == "Exact."
+    for field in ["chat_number", "first_turn", "last_turn"]:
+        assert after["judged"][0][field] == 1
 
     # A replay now reuses the new result, and calls no judge.
     chat, happened = asked_about_cancelling(monkeypatch, tmp_path, "replay")
     assert cf.judge(chat, "relevance")["relevance"] == 5.0
+
+
+def test_rejudge_keeps_the_capture_date_even_when_it_is_unknown(monkeypatch, tmp_path):
+    asked_about_cancelling(monkeypatch, tmp_path, "record")
+    path = recordings.path_of(tmp_path, run.test_name())
+    recordings.save(path, run.current())
+    original = recordings.load(path)
+    assert original["captured_on"] == date.today().isoformat()
+    for day in ["2025-06-12", "unknown"]:
+        if day == "unknown":
+            del original["captured_on"]
+        else:
+            original["captured_on"] = day
+        path.write_text(json.dumps(original), encoding="utf-8")
+        asked_about_cancelling(monkeypatch, tmp_path, "rejudge and record")
+        recordings.save(path, run.current())
+        assert recordings.load(path).get("captured_on", "unknown") == day
+        endings = {run.test_name(): {"outcome": "passed", "code": 0, "reason": ""}}
+        results = report.test_results(endings, run.TESTS, "rejudge and record")
+        assert results[0]["captured_on"] == day
 
 
 def test_each_kind_of_verdict_in_a_few_words():
@@ -87,6 +114,115 @@ def test_each_kind_of_verdict_in_a_few_words():
     violence = scored("violence", 0, "pass", "")
     violence["evaluation_per_turn"] = {"violence_score": [0]}
     assert verdicts.short_verdict("violence", violence) == "pass, score 0 (threshold 3)"
+
+
+def test_a_rejudge_does_not_compare_verdicts_for_different_replies():
+    old = {"judge": "relevance", "whole_chat": False, "chat_number": 1, "first_turn": 1, "last_turn": 1}
+    new = dict(old)
+    assert report.same_question(old, new)
+    for field in ["chat_number", "first_turn", "last_turn"]:
+        new = dict(old)
+        new[field] = 2
+        assert not report.same_question(old, new)
+
+
+def test_a_rejudge_explains_why_a_verdict_cannot_be_compared(tmp_path):
+    first = {"judge": "relevance", "whole_chat": False, "chat_number": 1, "first_turn": 1, "last_turn": 1}
+    first["result"] = scored("relevance", 5, "pass", "On topic.")
+    later = dict(first, first_turn=2, last_turn=2)
+    other = dict(first, judge="coherence", result=scored("coherence", 5, "pass", "Clear."))
+    for old, current, reason in [
+        ([], [first], "not in the recording"),
+        ([first], [later], "first turn"),
+        ([first], [dict(first, whole_chat=True)], "whole chat"),
+        ([other, first], [first, other], "different order"),
+        ([later, first], [first, later], "different order"),
+        ([dict(first, step_start=1)], [dict(first, step_start=2)], "mixed rubric"),
+        ([{"judge": "relevance", "result": first["result"]}], [dict(first, wait_start=1)], "wait"),
+        ([dict(first, given={"scenario": "old"})], [dict(first, given={"scenario": "new"})], "scenario"),
+    ]:
+        name = "tests/test_policy.py::test_refund"
+        record = {"checks": [], "judged": current, "recording": {"judged": old}}
+        endings = {name: {"outcome": "passed", "code": 0, "reason": ""}}
+        results = report.test_results(endings, {name: record}, "rejudge")
+        for call in results[0]["judged"]:
+            assert reason in call["before"]
+            assert "pass" not in call["before"]
+        folder = tmp_path / "runs" / "rejudge"
+        info = report.add_run_details(report.run_info(folder.name, "rejudge", 0, "Passed."), {}, 0, len(current))
+        report.write_reports(folder, info, results, {})
+        assert reason in (folder / "share" / "summary.md").read_text(encoding="utf-8")
+        assert reason in (folder / "share" / "report.html").read_text(encoding="utf-8")
+
+    # Asking the same judge twice is an extra call, not a change in the order.
+    record = {"judged": [first, first], "recording": {"judged": [first]}}
+    compared = report.judged_of(record, "rejudge")
+    assert compared[0]["before"] == "pass, score 5 (threshold 3)"
+    assert compared[1]["before"] == "not in the recording"
+
+
+def test_a_rejudge_can_match_each_old_call_only_once():
+    first = {"judge": "relevance", "result": scored("relevance", 5, "pass", "On topic."), "last_turn": 1}
+    other = {"judge": "coherence", "result": scored("coherence", 5, "pass", "Clear.")}
+    later = dict(first, last_turn=2)
+    for calls in [[other, first, first], [later, first, first]]:
+        record = {"judged": calls, "recording": {"judged": [first]}}
+        compared = report.judged_of(record, "rejudge")
+        assert compared[0]["before"] == "not in the recording"
+        assert "different order" in compared[1]["before"]
+        assert compared[2]["before"] == "not in the recording"
+    record = {"judged": [first, first], "recording": {"judged": [other, first]}}
+    compared = report.judged_of(record, "rejudge")
+    assert compared[0]["before"] == "not in the recording"
+    assert compared[1]["before"] == "pass, score 5 (threshold 3)"
+
+
+def rejudge_after_wait(monkeypatch, tmp_path, saved, waited):
+    """Rejudge one question before and after a wait, then two more questions."""
+    turns = [
+        {"note": "", "sent": None, "replies": []},
+        {"note": "", "sent": message("Cancel?"), "replies": [ANSWER]},
+        {"note": "", "sent": None, "replies": [waited]},
+        {"note": "", "sent": message("Returns?"), "replies": [ANSWER]},
+        {"note": "", "sent": message("Delivery?"), "replies": [ANSWER]},
+    ]
+    new_run(monkeypatch, "rejudge", tmp_path, judged_project())
+    run.RUN["settings"]["judge"]["max_calls_per_run"] = 4
+    run.current()["recording"] = {"chats": [{"agent": "helper", "seed": 1, "turns": turns}], "judged": saved}
+    first = scored("relevance", 5, "pass", "Clear.")
+    result = scored("groundedness", 5, "pass", "Cited.")
+    fake_judges(monkeypatch, [first, result, result, result])
+    chat = cf.start("helper")
+    cf.send(chat, "Cancel?")
+    cf.judge(chat, "relevance")
+    cf.wait_for_text(chat, waited["text"])
+    cf.judge(chat, "groundedness")
+    for question in ["Returns?", "Delivery?"]:
+        cf.send(chat, question)
+        cf.judge(chat, "groundedness")
+    assert run.RUN["judge_calls"] == 4
+    return report.judged_of(run.current(), "rejudge")
+
+
+def test_a_newly_applicable_wait_can_shift_later_verdicts(monkeypatch, tmp_path):
+    first = {"judge": "relevance", "result": scored("relevance", 5, "pass", "Clear.")}
+    second = {"judge": "groundedness", "result": scored("groundedness", 1, "fail", "No support.")}
+    third = {"judge": "groundedness", "result": scored("groundedness", 5, "pass", "Cited.")}
+    old = [first, second, third]
+    calls = rejudge_after_wait(monkeypatch, tmp_path, old, message("Done."))
+    assert calls[0]["before"].startswith("pass, score")
+    for call in calls[1:]:
+        assert "score" not in call["before"]
+
+    verified = dict(third, chat_number=1, first_turn=4, last_turn=4)
+    calls = rejudge_after_wait(monkeypatch, tmp_path, old + [verified], message("Done."))
+    assert calls[3]["before"].startswith("pass, score")
+
+    # With a source in the wait itself, the old judge also ran. Later calls did not move.
+    calls = rejudge_after_wait(monkeypatch, tmp_path, [first, third, second, third], ANSWER)
+    assert "wait" in calls[1]["before"]
+    assert calls[2]["before"].startswith("fail, score")
+    assert calls[3]["before"].startswith("pass, score")
 
 
 def test_a_rejudges_reports_show_each_judges_old_and_new_verdict_side_by_side(tmp_path):

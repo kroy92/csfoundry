@@ -9,7 +9,7 @@ from chat_fakes import new_run
 from plugin_fakes import FAKES_TEXT, make_project, run_folder_of
 
 import csfoundryevals as cf
-from csfoundryevals import outcomes, run
+from csfoundryevals import outcomes, run, verdicts
 
 PHRASES = {"schema": 1, "agents": {}, "triage": {"critical_phrases": ["even though", "should have"]}}
 KNOWN_DEFECT_TESTS = """import csfoundryevals as cf
@@ -71,8 +71,29 @@ def test_a_score_below_full_marks_needs_review_and_a_critical_phrase_is_a_likely
     assert outcomes.triage("relevance", {"relevance": float("nan"), "relevance_reason": reason}, "model") == ""
     # A whole chat: each turn's score with the judge's reason for it.
     per_turn = {"relevance": [5.0, 3.0], "relevance_reason": ["Right.", "It should have asked first."]}
+    per_turn["relevance_result"] = ["pass", "pass"]
     whole = {"relevance": 4.0, "evaluation_per_turn": per_turn}
     assert outcomes.triage("relevance", whole, "model") == "likely defect: 'should have'"
+
+
+def test_a_turn_that_could_not_be_judged_is_not_triaged(monkeypatch):
+    # A skipped turn's number is not a score, so only a usable low score can fail a critical test.
+    settings = {"schema": 1, "agents": {}, "triage": {"critical_phrases": ["missing"]}}
+    for second, verdict, fails in [[2, "not_applicable", False], [4, "pass", True]]:
+        new_run(monkeypatch, "replay", None, settings)
+        cf.severity("critical")
+        per_turn = {"relevance": [5, second], "relevance_result": ["pass", verdict], "relevance_threshold": [3, 3]}
+        per_turn["relevance_reason"] = ["ok", "missing context"]
+        result = {"relevance": second, "relevance_result": verdict, "relevance_threshold": 3}
+        result["evaluation_per_turn"] = per_turn
+        assert verdicts.grade_whole_chat("relevance", result, None, ["Hi?", "And?"], []) == "pass"
+        outcomes.triage_judge("relevance", result, "model")
+        if fails:
+            with pytest.raises(AssertionError, match="likely defect: 'missing', in a critical test"):
+                outcomes.end_test(run.current(), False, "")
+        else:
+            outcomes.end_test(run.current(), False, "")
+        assert run.current()["agent_failed"] == fails
 
 
 def test_a_likely_defect_fails_only_a_critical_test(monkeypatch):

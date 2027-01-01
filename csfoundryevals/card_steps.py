@@ -4,7 +4,8 @@
 - fill types into a card's input boxes and presses its button;
 - execute presses a card's button without filling anything in;
 - click clicks a quick reply, or a button on a hero, thumbnail, receipt or media card;
-- answer_cards answers card after card (a quiz, a survey) until the cards stop.
+- answer_cards answers card after card (a quiz, a survey) until the cards stop. It fails when there was no card
+  to answer, unless its stop_when_text already matches.
 A reply can show several cards: a step uses the last card that has what it names (the choice, the boxes or the
 button), and card= picks one by a text in its heading. A button that only works in the chat window (it shows a
 card, shows or hides parts of one, or opens a link) sends nothing, so its step gives back no replies.
@@ -57,9 +58,9 @@ def press_button(chat, card, title, answers, note, timeout_s):
     """Press the card's button with this title after typing in the answers, as a chat window would. A button
     that only works in the chat window sends nothing, and gives back no replies."""
     activity = card_presses.press_activity(card, button_on(card, title), answers)
+    begin_step(chat, local_button=activity is None)
     if activity is None:
         return []
-    begin_step(chat)
     return send_turn(chat, note, activity, timeout_s)
 
 
@@ -134,10 +135,17 @@ def click(chat, title, timeout_s=None):
     if button is None:
         raise AssertionError("click: the agent's latest reply has no quick reply or button '" + title + "'")
     activity = card_presses.click_activity(button)
+    begin_step(chat, local_button=activity is None)
     if activity is None:
         return []
-    begin_step(chat)
     return send_turn(chat, "click '" + title + "'", activity, timeout_s)
+
+
+def latest_reply_text(chat):
+    """Read just the latest reply while keeping the whole step for later checks."""
+    latest = dict(chat)
+    latest["step_start"] = len(chat["turns"]) - 1
+    return answer_text(latest)
 
 
 def answer_cards(
@@ -164,13 +172,16 @@ def answer_cards(
     begin_step(chat)
     count = 0
     while True:
-        if stop_when_text != "" and re.search(stop_when_text, answer_text(chat)) is not None:
+        if stop_when_text != "" and re.search(stop_when_text, latest_reply_text(chat)) is not None:
             return
         found = cards.adaptive_cards(latest_replies(chat))
         if len(found) == 0 or len(cards.inputs_of(found[-1])) == 0:
             # No more questions. If the test said how the end looks, the end must have said it.
             if stop_when_text != "":
                 raise AssertionError("answer_cards: the cards stopped, but no reply matched '" + stop_when_text + "'")
+            # A test that answers cards expects at least one: a card that never came is the agent's failure.
+            if count == 0:
+                raise AssertionError("answer_cards: the agent's latest reply has no card that asks something")
             return
         if count == max_cards:
             raise AssertionError("answer_cards: did not finish within " + str(max_cards) + " cards")

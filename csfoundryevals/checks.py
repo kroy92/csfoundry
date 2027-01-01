@@ -42,10 +42,9 @@ def check(name, passed, reason, critical=True):
     grade(name, bool(passed), reason, critical)
 
 
-def not_applicable(check, reason):
-    """Keep a check or judge that could not apply, like groundedness for a reply with no sources: it neither
-    passes nor fails, and the report says why."""
-    record = {"check": check, "result": "n/a", "reason": masking.mask_text(reason), "critical": False}
+def not_applicable(check, reason, critical=False):
+    """Record why a check could not give a verdict."""
+    record = {"check": check, "result": "n/a", "reason": masking.mask_text(reason), "critical": critical}
     run.current()["checks"].append(record)
 
 

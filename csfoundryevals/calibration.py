@@ -22,14 +22,42 @@ def read_grades(project_folder):
     path = project_folder / "grades.csv"
     if not path.is_file():
         return [], ""
-    with open(path, encoding="utf-8", newline="") as file:
-        rows = list(csv.DictReader(file))
-    if len(rows) > 0 and sorted(rows[0]) != sorted(COLUMNS):
+    with open(path, encoding="utf-8-sig", newline="") as file:
+        # strict: a quote left open is an error, instead of taking in the rows after it.
+        reader = csv.DictReader(file, strict=True)
+        names = None
+        rows = []
+        try:
+            names = reader.fieldnames
+            for row in reader:
+                rows.append(row)
+        except UnicodeDecodeError:
+            return [], "grades.csv: save the file as UTF-8"
+        except csv.Error:
+            # Not the error's own words, which can quote the file.
+            where = "grades.csv row " + str(len(rows) + 1)
+            if names is None:
+                where = "grades.csv header"
+            return [], where + ": cannot be read; check its quotes and how long its cells are"
+    return checked_grades(names, rows)
+
+
+def checked_grades(names, rows):
+    """Accept the grades only when the header and every row are valid."""
+    if not names or sorted(names) != sorted(COLUMNS):
         return [], "grades.csv: needs the columns test, judge and grade"
+    first_row = {}
     for number in range(len(rows)):
+        line = "grades.csv row " + str(number + 1)
+        if None in rows[number] or None in rows[number].values():
+            return [], line + ": needs exactly three cells"
         if rows[number]["grade"] not in GRADES:
-            line = "grades.csv row " + str(number + 1) + ": grade '" + str(rows[number]["grade"]) + "'"
-            return [], line + " must be pass or fail"
+            return [], line + ": grade must be pass or fail"
+        pair = (rows[number]["test"], rows[number]["judge"])
+        if pair in first_row:
+            line = "grades.csv rows " + str(first_row[pair]) + " and " + str(number + 1)
+            return [], line + " repeat the same test and judge. Keep just one grade."
+        first_row[pair] = number + 1
     return rows, ""
 
 

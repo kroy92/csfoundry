@@ -20,6 +20,8 @@ student wrote it by hand, and that student must be able to explain every line.
   `.\.venv\Scripts\csfoundryevals skills .` to update this repository's copies in `.claude/skills` and
   `.agents/skills` (`tests/test_skills.py` checks them, and checks that every step, check, judge and command a
   skill names is real). Write them in short, plain sentences, like the rest of the project.
+  The maintainers' `csfoundryevals-fix-loop` skill is not shipped: it lives only in `.claude/skills` and
+  `.agents/skills`. Change both copies the same way (`tests/test_skills.py` checks that they match).
 - Tests never hold a token-shaped text, even a made-up one: build it from plain text when the test runs
   (`made_up_part` in `tests/test_masking.py`). Secret scanners on GitHub and Azure DevOps flag such text.
 

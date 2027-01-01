@@ -8,9 +8,11 @@
   signed-in test user (`examples/shop/tests/test_copilot.py`). As an app, with no user, Microsoft allows it only for
   a Microsoft Copilot harness agent set to No authentication and shared with the app, in a tenant where app-only
   (S2S) access is available; the sample agents' environment refuses it (405).
-- **Every generative answer's outcome in Application Insights:** only a generative answers node logs a
-  GenerativeAnswers event. With generative orchestration, an answer the orchestrator gives from its knowledge logs
-  none, so `cf.expect_answer_outcome` sees only answers that reach such a node, like Conversational boosting.
+- **Which reply produced a GenerativeAnswers event.** Only a generative answers node logs one. The
+  orchestrator can answer from its knowledge without logging one. Even with `[app_insights]` and one
+  question, the query connects the event only to the chat. Clocks can differ and another event can
+  arrive later. Waiting or recording again cannot tie the event to a reply. A required live
+  `cf.expect_answer_outcome` stops with 4. An optional check shows `n/a`. Replays warn about older evidence.
 - **The tools a Microsoft Copilot harness agent could have chosen:** it sends no planner events, only a `toolCall`
   entity for each tool it called. The tool checks work, but the agent judges (`tool_call_accuracy` and the others)
   see only the tools it called, without their descriptions, and a rubric's `tools` read has no planner reasoning.
@@ -24,8 +26,6 @@
 - **Earlier tool calls in the SDK's agent judges:** in azure-ai-evaluation 1.18.12, `intent_resolution` and
   `task_adherence` don't show the model the tool calls of earlier turns, and `task_adherence` sees none at all.
   Check tools with `expect_tools_...`, `tool_call_accuracy` and a rubric that reads `tools` or `all_tools`.
-- **Generative answers' outcomes without Application Insights:** whether an answer was moderated or found no search
-  results is only in the agent's telemetry (`cf.expect_answer_outcome`, with `[app_insights]`).
 - **Files bigger than Direct Line takes:** Direct Line refuses a message with more than 4 MB of files
   (`MessageSizeTooBig`). The Agents SDK took 3 MB, but an agent may get a big file without reading it: in
   csfoundryevals' tries, a standard agent read none of the text files of 300 KB or more. Keep test files small.

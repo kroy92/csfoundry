@@ -10,11 +10,15 @@ service, never the agent's failure; 1 is the agent's failure.
 |---|---|
 | `The settings have problems:` and lines like `csfoundryevals.toml [agents.policy]: unknown setting 'tokn_endpoint' (did you mean 'token_endpoint'?)` | Fix that setting, then run `csfoundryevals check <folder>`. It also reads the test files: unknown `cf.` names, agents and judges. |
 | `A live run calls the real agents and judges, so it needs CSFOUNDRYEVALS_LIVE=1 as well as --live` | Set `$env:CSFOUNDRYEVALS_LIVE = "1"` in this terminal, or the pipeline's variable. |
-| `setup: this test has no recording yet; record it with pytest --live --record` | Record the test once, live. |
+| `setup: this test has no recording yet; record it with pytest --live --record` | With approval, record the test once live. For a required telemetry check, read the code 4 guidance first. |
+| Two selected tests use the same recording | Select the test once and omit `--dist=each` when recording. If different tests clash, rename one test, file or parameter. Run the full suite so a filter cannot hide the clash. |
+| A judge cannot verify which reply it judged after a local button | A click that sends nothing now uses no judge call. Later saved verdicts may have moved. Back up the recording and, with approval for judge calls, rejudge just that test with `--rejudge --record`. |
+| `expect_answer_outcome` needs one question | Use a fresh chat and send exactly one question. See code 4 for the separate limit on what telemetry can prove. |
 | `setup: turn N sends ..., but the recording sent ...; record the test again ...` | The test changed (its text, a card's values or an event's value): record it again. A value that changes from run to run, like today's date, never matches a recording: give the test a fixed value. When both sides name the same file with another `sha256`, the file itself changed (its line endings too): put it back, or record again, and mark the files binary in `.gitattributes` (`files/** binary`). |
 | `setup: chat N was recorded in locale 'X', not 'Y'; record the test again ...` | The test opens the chat in another locale than its recording: give `cf.start` the recording's locale, or record again. |
 | `setup: Dataverse read N asks ..., but the recording asked ...; record the test again ...` | The test's query changed: record it again. Queries are compared as written, before `{chat_started}` and the other values go in. |
 | `setup: judge call N (name) was recorded with another expected answer` (or rubric in rubrics.toml, scenario, expected outcome, agent's role, files) `; judge the test again with pytest --rejudge --record` | The recorded verdict is about something else: with `CSFOUNDRYEVALS_LIVE=1`, run `pytest <the test> --rejudge --record`, which calls only the judges. A new threshold, a rubric's pass mark, or which labels pass need no new call. |
+| `setup: judge call N (name) was recorded before csfoundryevals kept the agent's role` (or `its files in order`) `; judge the test again with pytest --rejudge --record` | `task_adherence`, `intent_resolution`, `tool_call_accuracy` and rubrics that read `role` are given the agent's role; rubrics that read `files` are given the files in order. An older recording didn't keep them, so it can't show that its verdict is about the same. Back up the recording and, with approval for judge calls, run `pytest <the test> --rejudge --record` with `CSFOUNDRYEVALS_LIVE=1`. |
 | `setup: the file files/a.pdf is not in the project's folder` | Put the file there, or fix its path in `files=`: paths start at the project's folder. |
 | `setup: this test changes data (...), but the run has reached [limits] max_write_tests_per_run = N` | Run fewer such tests, or raise the limit if the test data allows it. |
 | `setup: this test changes data (cf.writes), but agent X has no writes_allowed = true` | Set `writes_allowed = true` on that agent, only if it is a test agent whose data can be thrown away. |
@@ -35,12 +39,21 @@ service, never the agent's failure; 1 is the agent's failure.
 | `sign-in: the SSO token exchange did not work: ...` (412) | The agent could not swap the test user's token. Set its service provider to "Microsoft Entra ID V2 with client secrets", check that the Token exchange URL is the scope in `sso_scope`, and publish again ([sign-in.md](sign-in.md)). |
 | `sign-in: manual sign-in needs a person at the keyboard (run pytest with -s)` | Run it yourself in a terminal with `pytest -s`, or answer the card with `sso` or `token_post`. |
 
-## 4: csfoundryevals could not talk to the agent, the judge or a service
+## 4. A service problem or missing or ambiguous evidence for a required check
+
+Read the reason before retrying. A service can recover and a late event can arrive. Neither
+proves which reply produced an event. The required shop check uses one question per chat, but
+the query can still identify only the chat. Recording again or rejudging cannot add the missing
+link. Keep that requirement open. An older recording can replay with a warning.
 
 | Message | What to do |
 |---|---|
 | `throttled: too many requests (429)`, or `service: the agent was throttled (...), so the test stopped` | The environment's message limit was reached (trial and developer environments allow about 10 generative answers a minute). Lower `[limits] max_messages_per_minute` (it holds across `-n` workers), or wait and run again. |
 | `timeout: the agent did not finish its reply in time` | Raise the agent's `turn_timeout_s`, or the step's `timeout_s=` for a slow tool. |
+| Application Insights timed out or gave an unreadable or incomplete answer | Check the service and access. A temporary fault may clear. An optional check shows `n/a` for missing evidence, a timeout, a failed connection or a service error. A sign-in or setup problem still stops it. |
+| The wait ended before the first query or a retry | Preparation, sign-in or waiting used the time left. A longer wait may allow a read. Zero allows one normal read. |
+| `service: judge safe: Message N has ... characters, but Azure AI Content Safety rates at most 10000, so it was not rated.` | A `content_safety` rubric rates a message whole or not at all. Check why the reply is so long. An optional check (`critical=False`) shows `n/a` instead. |
+| A built-in method gave no usable verdict | Open the evaluation in Copilot Studio. Check each required method, even if another method passed. |
 | `not found: no agent answers at this address (404)` | Check the environment id and schema name, the connection URL, or the token endpoint; publish the agent. |
 | the same 404 (or 405) with an app sign-in, while a signed-in user reaches the agent | App-only access isn't open: the agent must be set to No authentication and shared with the app, and the environment must allow app-only (S2S) access ("App-only S2S access is not enabled for this environment"). |
 | `service: the service failed (5xx)` | A problem on the service's side: run again later. |
@@ -64,7 +77,10 @@ Read the test's lines in pytest's output: every failed check, with what was expe
 `share/summary.md`, and `private/report.html` for each test's checks, judges and chat timeline. Every question a
 judge was asked, and its whole answer, is in `private/judge_calls/`, linked from the private report.
 
-- A score below full marks is marked "needs review", a likely defect fails only a critical test.
+- A score below full marks is marked "needs review", a likely defect fails only a critical test. A turn of a
+  whole chat that could not be judged is not triaged.
+- `answer_cards: the agent's latest reply has no card that asks something`: the card the test answers never came.
+  Check the agent. If the step can end without a card, give `stop_when_text=` the reply that ends it.
 - A test whose repeats disagree is flaky (`--repeat`).
 - A known defect that passes fails the run: the bug may be fixed, so remove `cf.known_defect`.
 - A judge marked n/a could not apply (like groundedness for a reply with no sources): it neither passes nor fails.

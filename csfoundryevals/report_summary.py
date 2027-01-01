@@ -44,8 +44,9 @@ def summary_text(info, results, trend, agreement):
     lines = lines + section("For a person to look at", attention_lines(results))
     rows = []
     for result in results:
-        rows.append([result["test"], result["result"], checks_cell(result), judges_cell(result)])
-    lines = lines + section("Tests", markdown_table(["Test", "Result", "Checks", "Judges"], rows))
+        row = [result["test"], result["result"], checks_cell(result), judges_cell(result)]
+        rows.append(row + [result.get("captured_on", "unknown")])
+    lines = lines + section("Tests", markdown_table(["Test", "Result", "Checks", "Judges", "Captured on"], rows))
     lines = lines + section("Judges", markdown_table(JUDGE_HEADERS, judge_rows(results)))
     lines = lines + section(REJUDGED_TITLE, markdown_table(REJUDGED_HEADERS, rejudged_rows(results)))
     if agreement is not None:

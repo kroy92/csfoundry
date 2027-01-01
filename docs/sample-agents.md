@@ -1,9 +1,11 @@
 # The sample agents
 
-`examples/shop` tests four small, public Copilot Studio agents. They are csevals' sample agents: csevals'
+`examples/shop` tests five small, public Copilot Studio agents. They are csevals' sample agents: csevals'
 [docs/sample-agents.md](https://github.com/kroy92/csevals/blob/main/docs/sample-agents.md) says what each one
 contains and how to build it again. Every test was recorded live, so plain `pytest` in `examples/shop` replays
-them offline.
+them offline. The required test in `tests/test_answer_outcomes.py` replays an older "No Search Results"
+event with a warning. A new live check stops with 4. Application Insights identifies only the chat, so
+recording again cannot prove which reply produced that event.
 
 | Agent | What it has | How csfoundryevals reaches it | Tests |
 |---|---|---|---|

@@ -84,6 +84,7 @@ def tests_table(results):
     rows = []
     for result in results:
         row = [result["test"], result["result"], report_summary.one_line(result["reason"], 150)]
+        row.append(result.get("captured_on", "unknown"))
         for name in names:
             found = []
             for check in result["checks"]:
@@ -91,7 +92,7 @@ def tests_table(results):
                     found.append(report_summary.result_text(check))
             row.append(", ".join(found))
         rows.append(row)
-    return table(["Test", "Result", "Reason"] + names, rows)
+    return table(["Test", "Result", "Reason", "Captured on"] + names, rows)
 
 
 def trend_table(trend):

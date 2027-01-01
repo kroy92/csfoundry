@@ -29,8 +29,10 @@ This is the fifth one.
 
 1. **Replay every test.** This is free and calls nothing: `csfoundryevals run <folder>`.
 
-2. **Record each test that has no recording.** Its replay stops with "this test has no recording yet". Ask
-   first, then, from the project folder:
+2. **Check why a recording is missing.** A required `expect_answer_outcome` needs one question per chat.
+   Even then, the current Application Insights query cannot tie a result to the reply. Recording again
+   cannot supply that link. Keep the required check and report the gap. For other tests with
+   "this test has no recording yet", ask first, then run the selected test from the project folder.
 
    ```powershell
    $env:CSFOUNDRYEVALS_LIVE = "1"
@@ -48,12 +50,16 @@ This is the fifth one.
    |---|---|---|
    | 0 | Every test passed (a known defect that showed doesn't count) | Go to step 8 |
    | 1 | The agent failed a check or a judge, a likely defect showed in a critical test, or a known defect didn't show | Go to step 5 |
-   | 2 | A mistake in `csfoundryevals.toml` or in a test, like a missing recording; a test that now sends something else than its recording (text, card values, an event's value, a file, the locale or a Dataverse query); or a judge that would now be given something else (a new `expected=`, rubric, scenario or file) | Fix it. "record the test again": ask first, then record it live. "judge the test again": ask first, then `pytest <the test> --rejudge --record`, which calls only the judges |
+   | 2 | A mistake in `csfoundryevals.toml` or in a test, like a missing recording; a test that now sends something else than its recording (text, card values, an event's value, a file, the locale or a Dataverse query); or a judge that would now be given something else (a new `expected=`, rubric, scenario, file, file order or agent's role), or an older call that can't show the role or files its judge reads | Fix it. "record the test again": ask first, then record it live. "judge the test again": ask first, then `pytest <the test> --rejudge --record`, which calls only the judges |
    | 3 | A sign-in failed, or a variable is not set | Use csfoundryevals-setup |
-   | 4 | The agent, the judge or Dataverse could not be reached, or too many messages; or a built-in evaluation run that didn't complete or gave no results | Wait, lower `[limits] max_messages_per_minute`, run again; for `MessageSizeTooBig`, attach smaller files (Direct Line takes 4 MB in one message) |
+   | 4 | A service problem or missing or ambiguous evidence for a required check | Read the reason. For throttling, lower `[limits] max_messages_per_minute`. Retry a temporary outage later with approval. For `MessageSizeTooBig`, attach smaller files (4 MB per Direct Line message). Check missing built-in verdicts in Copilot Studio. |
    | 5 | The judges' budget ran out | Raise `[judge] max_calls_per_run` or `max_tokens_per_run`, or run fewer tests |
 
-   When there are several problems, the code is the first one to fix.
+   When there are several problems, the code is the first one to fix. The shop example's required
+   telemetry check stops with 4 on new unlinked evidence. Waiting, rejudging and recording again
+   cannot prove which reply produced an event. Older recordings carry a warning. Optional checks
+   show `n/a` for missing evidence or a service that can't be read. A sign-in or setup problem
+   still stops the test.
 
 5. **Look at each failing test.** The run's folder is the newest one in `runs\`. Read:
    - the test's lines in pytest's output: which check failed, what was expected, what was found;

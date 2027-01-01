@@ -34,6 +34,7 @@ from csfoundryevals import (
     outcomes,
     preflight,
     project,
+    recording_paths,
     recordings,
     report,
     rubrics,
@@ -135,6 +136,9 @@ def pytest_configure_node(node):
     """A parallel run: each worker gets the run folder's name, so they all write to one run."""
     if PLUGIN["active"]:
         node.workerinput["csfoundry_run"] = run.RUN["run_folder"].name
+        # In "each" mode every worker runs every test, even if it was selected only once.
+        each = node.config.getoption("dist") == "each" and node.workerinput["workercount"] > 1
+        node.workerinput["same_recording"] = each and run.RUN["mode"] in RECORDING_MODES
 
 
 def parallel_controller(config):
@@ -150,9 +154,15 @@ def pytest_sessionstart(session):
 
 
 def pytest_collection_finish(session):
-    """Once the tests are chosen, before a run calls anything real: the preflight, for the agents the chosen tests
-    start. (A worker of a parallel run leaves it to the controller.)"""
-    if PLUGIN["active"] and not hasattr(session.config, "workerinput"):
+    """Each worker collects the full selection. Only the controller runs the preflight."""
+    if not PLUGIN["active"]:
+        return
+    worker = hasattr(session.config, "workerinput")
+    if run.RUN["mode"] != "live":
+        problem = recording_paths.check_selection(session.items, getattr(session.config, "workerinput", None))
+        if problem:
+            stop(problem, exit_codes.CONFIG)
+    if not worker:
         check_before_calls(session.config, session.items)
 
 
@@ -195,6 +205,8 @@ def pytest_runtest_makereport(item, call):
     report_of_phase = yield
     if PLUGIN["active"] and call.excinfo is not None:
         error = call.excinfo.value
+        if isinstance(error, pytest.xfail.Exception):
+            return report_of_phase
         reason = str(error)
         # A step that stopped the test after some checks had failed: those checks come first in the reason.
         record = run.TESTS.get(item.nodeid)
@@ -204,6 +216,9 @@ def pytest_runtest_makereport(item, call):
                 reason = earlier + "\n" + reason
         report_of_phase.csfoundry_code = exit_codes.code_of_error(error)
         report_of_phase.csfoundry_reason = masking.mask_text(reason)
+        # A plain pytest test can expect an exception of its own, such as a ValueError.
+        runner_error = isinstance(error, RuntimeError) and exit_codes.kind_of(reason) != ""
+        report_of_phase.csfoundry_test = record is not None or runner_error
     return report_of_phase
 
 
@@ -211,27 +226,39 @@ def pytest_runtest_logreport(report):
     """Keep how each test ended, and in a recording run save its recording once it is over."""
     if not PLUGIN["active"]:
         return
-    if report.when == "call" or report.failed or report.skipped:
-        ending = {"outcome": report.outcome, "code": exit_codes.PASSED, "reason": ""}
-        ending["seconds"] = round(report.duration, 1)
-        # pytest marks an expected failure (outcomes.py, a known defect) with wasxfail.
-        if hasattr(report, "wasxfail"):
-            ending["outcome"] = "known defect"
-            ending["reason"] = report.wasxfail
-        if report.failed:
-            ending["code"] = getattr(report, "csfoundry_code", exit_codes.CONFIG)
-            ending["reason"] = getattr(report, "csfoundry_reason", "")
+    earlier = ENDINGS.get(report.nodeid, {})
+    teardown = report.when == "teardown"
+    ending = phase_result(report)
+    if report.when == "call" or ending["outcome"] == "failed" or (report.skipped and not earlier):
+        if teardown and earlier and exit_codes.first_to_fix([earlier["code"], ending["code"]]) == earlier["code"]:
+            ending = earlier
         ENDINGS[report.nodeid] = ending
-    if report.when == "teardown" and run.RUN["mode"] in RECORDING_MODES:
-        save_recording(report.nodeid)
+    if teardown and run.RUN["mode"] in RECORDING_MODES:
+        save_recording(report.nodeid, earlier.get("ran", False))
 
 
-def save_recording(name):
-    """Save a test's recording (in a rejudge, its new judge results), unless a problem (not the agent) stopped
-    it: then its old recording stays, so its replays keep working."""
+def phase_result(report):
+    """An expected failure can explain an assertion, but cannot excuse an interruption."""
+    ending = {"outcome": report.outcome, "code": exit_codes.PASSED, "reason": ""}
+    ending["seconds"] = round(report.duration, 1)
+    expected = hasattr(report, "wasxfail")
+    stopped = getattr(report, "csfoundry_code", 0) > exit_codes.FAILED
+    if report.failed or (expected and stopped and getattr(report, "csfoundry_test", True)):
+        ending["outcome"] = "failed"
+        ending["code"] = getattr(report, "csfoundry_code", exit_codes.CONFIG)
+        ending["reason"] = getattr(report, "csfoundry_reason", "")
+    elif expected:
+        ending["outcome"] = "known defect"
+        ending["reason"] = masking.mask_text(report.wasxfail)
+    ending["ran"] = report.when == "call" and ending["outcome"] != "skipped"
+    return ending
+
+
+def save_recording(name, ran):
+    """Keep the old recording if the test skipped or a problem interrupted it."""
     if name not in run.TESTS:
         return  # the test opened no chat
-    if ENDINGS[name]["code"] > exit_codes.FAILED:
+    if not ran or ENDINGS[name]["code"] > exit_codes.FAILED:
         RECORDED["kept"].append(name)
         return
     recordings.save(recordings.path_of(run.RUN["folder"], name), run.TESTS[name])
@@ -292,9 +319,13 @@ def pytest_terminal_summary(terminalreporter):
             what = "Saved the new judge results of " + str(len(RECORDED["saved"])) + " test(s)"
         terminalreporter.write_line(what + " in " + str(run.RUN["folder"] / "recordings"))
         for name in RECORDED["kept"]:
-            terminalreporter.write_line(
-                "Not recorded, because a problem stopped it (an old recording, if any, stays): " + name
-            )
+            why = "a problem stopped it"
+            if name not in ENDINGS:
+                why = "the test did not run"
+            elif ENDINGS[name]["outcome"] == "skipped":
+                why = "it was skipped"
+            message = "Not recorded, because " + why + " (an old recording, if any, stays): " + name
+            terminalreporter.write_line(masking.mask_text(message))
     if PLUGIN["removed"] > 0:
         message = "Deleted the private folders of " + str(PLUGIN["removed"]) + " old run(s)"
         terminalreporter.write_line(message + " ([privacy] keep_private_days).")

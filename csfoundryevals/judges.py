@@ -23,6 +23,7 @@ from azure.core.exceptions import ClientAuthenticationError
 
 from csfoundryevals import (
     checks,
+    content_safety,
     exit_codes,
     foundry_inputs,
     judge_records,
@@ -107,8 +108,6 @@ THRESHOLD_NAMES = {"rouge": "f1_score_threshold", "document_retrieval": "ndcg_th
 # Judges that can judge a whole chat. The model judges score each turn, and the chat passes when every turn
 # passes. The harm judges read the whole chat at once (on the SDK's older route) and score it once.
 WHOLE_CHAT_JUDGES = ["relevance", "coherence", "fluency", "groundedness", "retrieval"] + verdicts.HARM_JUDGES
-# Judges whose SDK evaluator refuses an empty reply. similarity and response_completeness judge one themselves.
-NEEDS_A_REPLY = ["relevance", "coherence", "fluency", "groundedness"]
 
 
 def judge(
@@ -122,46 +121,50 @@ def judge(
     expected_outcome=None,
     files=None,
 ):
-    """Ask the judge called name, built in or a rubric of your own, about the agent's reply to the test's latest
-    step, or with whole_chat=True about every reply in the chat. A rubric reads what its reads list says, and may
-    need scenario=, expected_outcome= or files=. The test fails when the judge's verdict is fail (with
-    critical=False that is only reported), or when there is no reply to judge. A judge that can't apply, like
-    groundedness for a reply with no sources, is noted as not applicable and calls nothing. Gives back the judge's
-    whole result (a dictionary) as the test's check graded it, or None when nothing was judged."""
+    """Grade the latest step or the whole chat. Return the result, or None if nothing was judged."""
     rubric = rubrics.metric(run.RUN["rubrics"], name)
     given = {"scenario": scenario, "expected_outcome": expected_outcome, "files": files}
     if rubric is None:
         check_setup(name, threshold, expected, whole_chat)
+        kind = JUDGES[name]["kind"]
+        needs = JUDGES[name]["inputs"]
     else:
+        kind = "rubric"
+        needs = []
         check_rubric_setup(rubric, threshold, expected, whole_chat, given)
-        # A rubric whose labels pass or fail (like Copilot Studio's Custom test method): its passing labels are
-        # the answers that pass.
-        if rubrics.passing_labels(rubric) is not None:
-            expected = rubrics.passing_labels(rubric)
+        given["files"] = rubric_judges.read_files(rubric, files)
+        labels = rubrics.passing_labels(rubric)
+        if labels is not None:
+            expected = labels
     record = run.current()
     # The inputs come from the chat in a replay too, so a reply without citations is judged the same way there.
-    try:
-        inputs = inputs_of(chat, name, rubric, expected, whole_chat, given)
-    except RuntimeError as error:
-        if not str(error).startswith(foundry_inputs.NOT_APPLICABLE):
-            raise
-        checks.not_applicable("judge " + name, str(error)[len(foundry_inputs.NOT_APPLICABLE) :])
+    inputs = inputs_of(chat, name, rubric, expected, whole_chat, given)
+    if inputs is None:
         return None
     # The SDK can't judge a missing reply (nothing, or only a sign-in card), so a rule decides, calling nothing.
-    if name in NEEDS_A_REPLY and inputs.get("response") == "":
+    if name in foundry_inputs.NEEDS_A_REPLY and inputs.get("response") == "":
         checks.grade("judge " + name, False, "The agent sent no reply to judge.", critical)
         return None
     # A judge needs no secret, test user or e-mail address to judge a reply, so it is given the chat masked, the
     # way the recordings keep it (a sign-in code typed into the chat, for one).
     inputs = masking.mask_data(inputs)
-    # What the test gave the judge besides the chat: a replay reuses a recorded verdict only for the same.
-    given_now = judge_records.given_to_judge(rubric, expected, chat, given)
+    # Content Safety rates only the start of a long message, and the start is not the whole message.
+    if content_safety.too_long(name, rubric, inputs, critical):
+        if judge_records.could_be_next_call(record, chat, name):
+            record["possible_shift"] = "a skipped safety check"
+        return None
+    given_now = judge_records.given_to_judge(rubric, expected, chat, given, needs)
+    position = judge_records.position_of(chat, whole_chat, rubric)
+    judge_records.check_call_order(record, chat, name, needs, expected, position)
     if run.calls_judges():
         judged = call_judge(name, rubric, inputs, threshold, expected)
+        judged.update(position)
         judged["whole_chat"] = whole_chat
         judged["given"] = given_now
     else:
-        judged = judge_records.recorded_judgement(record, name, whole_chat, given_now)
+        judged = judge_records.recorded_judgement(record, name, whole_chat, given_now, position)
+        if rubric is not None and threshold is None:
+            threshold = rubric_threshold(rubric)
     record["judged"].append(judged)
     # The check, the reports and the result given back agree: a replay may give a new threshold or expected answer.
     graded = verdicts.regraded(name, judged["result"], threshold, expected)
@@ -173,23 +176,37 @@ def judge(
         graded[name + "_result"] = verdicts.grade_whole_chat(name, graded, threshold, questions, unanswered, critical)
     else:
         verdicts.grade_result(name, graded, threshold, critical, expected)
-    # Triage: a score below full marks needs a person's eyes, and may be a likely defect (outcomes.py).
-    kind = "rubric"
-    if rubric is None:
-        kind = JUDGES[name]["kind"]
     outcomes.triage_judge(name, judged["result"], kind)
     return graded
 
 
+def rubric_threshold(rubric):
+    """The current default for a replay, on the same scale as the saved score."""
+    if rubric["kind"] == "steps":
+        return round(rubric["pass_mark"] * 10, 2)
+    if rubric["kind"] == "content_safety":
+        return rubric["max_severity"]
+    return None
+
+
 def inputs_of(chat, name, rubric, expected, whole_chat, given):
-    """What the judge is given: a rubric's material, the whole chat, or the inputs about the latest reply."""
-    if rubric is not None:
-        return rubric_judges.inputs_for(
-            chat, rubric, expected, given["scenario"], given["expected_outcome"], given["files"]
-        )
-    if whole_chat:
-        return {"conversation": whole_chats.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
-    return foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
+    """Build the judge's inputs, or note why it cannot judge and return None."""
+    try:
+        if rubric is not None:
+            return rubric_judges.inputs_for(
+                chat, rubric, expected, given["scenario"], given["expected_outcome"], given["files"]
+            )
+        if whole_chat:
+            return {"conversation": whole_chats.whole_chat_of(chat, name, JUDGES[name]["inputs"])}
+        return foundry_inputs.inputs_for(chat, name, JUDGES[name]["inputs"], expected)
+    except RuntimeError as error:
+        if not str(error).startswith(foundry_inputs.NOT_APPLICABLE):
+            raise
+        if "before_button" in chat and not whole_chat:
+            needs = JUDGES.get(name, {}).get("inputs", [])
+            judge_records.check_button_call(run.current(), chat, name, needs, expected)
+        checks.not_applicable("judge " + name, str(error)[len(foundry_inputs.NOT_APPLICABLE) :])
+        return None
 
 
 def check_setup(name, threshold, expected, whole_chat):

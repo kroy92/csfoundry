@@ -18,13 +18,13 @@ This page follows one run from start to end, and names the file that does each p
 | `card_presses.py` | What a chat window sends when a card's button is pressed or a rich card's button is clicked, with the boxes' values and rules. |
 | `trace.py`, `trace_tools.py`, `cards.py` | Read a chat's turns: messages, cards, quick replies, citations, tool calls, events and timings. |
 | `checks.py`, `checks_cards_tools.py`, `checks_tools.py`, `similarity.py` | The plain checks, `expect_...`, and `cf.check` for a check of your own. |
-| `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge`: turn the chat (one reply, with each card as its JSON) into an evaluator's inputs, call it, and grade its verdict. After `cf.sign_in`, a judge looks at the question sent before the sign-in card. |
+| `foundry_inputs.py`, `judges.py`, `verdicts.py` | `cf.judge` follows waits and sign-in back to the question (with no question before them, it reads the latest step). It grades the reply so far, including its cards and citations. Plain checks keep looking at the latest step. |
 | `whole_chats.py` | A whole chat as the SDK's conversation (`whole_chat=True`): each thing sent and the agent's whole reply to it, a reply that came in a later wait or after a sign-in included; the messages with no reply to judge are named, not judged. |
 | `rubrics.py`, `rubric_judges.py`, `judge_models.py`, `content_safety.py` | Your own judges: read rubrics.toml, give the judge model what a rubric reads, ask it (Azure OpenAI, or GPT or Claude on Foundry), and read its form. |
-| `judge_records.py` | Save each live judge call, masked, and find each judge's result in a recording for a replay, only when the judge would be given the same besides the chat. |
+| `judge_records.py` | Save masked calls and match them on replay. New results include the chat number and first and last turns judged. Old results can only be checked against the fields they have. |
 | `check_judges.py` | Check the named judges, `[content_safety]` and rubrics.toml, beside `check_project.py`. |
 | `dataverse.py` | `cf.read_rows`: read what a chat saved in Dataverse, GET only. |
-| `app_insights.py` | `cf.expect_answer_outcome`: the Result that Copilot Studio logged in Application Insights for a chat's generative answers. |
+| `app_insights.py` | `cf.expect_answer_outcome` looks for events in a single-question chat. Time can filter rows but cannot prove which reply produced an event. |
 | `builtin_eval.py` | `csfoundryevals builtin-eval`: a test set of Copilot Studio's own evaluation, run through the Power Platform API, as a csfoundryevals run. |
 | `run_end.py` | The end of a run: its exit code, the flaky tests, the history and the reports; in a parallel run, the results the workers left. |
 | `shared.py` | What the workers of a parallel run (`pytest -n`) share through a small file in the run folder: the judges' calls and tokens, the tests that changed data, and the pacing of messages. |
@@ -77,19 +77,38 @@ This page follows one run from start to end, and names the file that does each p
    nothing, when the step got no reply to judge. A judge gets the reply's messages, each card in full as its JSON
    and the quick replies, masked. With `whole_chat=True` it scores every turn, and the chat passes only when every
    turn that could be judged passes; it is n/a when none could.
+   A card step that sends nothing leaves the transcript unchanged. A step judge gives `n/a` and
+   uses no call. A sent question with no reply still fails a required relevance check.
+   Rubrics reading both chat and step keep both starts. Replay and rejudge comparisons use the same boundaries.
+   An old wait without evidence of the expanded question and reply cannot supply a verdict.
+   When a wait adds a call or a local button removes one, later calls may have moved. The
+   recording must show which turns they judged before a report can compare them.
+   Application Insights records local positions and why evidence was unavailable. The current query has no
+   verified link from event to reply. Even a single row is insufficient. A required check stops with `4`
+   for missing evidence or `2` for the wrong number of questions. Optional checks show `n/a`.
+   Legacy reads still use the last saved event and label its attribution unverified. Waiting or
+   recording again cannot supply the link. A read timeout leaves evidence unavailable. Sign-in
+   and connection errors still stop the test.
+   A Content Safety call needs a severity for every requested category. A missing rating stops grading.
    A problem that is not the agent's fault raises `RuntimeError` with a kind, like `sign-in: ...`; a reply that
    says the agent was throttled is one (`service: ...`).
    At the test's end, `outcomes.py` decides how it ends: a failed check fails it, so does a likely defect
    (triage) in a critical test, and a known defect makes its failure expected and its pass a failure.
 7. **After each test.** The plugin notes how the test ended. In a recording run it saves the test's recording,
-   masked, unless a problem (not the agent) stopped the test: then the old recording stays. A rejudge with
-   `--record` saves only the new judge results: the recorded chats stay exactly as they were.
+   masked. Skips and interruptions keep the old recording. A rejudge with `--record` saves only
+   the new judge results. A skipped teardown preserves a pass, failure or known defect. Marking
+   an assertion as expected does not let a service interruption replace a recording.
+   Each new live recording keeps the local date it was saved. The reports show that date per test, even
+   after a rejudge. An undated recording shows `unknown`. Unsaved live chats show `live`, even on repeats
+   and when a problem kept a recording run from saving them. New built-in evaluations also show `live`.
+   Changing the file date makes no difference.
 8. **At the end.** With `--repeat`, the tests whose repeats disagree are flaky. The exit code comes from how the
    tests ended (the first problem to fix wins); pytest's own codes for its own problems become 2. Each test's
    result is added to the project's history, and the plugin writes the reports in `runs/<when it started>/share/`
    (no chat text, unless the project shares it) and `private/` (with the chats), also after Ctrl+C. It deletes the
    private folders of runs older than `[privacy] keep_private_days`. A rejudge's reports also show each judge
-   call's verdict in the recording and in this run, side by side.
+   call's verdict in the recording and in this run, side by side. A new call, reordered calls
+   or a change in what was judged get an explanation in place of the old verdict.
 
 ## A parallel run
 

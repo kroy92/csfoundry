@@ -10,6 +10,7 @@ Each turn is {"note": "type 'Hi'", "sent": activity or None, "replies": [activit
 
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 from csfoundryevals import masking
@@ -44,6 +45,8 @@ def save(path, record):
                 saved_chat["variables"] = chat["variables"]
             chats.append(saved_chat)
         saved = {"test": record["name"], "chats": chats, "judged": record["judged"], "dataverse": record["dataverse"]}
+        saved["captured_on"] = date.today().isoformat()
+        record["captured_on"] = saved["captured_on"]
         if len(record.get("app_insights", [])) > 0:
             saved["app_insights"] = record["app_insights"]
         saved = masking.mask_data(saved)

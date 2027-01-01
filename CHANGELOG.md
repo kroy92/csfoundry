@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.3.2 (2027-01-02)
+
+- A judge now includes the question and earlier replies when a wait continues an answer. Waits and sign-ins
+  with no question before them keep judging the latest step, as before. Rubrics that read
+  both the chat and the latest step need both boundaries. If an old call cannot prove which material it
+  graded, replay stops with code 2 and a rejudge omits the comparison. Unaffected calls still replay.
+  Review the affected test and back up its recording. Only with approval for paid calls, set
+  `CSFOUNDRYEVALS_LIVE=1` and run `pytest --rejudge --record` with that test's node name. Nothing refreshes automatically.
+- New Application Insights checks need a verified link to the reply. The current query lacks one, so a
+  required live shop outcome stops with code 4. A reply without a conversation id, or an answer without a
+  complete table, also leaves evidence missing. A read timeout has the same effect. Required checks
+  stop with 4 and optional ones show `n/a`. Recording again or rejudging cannot tie an event to a reply.
+- Safety rubrics reject empty or repeated categories. Grade files accept a UTF-8 byte-order mark and require
+  three columns throughout. A quote left open or a very long cell stops the run with code 2 and adds no grades.
+- A replay uses the current rubric pass mark or safety limit unless the test sets its own threshold.
+  Missing scores stay ungraded. Rejudge reports explain changed inputs, reordered calls and missing verdicts.
+  A card step that sends nothing leaves the transcript unchanged and gives step judges `n/a`.
+  An older judge call after a local button can shift later verdicts. If the recording lacks the
+  turn positions needed to check them, replay stops with 2. Use the same targeted refresh as for waits.
+- In a built-in evaluation, Invalid alone or alongside Pass gives code 4. Fail with Invalid gives
+  1. Error with Fail gives 4. A case with no method results also stops with 4.
+- A recording path clash stops access with code 2, including in parallel runs. Plain pytest tests
+  can share names. A skipped or interrupted test keeps its old recording. A skipped teardown preserves
+  the test's own result.
+- An empty `grades.csv` or a duplicate test and judge pair gives code 2. The file is optional.
+  A valid header with no rows contributes no grades.
+- The **Captured on** column in Markdown and HTML keeps the original recording date through rejudging.
+  Undated recordings show `unknown`. Unsaved live chats and new built-in evaluations show `live`.
+- A judge call now keeps the agent's role for `task_adherence`, `intent_resolution` and `tool_call_accuracy`,
+  which read it as the chat's first message. It keeps a rubric's files in order, repeats included. A replay
+  with another role, or files in another order, stops with code 2. An older call whose judge reads the role
+  or files can't show them, so it stops with code 2 too. The judge and the recording now use the same
+  copy of each file. The three affected shop recordings included here already have the role.
+- A turn of a whole chat that could not be judged is no longer triaged, so it can't fail a critical test.
+- A replay that grades a whole chat with a new threshold shows that threshold in its verdict, in the reports,
+  the results and the history. The recording keeps its own threshold.
+- A `content_safety` rubric no longer rates only the first 10,000 characters of a longer message. The
+  check shows `n/a`, and a critical one stops with code 4. No call is made, and no saved pass is reused.
+  When an optional check skips a long reply, later checks need enough evidence to match their saved calls.
+- `cf.answer_cards` fails when the latest reply has no card that asks something, unless its
+  `stop_when_text` already matches. It checks each reply, including the first, before sending an answer.
+- An optional `expect_answer_outcome` (`critical=False`) shows `n/a` for a failed connection, a timeout,
+  throttling or a service error, as it does for a read timeout. Sign-in and setup problems still stop it.
+- The maintainers' `csfoundryevals-fix-loop` skill is no longer in the package. `csfoundryevals skills`
+  doesn't write it into projects.
+
 ## 0.3.1 (2026-12-30)
 
 A fix for projects coming from csfoundry: use it instead of 0.3.0.

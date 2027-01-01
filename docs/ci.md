@@ -27,6 +27,18 @@ marked "yours" in it.
 
 - **Where csfoundryevals comes from.** The `csfoundrySource` variable: its repository at a version you have tried. The
   packages it needs come only from the approved feed.
+- **Check the evidence.** A required `expect_answer_outcome` needs one question per chat (code 2 otherwise).
+  Current Application Insights events cannot prove which reply they describe, so the live shop check stops
+  with code 4. A passing replay of older evidence does not prove a live match. Optional checks show `n/a`.
+  Skips and interruptions keep the old recording. A skipped teardown preserves the test's result.
+- **Run the full replay in CI.** Files with the same name in different folders or parameters such as
+  `a/b` and `a:b` can give two tests the same recording path. Rename one test, file or parameter.
+  Two plain pytest tests can share names. Collection catches direct clashes. A helper can open the first
+  chat, so each worker also checks before using a recording. If a chat test shares a path with a plain
+  test, give them distinct names too. The runner cannot know in advance whether the other test will
+  use a helper. A path filter or `-k` can hide the other
+  test. Select each recording test once and leave out `--dist=each`, which asks every worker
+  to run every test. A live repeat without recording can still run the same test again.
 - **The variables.** Keep the project's IDs and secrets in a variable group linked to Key Vault (`csfoundryevals-tests`
   in the file).
 - **Attached files.** A replay compares the sha256 of each file a test attaches with its recording, so the files

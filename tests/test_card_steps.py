@@ -105,6 +105,26 @@ def test_answer_cards_answers_until_the_end_text(monkeypatch, tmp_path):
     assert chat["step_start"] == 1
 
 
+def test_answer_cards_stops_before_the_first_card(monkeypatch, tmp_path):
+    greeting = [message("Quiz complete"), question(1, ["A"])]
+    happened = fake_agent(monkeypatch, greeting, [[message("Quiz complete")]])
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    chat = cf.start("helper")
+    cf.answer_cards(chat, stop_when_text="Quiz complete")
+    assert happened["sent"] == []
+    assert cf.answer_text(chat) == ""
+
+
+def test_answer_cards_matches_only_the_latest_reply(monkeypatch, tmp_path):
+    replies = [[message("Good start"), question(2, ["B"])], [message("Quiz complete")]]
+    happened = fake_agent(monkeypatch, [question(1, ["A"])], replies)
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    chat = cf.start("helper")
+    cf.answer_cards(chat, stop_when_text="^Quiz complete$")
+    assert len(happened["sent"]) == 2
+    assert cf.answer_text(chat) == "Good start\nQuiz complete"
+
+
 def test_answer_cards_says_why_it_stopped(monkeypatch, tmp_path):
     fake_agent(monkeypatch, [question(1, ["A", "B"])], [[message("Thanks for playing.")]])
     new_run(monkeypatch, "live", tmp_path, SETTINGS)
@@ -121,6 +141,32 @@ def test_answer_cards_says_why_it_stopped(monkeypatch, tmp_path):
         cf.answer_cards(chat, how="scripted", answers=["Z"])
     with pytest.raises(RuntimeError, match="^setup: answer_cards: how must be one of first, random, scripted"):
         cf.answer_cards(chat, how="any")
+
+
+def test_answer_cards_fails_when_there_is_no_card_to_answer(monkeypatch, tmp_path):
+    # A test that answers cards expects one: no card, or a card that asks nothing, is the agent's failure.
+    for greeting in [message("Hello!"), card_message(APPROVAL_CARD)]:
+        happened = fake_agent(monkeypatch, [greeting], [])
+        new_run(monkeypatch, "live", tmp_path, SETTINGS)
+        chat = cf.start("helper")
+        with pytest.raises(AssertionError, match="^answer_cards: the agent's latest reply has no card that asks"):
+            cf.answer_cards(chat)
+        assert happened["sent"] == []
+
+
+def test_answer_cards_checks_the_greeting_even_without_a_card(monkeypatch, tmp_path):
+    happened = fake_agent(monkeypatch, [message("Hello!")], [])
+    new_run(monkeypatch, "live", tmp_path, SETTINGS)
+    chat = cf.start("helper")
+    with pytest.raises(AssertionError, match="no reply matched"):
+        cf.answer_cards(chat, stop_when_text="^$")
+    cf.answer_cards(chat, stop_when_text="Hello!")
+    assert happened["sent"] == []
+
+    happened = fake_agent(monkeypatch, [card_message(APPROVAL_CARD)], [])
+    chat = cf.start("helper")
+    cf.answer_cards(chat, stop_when_text="^$")
+    assert happened["sent"] == []
 
 
 def test_random_answers_are_the_same_in_a_replay(monkeypatch, tmp_path):

@@ -1,6 +1,7 @@
 """The skills for AI coding assistants. They ship inside csfoundryevals (csfoundryevals/templates/skills), and
 csfoundryevals skills <folder> writes them where Claude Code (.claude/skills), and Codex and GitHub Copilot
-(.agents/skills), read them. This repository keeps those two copies too, made with csfoundryevals skills ."""
+(.agents/skills), read them. This repository keeps those two copies too, made with csfoundryevals skills ., and
+the maintainers' own skill, which is not shipped."""
 
 import re
 from pathlib import Path
@@ -12,6 +13,20 @@ FOLDER = Path(__file__).resolve().parent.parent
 # In the order a team uses them.
 SKILLS = ["csfoundryevals-setup", "csfoundryevals-choose-checks", "csfoundryevals-explore"]
 SKILLS = SKILLS + ["csfoundryevals-write-tests", "csfoundryevals-run-tests", "csfoundryevals-automate"]
+# Maintainers use this one in the source checkout. It is not shipped, so it lives only in this repository's
+# .claude/skills and .agents/skills, and both copies are changed the same way by hand.
+MAINTAINER_SKILLS = ["csfoundryevals-fix-loop"]
+MAINTAINER_FOLDER = FOLDER / ".claude" / "skills"
+
+
+def every_skill():
+    """Each skill as [the folder it is written in, its name]: the shipped ones, then the maintainers'."""
+    found = []
+    for name in SKILLS:
+        found.append([cli.SKILLS_TEMPLATE, name])
+    for name in MAINTAINER_SKILLS:
+        found.append([MAINTAINER_FOLDER, name])
+    return found
 
 
 def skill_names(skills_folder):
@@ -47,8 +62,8 @@ def test_the_package_holds_the_skills():
 
 
 def test_each_skill_has_its_name_and_a_description():
-    for name in SKILLS:
-        fields = front_matter(skill_text(cli.SKILLS_TEMPLATE, name))
+    for folder, name in every_skill():
+        fields = front_matter(skill_text(folder, name))
         assert fields["name"] == name
         # The tools pick a skill by its description; the Agent Skills format allows 1,024 characters.
         assert 0 < len(fields["description"]) <= 1024
@@ -56,8 +71,8 @@ def test_each_skill_has_its_name_and_a_description():
 
 def test_each_skill_hands_over_to_real_skills():
     # Each skill ends by naming the next skills in bold. A misspelt name would send the assistant nowhere.
-    for name in SKILLS:
-        ending = skill_text(cli.SKILLS_TEMPLATE, name).split("## When you finish")[1]
+    for folder, name in every_skill():
+        ending = skill_text(folder, name).split("## When you finish")[1]
         parts = ending.split("**")
         assert len(parts) > 1
         for index in range(1, len(parts), 2):
@@ -70,8 +85,8 @@ READY_MADE_RUBRICS = rubrics.names(rubrics.read_rubrics(cli.TEMPLATE)[0])
 
 def test_every_name_a_skill_uses_is_real():
     # A step, check, judge or command that a skill names but csfoundryevals lacks would send the assistant astray.
-    for name in SKILLS:
-        text = skill_text(cli.SKILLS_TEMPLATE, name)
+    for folder, name in every_skill():
+        text = skill_text(folder, name)
         for used in re.findall(r"cf\.([a-z_]+)\(", text):
             assert used in csfoundryevals.__all__, name + " uses cf." + used
         for used in re.findall(r"`(expect_[a-z_]+)", text):
@@ -130,6 +145,9 @@ def test_this_repository_has_the_same_skills():
     # After changing a skill in csfoundryevals/templates/skills, "csfoundryevals skills ." updates these copies.
     for tool_folder in [".claude", ".agents"]:
         skills_folder = FOLDER / tool_folder / "skills"
-        assert skill_names(skills_folder) == sorted(SKILLS)
+        assert skill_names(skills_folder) == sorted(SKILLS + MAINTAINER_SKILLS)
         for name in SKILLS:
             assert skill_text(skills_folder, name) == skill_text(cli.SKILLS_TEMPLATE, name)
+        # The maintainers' skill is not in the package, and its two copies match.
+        for name in MAINTAINER_SKILLS:
+            assert skill_text(skills_folder, name) == skill_text(MAINTAINER_FOLDER, name)

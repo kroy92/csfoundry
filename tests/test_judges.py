@@ -10,7 +10,7 @@ import azure.ai.evaluation as evaluation
 import pytest
 from azure.core.exceptions import ClientAuthenticationError
 from chat_fakes import fake_agent, message, new_run
-from judge_fakes import CITATION, JUDGE, answered_chat, fake_judges, judged_project, scored
+from judge_fakes import ANSWER, CITATION, JUDGE, answered_chat, fake_judges, judged_project, scored
 
 import csfoundryevals as cf
 from csfoundryevals import foundry_inputs, judges, masking, recordings, report, run, sign_in_app, verdicts
@@ -44,6 +44,30 @@ def test_a_live_judge_call_is_saved_and_its_recording_replays_it(monkeypatch, tm
     # The chats are as recorded, so only the judges need calling again.
     with pytest.raises(RuntimeError, match="^setup: judge call 2 is not in the recording; judge the test again with"):
         cf.judge(chat, "groundedness")
+
+
+def test_judges_follow_the_question_through_two_waits(monkeypatch, tmp_path):
+    result = scored("groundedness", 5.0, "pass", "Grounded in Rights.")
+    asked = fake_judges(monkeypatch, [result, result])
+    fake_agent(monkeypatch, [], [[message("Checking.")], [message("Almost done.")], [ANSWER]])
+
+    for mode in ["record", "rejudge"]:
+        new_run(monkeypatch, mode, tmp_path, judged_project())
+        chat = cf.start("helper")
+        cf.send(chat, "Can I cancel?")
+        cf.wait_for_text(chat, "Almost")
+        cf.wait_for_text(chat, "14 days")
+        cf.judge(chat, "groundedness")
+        assert cf.answer_text(chat) == ANSWER["text"]
+        if mode == "record":
+            recordings.save(recordings.path_of(tmp_path, run.test_name()), run.current())
+
+    assert len(asked) == 2
+    for name, inputs in asked:
+        assert name == "groundedness"
+        assert inputs["query"] == "Can I cancel?"
+        assert inputs["response"] == "Checking.\nAlmost done.\n" + ANSWER["text"]
+        assert inputs["context"] == "Rights: You have 14 days to cancel."
 
 
 def test_a_fail_verdict_fails_the_test_and_a_replay_can_try_a_new_threshold(monkeypatch, tmp_path):

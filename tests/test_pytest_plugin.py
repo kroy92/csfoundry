@@ -10,6 +10,27 @@ from plugin_fakes import FAKES_TEXT, RECORDING, SETTINGS_TEXT, TEST_TEXT, add_re
 from csfoundryevals import cli
 
 
+def test_a_broken_grades_csv_stops_before_collection(pytester):
+    folder = make_project(pytester, TEST_TEXT)
+    open_quote = 'grade,judge,test\npass,flow,t\nfail,flow,"hidden-cell\npass,flow,u\n'
+    long_cell = "test,judge,grade\nt,flow,pass\n" + "hidden-cell" * 14000 + ",flow,fail\n"
+    for grades, row in [
+        ("test,judge,grade\nt,flow,pass,hidden-cell\n", "row 1"),
+        (open_quote, "row 2"),
+        (long_cell, "row 2"),
+    ]:
+        (folder / "grades.csv").write_text(grades, encoding="utf-8")
+        result = pytester.runpytest_subprocess()
+        output = result.stdout.str() + result.stderr.str()
+        assert result.ret == 2
+        assert "grades.csv " + row in output and "hidden-cell" not in output
+    (folder / "grades.csv").write_bytes(b"test,judge,grade\nt,flow,pass\nhidden-cell,flow,\xff\n")
+    result = pytester.runpytest_subprocess()
+    output = result.stdout.str() + result.stderr.str()
+    assert result.ret == 2
+    assert "UTF-8" in output and "hidden-cell" not in output
+
+
 def test_a_project_replays_its_recordings_by_default(pytester):
     add_recording(make_project(pytester, TEST_TEXT), RECORDING)
     result = pytester.runpytest_subprocess()
@@ -24,6 +45,45 @@ def test_a_project_replays_its_recordings_by_default(pytester):
     # The chats are in the private report only: the shared one has no chat text.
     assert "We open at 9." in (run_folder / "private" / "report.html").read_text("utf-8")
     assert "We open at 9." not in (run_folder / "share" / "report.html").read_text("utf-8")
+
+
+def test_two_files_in_different_folders_cannot_share_a_recording(pytester):
+    folder = make_project(pytester, TEST_TEXT)
+    add_recording(folder, RECORDING)
+    other = folder / "tests" / "other"
+    other.mkdir()
+    (other / "__init__.py").write_text("", encoding="utf-8")
+    (other / "test_helper.py").write_text(TEST_TEXT, encoding="utf-8")
+
+    result = pytester.runpytest_subprocess("--collect-only")
+    assert result.ret == 2
+    output = result.stdout.str()
+    assert "same recording" in output
+    assert "tests/test_helper.py::test_opening_hours" in output
+    assert "tests/other/test_helper.py::test_opening_hours" in output
+    result = pytester.runpytest_subprocess("-n", "2")
+    assert result.ret == 2
+    assert "same recording" in result.stdout.str()
+    assert pytester.runpytest_subprocess("tests/test_helper.py").ret == 0
+
+
+def test_parameters_that_make_the_same_filename_stop_recording(pytester, monkeypatch):
+    parameters = """
+
+def pytest_generate_tests(metafunc):
+    metafunc.parametrize("day", ["a/b", "a:b"])
+"""
+    folder = make_project(pytester, TEST_TEXT.replace("test_opening_hours()", "test_opening_hours(day)"))
+    (folder / "conftest.py").write_text(FAKES_TEXT + parameters, encoding="utf-8")
+    monkeypatch.setenv("CSFOUNDRYEVALS_LIVE", "1")
+    result = pytester.runpytest_subprocess("--live", "--record")
+    assert result.ret == 2
+    output = result.stdout.str()
+    assert "same recording" in output and "a/b" in output and "a:b" in output
+    assert not (folder / "recordings").exists()
+    result = pytester.runpytest_subprocess("--live", "--repeat", "2")
+    result.assert_outcomes(passed=4)
+    assert result.ret == 0
 
 
 def test_live_and_rejudge_need_the_switch_and_record_needs_one_of_them(pytester, monkeypatch):
@@ -120,6 +180,76 @@ def test_a_test_stopped_by_a_problem_keeps_its_old_recording(pytester, monkeypat
     result.stdout.fnmatch_lines(["Not recorded, because a problem stopped it (an old recording, if any, stays): *"])
     saved = json.loads((folder / "recordings" / "test_helper" / "test_opening_hours.json").read_text("utf-8"))
     assert saved == RECORDING
+
+
+def test_a_failed_teardown_keeps_the_priority_error_before_saving(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from csfoundryevals import pytest_plugin as plugin
+
+    monkeypatch.setitem(plugin.PLUGIN, "active", True)
+    monkeypatch.setattr(plugin, "ENDINGS", {})
+    monkeypatch.setattr(plugin, "RECORDED", {"kept": [], "saved": []})
+    name = "tests/test_helper.py::test_hours"
+    monkeypatch.setattr(plugin.run, "TESTS", {name: {}})
+    saved = []
+
+    def save(path, record):
+        saved.append(path)
+
+    monkeypatch.setattr(plugin.recordings, "save", save)
+    for mode in ["record", "rejudge and record"]:
+        monkeypatch.setattr(plugin.run, "RUN", {"mode": mode, "folder": tmp_path})
+        for first, last in [(4, 1), (1, 4), (2, 4), (4, 2)]:
+            for phase, code in [("call", first), ("teardown", last)]:
+                report = SimpleNamespace(nodeid=name, when=phase, failed=True, outcome="failed", duration=1)
+                report.csfoundry_code = code
+                report.csfoundry_reason = "cause " + str(code)
+                plugin.pytest_runtest_logreport(report)
+            ending = plugin.ENDINGS[name]
+            expected = 2 if 2 in [first, last] else 4
+            assert ending["code"] == expected and ending["reason"] == "cause " + str(expected)
+            assert not saved
+
+
+def test_a_skipped_teardown_keeps_the_failure_and_its_recording_rule(pytester, monkeypatch):
+    tests = """import pytest
+import csfoundryevals as cf
+
+
+def test_opening_hours():
+    cf.start("helper")
+    raise RuntimeError("timeout: no reply")
+
+
+def test_wrong_hours():
+    chat = cf.start("helper")
+    cf.send(chat, "When do you open?")
+    cf.expect_text_any(chat, ["10"])
+
+
+def test_later():
+    pytest.skip("try later")
+
+
+def teardown_function():
+    pytest.skip("no cleanup")
+"""
+    folder = make_project(pytester, tests)
+    add_recording(folder, RECORDING)
+    (folder / "conftest.py").write_text(FAKES_TEXT, encoding="utf-8")
+    monkeypatch.setenv("CSFOUNDRYEVALS_LIVE", "1")
+    result = pytester.runpytest_subprocess("--live", "--record")
+    assert result.ret == 4
+    share = run_folder_of(folder) / "share"
+    results = json.loads((share / "run.json").read_text("utf-8"))["tests"]
+    assert results[RECORDING["test"]] == {"result": "stopped", "code": 4}
+    assert results["tests/test_helper.py::test_wrong_hours"] == {"result": "failed", "code": 1}
+    assert results["tests/test_helper.py::test_later"] == {"result": "skipped", "code": 0}
+    assert "timeout: no reply" in (share / "summary.md").read_text("utf-8")
+    saved = folder / "recordings" / "test_helper"
+    assert json.loads((saved / "test_opening_hours.json").read_text("utf-8")) == RECORDING
+    assert (saved / "test_wrong_hours.json").is_file()
 
 
 JUDGE_TEXT = """

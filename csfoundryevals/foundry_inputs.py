@@ -9,9 +9,8 @@
 - tool_definitions: the tools the agent could use, from its planner, and any other tool it called;
 - for document_retrieval: the documents the agent cited, in order, and the test's relevance label for each;
 - for a whole chat: the SDK's conversation, each thing sent and the reply to it (whole_chats.py).
-When the latest step answered a sign-in card (cf.sign_in), the agent's reply there answers what was sent before
-the card, so a judge looks at the step that asked for the sign-in (judged_start). The checks still look at the
-latest step.
+A wait or a sign-in lets the agent continue its answer. A judge reads from the step that asked the question,
+or only the latest step when nothing was asked before it. The checks still look at the latest step.
 """
 
 import json
@@ -23,6 +22,24 @@ from csfoundryevals.trace_tools import available_tools_of
 # What a judge's inputs say when the reply lacks what the judge needs: the judge is then not applicable
 # (judges.py notes it), which neither passes nor fails the test.
 NOT_APPLICABLE = "n/a: "
+# Judges whose SDK evaluator refuses an empty reply. similarity and response_completeness judge one themselves.
+NEEDS_A_REPLY = ["relevance", "coherence", "fluency", "groundedness"]
+
+
+def had_material(chat, start, name, needs, expected):
+    """Would the old step have supplied a judge's inputs? This only reads the turns."""
+    if start == len(chat["turns"]):
+        return False
+    if start == 0 and ("query" in needs or "messages" in needs):
+        return False
+    old = dict(chat, step_start=start, old_step=True)
+    try:
+        inputs = inputs_for(old, name, needs, expected)
+    except RuntimeError as error:
+        if str(error).startswith(NOT_APPLICABLE):
+            return False
+        raise
+    return name not in NEEDS_A_REPLY or inputs.get("response") != ""
 
 
 def inputs_for(chat, name, needs, expected):
@@ -66,15 +83,20 @@ def is_sign_in(turn):
 
 
 def judged_start(chat):
-    """Where the step a judge looks at starts: the test's latest step, or, when that step signed in, the last step
-    before it that sent something. The greeting can't be that step: a sign-in it asked for is judged on its own."""
+    """Find the question, skipping waits and sign-ins without going back to the greeting."""
     start = chat["step_start"]
-    if start == 0 or not is_sign_in(chat["turns"][start]):
+    if start == len(chat["turns"]):
+        raise RuntimeError(NOT_APPLICABLE + "the latest step sent nothing, so there is no reply to judge")
+    # A legacy wait only included what arrived during the wait. Sign-in already followed the question.
+    if chat.get("old_step") and not is_sign_in(chat["turns"][start]):
         return start
-    for number in range(start - 1, 0, -1):
+    number = start
+    while number > 0:
         turn = chat["turns"][number]
         if turn.get("sent") is not None and not is_sign_in(turn):
             return number
+        number = number - 1
+    # Only waits and sign-ins since the greeting: the latest step is judged on its own, as it always was.
     return start
 
 

@@ -3,8 +3,8 @@
 csfoundryevals tests Microsoft Copilot Studio agents with short Python tests, and judges their answers with the
 [Azure AI Evaluation SDK](https://pypi.org/project/azure-ai-evaluation/).
 
-Status: 0.3.1, released on 2026-12-30 (tag `v0.3.1`). It is named csfoundryevals since 0.3.0; up to 0.2.0 it
-was csfoundry, and those projects still work ([Coming from csfoundry](#coming-from-csfoundry)). It is tested
+Version 0.3.2 was released on 2027-01-02 (tag `v0.3.2`). The project was called csfoundry until 0.3.0.
+Older projects still work ([Coming from csfoundry](#coming-from-csfoundry)). It is tested
 offline, against real agents and judges (the example in [examples/shop](examples/shop)), and in Azure DevOps:
 its CI on Windows and Linux, and the example's nightly live run. It is on GitHub at
 [kroy92/csfoundryevals](https://github.com/kroy92/csfoundryevals), with a copy in Azure Repos. csfoundryevals is
@@ -47,7 +47,10 @@ def test_cancel_an_online_order():
   "record the test again". Recordings made before csfoundryevals kept the locale or the query replay as before.
 - `pytest --live`, with `CSFOUNDRYEVALS_LIVE=1`, talks to the real agents and judges. A preflight first checks the
   sign-ins of the agents the chosen tests start (their `cf.start("...")` calls).
-- `pytest --live --record` also saves each test's chats, masked, as its recording in `recordings/`.
+- `pytest --live --record` also saves each test's chats, masked, in `recordings/`.
+  A skipped or interrupted test keeps its old recording. A skipped teardown leaves the test's own result alone.
+  Reports show the original local capture date, `unknown` for undated recordings and `live` for unsaved live
+  chats, repeats and new built-in evaluations.
 - `pytest --rejudge`, with `CSFOUNDRYEVALS_LIVE=1`, replays each test's chats but calls the real judges, to try a new
   judge on the same chats ([Rejudge](#rejudge-new-judges-on-the-same-chats)).
 - `csfoundryevals run <folder> [--live | --rejudge] [--record] [--repeat N]` does the same.
@@ -65,7 +68,7 @@ You need Python 3.13. Packages come from the approved feed, and csfoundryevals f
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundryevals@v0.3.1
+.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundryevals@v0.3.2
 .\.venv\Scripts\csfoundryevals skills .
 ```
 
@@ -90,12 +93,14 @@ Then, in `my-agent-tests`:
 [examples/shop](examples/shop) tests five public sample agents: CSE-Policy, CSE-Classic (by its token endpoint
 and by its Direct Line secret) and CSE-Secure (a sign-in card answered by single sign-on) over Direct Line, and
 CSE-Orders and CSE-Copilot (built on the Microsoft Copilot harness) over the Agents SDK as a signed-in test user.
-Its 37 tests were recorded live, and replay offline.
+Its 37 tests replay offline. The required [shop telemetry test](examples/shop/tests/test_answer_outcomes.py)
+replays older, unverified evidence. A new live run stops that test with code 4 because the event cannot
+be tied to a particular reply. Recording it again cannot supply that link.
 
 ## Coming from csfoundry
 
-csfoundryevals was called csfoundry up to 0.2.0. A project made then works as it is, and its recordings replay
-as before:
+Projects made with csfoundry up to 0.2.0 still work. Some old judge calls lack the role, ordered files or
+turns needed for replay. See the [changelog](CHANGELOG.md) before refreshing an old recording.
 
 | Old name | What happens now | New name |
 |---|---|---|
@@ -109,7 +114,7 @@ pip installs csfoundryevals as a new package, so remove the old one first. Then,
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip uninstall -y csfoundry
-.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundryevals@v0.3.1
+.\.venv\Scripts\python.exe -m pip install --index-url https://packagefeedproxy.microsoft.io/pypi/simple/ git+https://github.com/kroy92/csfoundryevals@v0.3.2
 .\.venv\Scripts\csfoundryevals skills .
 ```
 
@@ -135,6 +140,12 @@ They ship inside csfoundryevals, and `csfoundryevals skills <folder>` writes the
 them from `.claude/skills/`, Codex from `.agents/skills/`, and GitHub Copilot from either. Run it again after an
 upgrade.
 
+For maintainers working in this source checkout, run `/csfoundryevals-fix-loop` in Copilot or
+`$csfoundryevals-fix-loop` in Codex. `csfoundryevals skills` doesn't write it into projects: it lives
+only in this repository. It works through the reliability review findings by default.
+You can also give it a different review. It repeats fixes, offline checks and review until the
+work is verified or it can explain what blocks progress. It leaves changes uncommitted.
+
 ## Steps
 
 | Step | What it does |
@@ -146,7 +157,7 @@ upgrade.
 | `cf.fill(chat, {"name": "Test User"}, button="", card="")` | Fills in a card's boxes and presses its button. |
 | `cf.execute(chat, button, card="")` | Presses a card's button without filling anything in. |
 | `cf.click(chat, title)` | Clicks a quick reply, or a button on a hero, thumbnail, receipt or media card. |
-| `cf.answer_cards(chat, how="first", answers=None, stop_when_text="", inputs=None)` | Answers card after card. `how` is `first`, `random` or `scripted`; `inputs={"comment": "..."}` answers the boxes it names. |
+| `cf.answer_cards(chat, how="first", answers=None, stop_when_text="", inputs=None)` | Answers card after card. `how` is `first`, `random` or `scripted`; `inputs={"comment": "..."}` answers the boxes it names. Fails when the latest reply has no card that asks something, unless `stop_when_text` already matches. |
 | `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a reply without sending anything (Direct Line only). |
 | `cf.sign_in(chat, only_if_asked=False)` | Answers a sign-in card, the way the agent's `sign_in` setting says. |
 | `cf.end(chat)` | Ends the conversation. |
@@ -190,7 +201,7 @@ Each step that sends something also takes `timeout_s=`. Messages keep to `[limit
   words it shows, and a button on a card that another button shows (`Action.ShowCard`) by its title.
 - **Buttons that only work in the chat window:** `Action.ShowCard`, `Action.ToggleVisibility`, `Action.OpenUrl`,
   and rich-card buttons that open a link, picture, sound, video or file, or start a call, send nothing to the
-  agent: their step gives back no replies. Check where a link goes with `expect_card_link`.
+  agent. Check where a link goes with `expect_card_link` before clicking it.
 
 ## Checks
 
@@ -244,7 +255,9 @@ SDK evaluator about the reply to the test's latest step. The test fails when its
 and reason. A judge that can't apply, like groundedness for a reply with no sources or tool_call_accuracy for a
 reply with no tool call, is noted as not applicable (n/a) with the reason, calls nothing and fails nothing: use
 `expect_citations` when the reply must have sources. So is a judge whose own result says it is not applicable.
-When the step got no reply to judge (the agent said nothing, or sent only a sign-in card), `relevance`,
+If a card step sent nothing, a judge that needs that step shows `n/a` and uses no call. The transcript
+stays the same for whole-chat judges. When a sent question got no reply to judge (the agent said
+nothing, or sent only a sign-in card), `relevance`,
 `coherence` and `fluency` fail with "The agent sent no reply to judge.", calling nothing: the SDK can't judge an
 empty reply. `cf.judge` gives back the judge's result as the check graded it, so a replay's new `threshold=` or
 `expected=` shows there too.
@@ -252,9 +265,9 @@ empty reply. `cf.judge` gives back the judge's result as the check graded it, so
 The judge gets the agent's messages, then each card in full as its JSON (the same details the Copilot Studio
 Kit's AI validation gets), then the quick replies. A card the test filled in, pressed or picked from shows as the
 step in brackets, like `[fill in name 'Test User' and press 'Book']`. Sign-in cards are left out, and the judge
-gets the chat masked, as the recordings keep it. After `cf.sign_in`, a judge looks at the step that asked for the
-sign-in: the question sent before the card, with the agent's whole reply to it, the answer after the sign-in
-included. The checks still look at the latest step, the sign-in.
+gets the chat masked, as the recordings keep it. After `cf.sign_in` or one or more waits, a judge reads the
+original question and the reply so far, including later messages and citations. With no question before
+them, it reads only the latest step, as before. Plain checks still look at the latest step.
 
 ```python
 cf.judge(chat, "relevance", whole_chat=True)
@@ -285,13 +298,20 @@ judges read the whole chat at once and give it one score.
 - The judge model signs in without a key, through azure-identity (`az login` on a laptop), or with an API key.
 - Every judge call of a live run or a rejudge is saved, masked, in `runs/<run>/private/judge_calls/`, and counts
   toward `[judge] max_calls_per_run` (and `max_tokens_per_run`, [Limits](#reports-history-and-sharing)).
-- A replay reuses the saved results. With a new `threshold=` it scores the saved score again, with no new call.
-  A rejudge (below) asks the judges again.
+- A replay uses the current rubric's pass mark unless the test gives `threshold=`. A score of 7 out of 10
+  passes at `0.6` and fails at `0.75`. Changing a mark or expected label cannot turn an invalid answer into a pass.
+- New judge results record the chat number and the range of turns judged. Moving the same judge to another
+  reply stops replay. Older calls normally use the positions they saved. A rubric reading both the chat and
+  the latest step needs both boundaries. A wait that now includes the original question needs a matching
+  saved span. If either is missing, replay stops with code 2. See [Rejudge](#rejudge-new-judges-on-the-same-chats).
 - A replay reuses a saved result only when the judge would be given the same besides the chat: the same
   `expected=`, and for a rubric the same steps, labels and kind in `rubrics.toml`, `scenario=`,
-  `expected_outcome=`, role and `files=` (by their fingerprint). If not, the test stops with "judge the test again
-  with pytest --rejudge --record". A rubric's pass mark, and which labels pass, need no new call. Recordings made
-  before csfoundryevals kept this replay as before.
+  `expected_outcome=`, role and `files=` (by their fingerprint, in order, repeats included), and for
+  `task_adherence`, `intent_resolution` and `tool_call_accuracy` the agent's role, which they read as the chat's
+  first message. If not, the test stops with "judge the test again with pytest --rejudge --record". A rubric's
+  pass mark, and which labels pass, need no new call. Recordings made before csfoundryevals kept what a judge
+  was given replay as before, except a call whose judge reads the agent's role or files: an older recording
+  can't show the role, or the files' order, so it stops with code 2 until the test is judged again.
 - `task_adherence` and the yes-or-no safety judges take no `threshold=`. The pass is "no" (no protected material,
   attack, vulnerable code or ungrounded guess about a person), except `groundedness_pro`, where "yes, grounded"
   passes.
@@ -341,6 +361,10 @@ cf.judge(chat, "language", expected="English")
   and passes when it is the test's `expected=`, or when its labels say it passes (below).
   `kind = "content_safety"` asks Azure AI Content Safety to rate each of the agent's messages (needs a
   `[content_safety]` table with its `endpoint`); it passes when none is above `max_severity` (2 unless it says).
+  Omit `categories` for all four, or list one or more of `Hate`, `SelfHarm`, `Sexual` and `Violence` once each.
+  Every message needs a valid rating for each requested category. Missing ratings are not zeroes.
+  The service rates at most 10,000 characters of a message. A longer one is not rated in part: the check
+  shows `n/a`, and a critical one stops the test with code 4. Nothing is called for it.
 - `csfoundryevals new` writes a `rubrics.toml` with ready-made rubrics to change or copy: `answer_quality` (relevance,
   groundedness, completeness and abstention, like Copilot Studio's General quality), `meaning_match` (like Compare
   meaning), `language`, `tone`, `scope` (labels that pass or fail), `conversation_completeness`,
@@ -404,9 +428,12 @@ model, a new `threshold=` or a new SDK version on the very chats the recordings 
 - The preflight checks only the judge: its variables, and that its service takes its sign-in.
 - Judge calls count toward `[judge] max_calls_per_run` and are saved, as in a live run.
 - `summary.md` and `report.html` show each judge call's verdict in the recording and in this run, side by side,
-  like `pass, score 4.0 (threshold 3)` and `fail, score 2.0 (threshold 3)`.
-- `pytest --rejudge --record` saves the new judge results in the recordings, in place of the old ones. The chats
-  stay exactly as they were. It is also the cheap way to get a result for a judge added to a recorded test.
+  like `pass, score 4.0 (threshold 3)` and `fail, score 2.0 (threshold 3)`. For a new call, a different
+  order or changed material, the recording column explains why there is no comparison.
+- To refresh selected judge results, keep a copy of the baseline and get approval for the judge calls first.
+  With `CSFOUNDRYEVALS_LIVE=1`, `pytest --rejudge --record` replaces those judgments and saves their positions.
+  This optional step leaves the chats and their capture dates alone. It cannot fetch missing telemetry.
+  Use it without `--live` or `--repeat`.
 - As in every run, every check and judge of a test runs, even after one fails (unless `[run] keep_going =
   false`).
 
@@ -466,6 +493,13 @@ test,judge,grade
 tests/test_policy.py::test_cancel_an_online_order,relevance,pass
 ```
 
+Grade the recorded reply you actually read. Use the full pytest name and the exact judge name once per pair.
+If the test uses that judge several times, the report compares the first verdict. Duplicate rows stop the run
+even when both grades agree. Grade any new reply separately. Save as UTF-8 with or without a byte-order mark.
+Use exactly the three headings above, in any order, and three cells per row. Row numbers count data rows.
+The file is optional. An empty file, a quote left open or a very long cell stops the run with code 2.
+A valid header alone gives no grades.
+
 **Limits.** `[judge] max_calls_per_run` (200 unless the project says) and `max_tokens_per_run` stop a run's judging
 when they are used up (exit code 5). The tokens are the ones each judge's result reports. `[judge] timeout_s` (and
 the same in `[judges.<name>]` and `[content_safety]`) is how long one call of a rubric judge may take; the SDK's own
@@ -483,11 +517,19 @@ evaluators keep their own limit (10 minutes, with retries).
   results, with the usual reports and a row in the trend. `--export <file.csv>` writes a test set from the
   recorded one-message chats (without files), to upload there. [docs/builtin-eval.md](docs/builtin-eval.md) has the setup.
 - **Generative answers' outcomes from Application Insights.** When the agent sends its telemetry to Application
-  Insights, `cf.expect_answer_outcome(chat, "Filtered")` checks the Result that Copilot Studio logged for the
-  chat's latest generative answer, like "Filtered by content moderation": what the chat itself can't show, like the
-  Copilot Studio Kit's Generative answers outcome. Telemetry comes a few minutes late, so it reads again every 30
-  seconds for up to `wait_s`. A failed check shows the Result it found, so the words of each outcome are easy to
-  learn. Only a generative answers node logs the event: with generative orchestration, an answer the orchestrator
+  Insights, `cf.expect_answer_outcome(chat, "Filtered")` looks for a logged result. Use exactly one `cf.send`
+  per fresh chat (otherwise a required check stops with code 2). Cards and events can cause competing replies.
+  A wait, sign-in or closing the chat does not ask a new question. `wait_s=0` allows one read with the
+  normal 60-second timeout. A positive wait includes preparing the query and signing in. Each read gets
+  at most the remaining time. A request may finish late, but no new one starts after the deadline.
+  **The query identifies only the chat.** The clocks can differ and more events can arrive later.
+  Even one matching event cannot prove which reply produced it. Recording again cannot add that proof.
+  New required checks, including the shop example, stop with code 4 when the link is missing or ambiguous,
+  or when the reply has no conversation id or Application Insights gives back no complete table.
+  Optional checks show `n/a` for missing evidence, a timeout, a failed connection or a service error (code 4
+  problems, which a short `wait_s` makes more likely). A sign-in or setup problem still stops the test.
+  A replay flags older results as unverified.
+  Only a generative answers node logs the event. An answer the orchestrator
   gives from its knowledge logs none, while a question its knowledge can't answer reaches Conversational
   boosting, whose node logs "No Search Results" (seen live, `examples/shop/tests/test_answer_outcomes.py`). It
   needs `[app_insights]`, read only:
@@ -506,7 +548,7 @@ auth = "azure_cli"                    # with the Monitoring Reader role on the r
 | 1 | The agent failed a check or a judge, a likely defect showed in a critical test, or a known defect didn't show. |
 | 2 | A mistake in `csfoundryevals.toml` or in a test, like a missing recording. |
 | 3 | A sign-in problem, or a variable that is not set. |
-| 4 | A service problem: an agent, the judge or Dataverse could not be reached, or was throttled (a reply that says the agent was throttled or reached its usage limit stops its test with 4, not 1). |
+| 4 | A service problem, throttling, a usage limit, or missing or ambiguous evidence for a required check. None proves an agent failure. |
 | 5 | The judge's call budget ran out. |
 
 When there are several problems, the first to fix wins, in the order 2, 3, 4, 5, then 1. pytest's own codes for

@@ -150,6 +150,9 @@ def scores_of(name, result):
     scores = per_turn.get(name + "_score", per_turn.get(name))
     pairs = []
     for number in range(len(scores)):
+        # A turn that could not be judged has no score to triage.
+        if per_turn[name + "_result"][number] == "not_applicable":
+            continue
         pairs.append([scores[number], per_turn[name + "_reason"][number]])
     return pairs
 

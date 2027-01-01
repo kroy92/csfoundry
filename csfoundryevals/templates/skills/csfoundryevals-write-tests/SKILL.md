@@ -52,8 +52,14 @@ agent's reply. A check that fails says what was expected and what was found.
    | Sources | `expect_citations(chat, at_least=1, source="")` |
    | Tools (Agents SDK only; `whole_chat=True` for the whole chat; `at_least=80` for a share of the tools) | `expect_tools_all`, `expect_tools_any`, `expect_tools_in_order`, `expect_tools_forbidden`, `expect_tool_args`, `expect_tool_outcome` |
    | The whole chat | `expect_greeting`, `expect_no_error`, `expect_no_card_after`, `expect_max_turn_ms`, `expect_max_first_reply_ms` |
-   | What Copilot Studio logged in Application Insights (needs `[app_insights]`) | `expect_answer_outcome(chat, "Filtered")`, for a generative answer the content filter stopped |
+   | Conversation events in Application Insights (needs `[app_insights]`) | `expect_answer_outcome(chat, "Filtered")` needs a verified link to the reply |
    | What the chat saved in Dataverse (a query with `{chat_started}` and `{chat_finished}`, or a row saved with `save_as`) | `expect_rows(chat, query, at_least=1, at_most=None, not_null=[...], wait_s=0, save_as="")`, `expect_no_rows`, `expect_balanced` |
+
+   Use a fresh chat with one `cf.send` for `expect_answer_outcome`. A required check with zero or several
+   questions stops with code 2. Even with one question, the current event has no verified link to the reply.
+   A required live check stops with 4. Use `critical=False` only for an optional observation (`n/a`).
+   Recording again cannot add the missing link. Keep required checks required. Test the visible reply
+   separately, for example with `expect_text_none`.
 
    A Microsoft Copilot harness agent sends no planner events, but csfoundryevals reads its tool calls from the
    `toolCall` entities on its progress messages, so the tool checks work the same. Its agent judges see only the
@@ -91,7 +97,7 @@ agent's reply. A check that fails says what was expected and what was found.
    | `cf.press(chat, choice, button="", card="")` | Picks a choice on a card and presses its button |
    | `cf.fill(chat, {"name": "Test User"}, button="", card="")` | Fills in a card and presses its button |
    | `cf.execute(chat, button, card="")` | Presses a card's button without filling anything in |
-   | `cf.answer_cards(chat, how="first", answers=None, stop_when_text="", inputs=None)` | Answers card after card (`first`, `random` or `scripted`); `inputs={"name": "Test User"}` answers the boxes it names |
+   | `cf.answer_cards(chat, how="first", answers=None, stop_when_text="", inputs=None)` | Answers card after card (`first`, `random` or `scripted`); `inputs={"name": "Test User"}` answers the boxes it names. Fails when no card asks something, unless `stop_when_text` already matches |
    | `cf.wait_for_text(chat, text, timeout_s=None)` | Waits for a later reply (Direct Line only) |
    | `cf.sign_in(chat)` | Answers a sign-in card, as the agent's `sign_in` setting says; a judge then looks at the question sent before the card |
    | `cf.event(chat, name, value=None)`, `cf.end(chat)` | Sends an event; ends the chat |
@@ -138,8 +144,9 @@ agent's reply. A check that fails says what was expected and what was found.
    replies, so it can judge a reply that is only a card. To judge a chat of several steps, add
    `whole_chat=True`: `relevance`, `coherence`, `fluency`, `groundedness` and `retrieval` score every turn (one
    call a turn), and the chat passes only when every turn passes; the four harm judges score the whole chat once.
-   A message the agent gave no reply to judge is named, not judged, so check each step's reply with a plain check
-   when the agent must answer it.
+   Whole-chat judges list unanswered messages. Check each required reply at its own step.
+   A required `relevance` check fails if the agent never answers a question. A local button sends
+   nothing, so a step judge shows `n/a`. Check a card's link before clicking it.
 
 7. **Record what is new.** Ask first, then, from the project folder:
 
@@ -150,10 +157,10 @@ agent's reply. A check that fails says what was expected and what was found.
 
    A replay of a test that now sends something else (text, card values, an event's value, a file, the locale or
    a Dataverse query) stops with "record the test again". One whose judge would now be given something else (a
-   new `expected=`, rubric, scenario or file) stops with "judge the test again".
+   new `expected=`, rubric, scenario, file, file order or agent's role) stops with "judge the test again".
 
-   If only a test's judges changed (a judge added, or a new `expected=`), its recorded chats are still good, and
-   a replay would reuse the old judge results. Ask first, then call only the judges and save their new results:
+   A new threshold or pass mark needs only a replay. If a judge was added or its inputs changed,
+   the recorded chat can still be used. Ask first, then call only the judges and save their new results:
    `pytest tests/test_returns.py --rejudge --record`. The agent is not called.
 
 Done when every main task and every "must never" in the plan has a test, and `pytest` passes on the replay.

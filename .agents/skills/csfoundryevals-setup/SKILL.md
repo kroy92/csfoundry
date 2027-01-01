@@ -91,8 +91,9 @@ This is the first one. It ends when csfoundryevals can sign in to the agent and 
      only. A test that changes data runs live only with `writes_allowed = true` on a test agent, within
      `[limits] max_write_tests_per_run` (0 unless you raise it). Use a test environment whose data can be thrown
      away.
-   - It sends telemetry to Application Insights: add `[app_insights]` with `app_id`, for the outcome of its
-     generative answers (like an answer the content filter stopped).
+   - To read generative answer events, set `app_id` in `[app_insights]`. Use one question per chat.
+     The query identifies the chat. It cannot tie an event to a particular reply, even after recording
+     again. A required live `expect_answer_outcome` stops with code 4. An optional one shows `n/a`.
    - Its replies may say the test user's display name: name the variable that holds it in
      `[privacy] hide_names`, so it is hidden from everything saved.
 

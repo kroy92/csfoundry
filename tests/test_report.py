@@ -7,7 +7,7 @@ import json
 import time
 import xml.etree.ElementTree as ElementTree
 
-from csfoundryevals import calibration, cli, history, masking, report
+from csfoundryevals import builtin_eval, calibration, cli, history, masking, report
 
 ENDINGS = {
     "tests/test_policy.py::test_cancel_window": {"outcome": "passed", "code": 0, "reason": "", "seconds": 2.5},
@@ -101,6 +101,60 @@ def test_the_shared_report_has_no_chat_text_and_the_private_one_has_it_all(tmp_p
     assert masking.mask_text("learner@contoso.com") == "<email>"
 
 
+def test_each_test_shows_when_its_chat_was_recorded(tmp_path):
+    run_folder, info, results, chats = made_run(tmp_path, "replay")
+    tests = {}
+    dates = ["2025-02-03", "2026-04-05", "unknown"]
+    for name in list(ENDINGS)[:3]:
+        day = dates[len(tests)]
+        recording = {}
+        if day != "unknown":
+            recording["captured_on"] = day
+        tests[name] = {"checks": [], "judged": [], "recording": recording}
+
+    results = report.test_results(ENDINGS, tests, "replay")
+    report.write_reports(run_folder, info, results, chats)
+    summary = (run_folder / "share" / "summary.md").read_text(encoding="utf-8")
+    assert "Captured on" in summary
+    for number in range(len(dates)):
+        assert results[number]["captured_on"] == dates[number]
+        assert "| " + dates[number] + " |" in summary
+    for folder in ["share", "private"]:
+        html = (run_folder / folder / "report.html").read_text(encoding="utf-8")
+        assert "<th>Captured on</th>" in html
+        for day in dates:
+            assert "<td>" + day + "</td>" in html
+
+
+def test_unsaved_live_results_are_not_undated_recordings(tmp_path):
+    # In a recording run, a test that a problem stopped keeps its old recording: its chat was live and unsaved.
+    for mode in ["live", "record"]:
+        folder, info, results, chats = made_run(tmp_path / mode, mode)
+        report.write_reports(folder, info, results, chats)
+        assert "| live |" in (folder / "share" / "summary.md").read_text(encoding="utf-8")
+        for area in ["share", "private"]:
+            assert "<td>live</td>" in (folder / area / "report.html").read_text(encoding="utf-8")
+    name = "tests/test_policy.py::test_refund"
+    saved = dict(TESTS[name], captured_on="2027-01-01")
+    results = report.test_results({name: ENDINGS[name]}, {name: saved}, "record")
+    assert results[0]["captured_on"] == "2027-01-01"
+
+
+def test_built_in_evaluations_show_live_only_for_new_results(tmp_path):
+    folder = tmp_path / "runs" / "built-in"
+    info = report.run_info(folder.name, "built-in evaluation (Completed)", 0, "Passed.")
+    report.add_run_details(info, {}, 0, 0)
+    case = {"testCaseId": "question", "metricsResults": [{"type": "Quality", "result": {"status": "Pass"}}]}
+    results = builtin_eval.results_of({"testCasesResults": [case]}, {})
+    for label in ["live", "unknown"]:
+        if label == "unknown":
+            del results[0]["captured_on"]  # An old run without a capture label.
+        report.write_reports(folder, info, results, {})
+        assert "| " + label + " |" in (folder / "share" / "summary.md").read_text(encoding="utf-8")
+        for area in ["share", "private"]:
+            assert "<td>" + label + "</td>" in (folder / area / "report.html").read_text(encoding="utf-8")
+
+
 def test_each_run_adds_to_the_history_and_the_trend(tmp_path):
     run_folder, info, results, chats = made_run(tmp_path, "live")
     runs = tmp_path / "runs"
@@ -154,10 +208,57 @@ def test_grades_show_how_often_each_judge_agrees_with_a_person(tmp_path):
     assert "| relevance | 1 | 0 | 0% |" in summary
     # A grade must be pass or fail, and the columns test, judge and grade.
     (tmp_path / "grades.csv").write_text("test,judge,grade\nt,relevance,good\n", encoding="utf-8")
-    assert calibration.read_grades(tmp_path) == ([], "grades.csv row 1: grade 'good' must be pass or fail")
+    assert calibration.read_grades(tmp_path) == ([], "grades.csv row 1: grade must be pass or fail")
     (tmp_path / "grades.csv").write_text("test,score\nt,4\n", encoding="utf-8")
     assert calibration.read_grades(tmp_path)[1] == "grades.csv: needs the columns test, judge and grade"
     assert calibration.agreement_of(tmp_path / "nothing", results) is None
+
+
+def test_grades_check_the_header_and_each_row_without_echoing_cells(tmp_path):
+    path = tmp_path / "grades.csv"
+    for header in ["", "test,judge", "test,judge,grade,grade"]:
+        path.write_text(header, encoding="utf-8")
+        assert "columns" in calibration.read_grades(tmp_path)[1]
+    header = "grade,test,judge\n"
+    valid = "pass,refund,relevance\n"
+    path.write_text(header + valid, encoding="utf-8-sig")
+    assert calibration.read_grades(tmp_path)[0][0]["judge"] == "relevance"
+    for extra in ["fail,private", "fail,private,flow,extra", "private,refund,flow"]:
+        for prefix, number in [("", "1"), (valid, "2")]:
+            path.write_text(header + prefix + extra, encoding="utf-8")
+            rows, problem = calibration.read_grades(tmp_path)
+            assert not rows and "row " + number in problem and "private" not in problem
+    # A quote left open would take in the rows after it, and a cell can be too long for the csv module.
+    results = made_run(tmp_path, "replay")[2]
+    header = "grade,judge,test\n"
+    valid = "pass,relevance,refund\n"
+    for broken in ['fail,relevance,"private\npass,relevance,gone\n', "fail,relevance," + "private" * 20000 + "\n"]:
+        path.write_text(header + valid + broken, encoding="utf-8")
+        rows, problem = calibration.read_grades(tmp_path)
+        assert not rows and "row 2" in problem and "private" not in problem
+        assert calibration.agreement_of(tmp_path, results) is None
+
+
+def test_unreadable_grade_text_cannot_give_partial_agreement(tmp_path):
+    grades = b"test,judge,grade\nrefund,relevance,pass\nhidden-cell,flow,\xff\n"
+    (tmp_path / "grades.csv").write_bytes(grades)
+    rows, problem = calibration.read_grades(tmp_path)
+    assert not rows and "UTF-8" in problem and "hidden-cell" not in problem
+    assert calibration.agreement_of(tmp_path, made_run(tmp_path, "replay")[2]) is None
+
+
+def test_grades_need_one_row_per_test_and_judge(tmp_path):
+    path = tmp_path / "grades.csv"
+    grades = "test,judge,grade\nrefund,relevance,pass\nrefund,coherence,fail\n"
+    path.write_text(grades, encoding="utf-8")
+    rows, problem = calibration.read_grades(tmp_path)
+    assert len(rows) == 2 and problem == ""
+    for grade in ["pass", "fail"]:
+        path.write_text(grades + "refund,relevance," + grade + "\n", encoding="utf-8")
+        rows, problem = calibration.read_grades(tmp_path)
+        assert rows == []
+        assert "rows 1 and 3" in problem and "test and judge" in problem
+        assert "refund" not in problem
 
 
 def test_csfoundry_report_writes_a_run_again_and_compares_two(tmp_path, capsys):

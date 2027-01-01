@@ -143,7 +143,7 @@ def run_testset(table, token, testset_id, published):
 def questions_of(table, finished):
     """Each test case's question, by test case id, from its row in Dataverse (read only)."""
     questions = {}
-    for case in finished.get("testCasesResults", []):
+    for case in finished.get("testCasesResults") or []:
         query = "botcomponents?$select=name,data&$filter=botcomponentid eq " + case["testCaseId"]
         for row in dataverse.rows_from(table, query):
             question = line_value(row["data"], "input")
@@ -176,10 +176,11 @@ def results_of(finished, questions):
     method as a check. A method's Error stops its test as a service problem: it is not the agent's failure."""
     results = []
     number = 0
-    for case in finished.get("testCasesResults", []):
+    for case in finished.get("testCasesResults") or []:
         number = number + 1
         question = questions.get(case["testCaseId"], "Q" + str(number))
         result = {"test": "builtin-eval::" + question[:80], "result": "passed", "code": exit_codes.PASSED}
+        result["captured_on"] = "live"
         result["reason"] = ""
         result["seconds"] = 0
         result["severity"] = "major"
@@ -188,11 +189,18 @@ def results_of(finished, questions):
         result["flaky"] = False
         result["checks"] = []
         result["judged"] = []
-        for metric in case.get("metricsResults", []):
+        missing = []
+        for metric in case.get("metricsResults") or []:
+            if metric is None:
+                metric = {}
             found = metric.get("result") or {}
-            status = found.get("status", "")
-            check = {"check": "builtin " + str(metric.get("type")), "result": STATUSES.get(status, "n/a")}
+            status = found.get("status") or "missing"
+            check = {"check": "builtin " + str(metric.get("type") or "method"), "result": STATUSES.get(status, "n/a")}
             check["reason"] = reason_of(found)
+            if status not in ["Pass", "Fail", "Error"]:
+                gap = check["check"] + " gave no usable verdict (" + str(status) + ")"
+                missing.append(gap)
+                check["reason"] = gap + ". " + check["reason"]
             check["critical"] = True
             result["checks"].append(check)
             if status == "Error" and result["code"] != exit_codes.SERVICE:
@@ -203,11 +211,13 @@ def results_of(finished, questions):
                 result["result"] = "failed"
                 result["code"] = exit_codes.FAILED
                 result["reason"] = check["reason"]
-        # A test case without a method's result was not judged, so it can't pass.
         if len(result["checks"]) == 0:
+            missing.append("the built-in evaluation gave no method's result for it")
+        # Keep a real failure or service error even if another method could not judge.
+        if missing and result["code"] == exit_codes.PASSED:
             result["result"] = "stopped"
             result["code"] = exit_codes.SERVICE
-            result["reason"] = "the built-in evaluation gave no method's result for it"
+            result["reason"] = ". ".join(missing)
         results.append(result)
     return results
 

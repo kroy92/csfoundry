@@ -23,6 +23,8 @@ RUN["last_sent"] = None
 # How many tests that change data a live run has let run (cf.writes), and the test users' ids in Dataverse.
 RUN["write_tests"] = 0
 RUN["user_ids"] = {}
+# Tests with a shared recording path, and the reason they must stop before using it.
+RUN["recording_clashes"] = {}
 # What each test did, by its name: its chats, its checks, its judge results and its Dataverse reads.
 TESTS = {}
 
@@ -43,6 +45,7 @@ def setup(mode, folder, settings, run_folder):
     RUN["rubrics"] = {}
     RUN["write_tests"] = 0
     RUN["user_ids"] = {}
+    RUN["recording_clashes"] = {}
     per_minute = settings.get("limits", {}).get("max_messages_per_minute")
     if per_minute:
         RUN["gap_s"] = 60 / per_minute
@@ -108,6 +111,9 @@ def current():
     if name == "":
         raise RuntimeError("setup: csfoundryevals' steps and checks work inside a test that pytest runs")
     if name not in TESTS:
+        # Plain pytest tests never come here. A helper or fixture can open the first chat too.
+        if name in RUN["recording_clashes"]:
+            raise RuntimeError("setup: " + RUN["recording_clashes"][name])
         record = {"name": name, "chats": [], "checks": [], "judged": [], "dataverse": [], "recording": None}
         # The rows the side-effect checks saved for later queries (save_as), the Application Insights reads, and
         # each judge's verdict as this run graded it (for the reports).

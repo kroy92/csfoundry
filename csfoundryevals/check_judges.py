@@ -174,9 +174,16 @@ def check_safety_rubric(where, table, settings, problems):
     if "content_safety" not in settings:
         message = where + ": needs a [content_safety] table in " + project.settings_name()
         problems.append(message + ", with the service's endpoint")
-    for category in table.get("categories", content_safety.CATEGORIES):
-        if category not in content_safety.CATEGORIES:
-            problems.append(where + ": categories has no '" + str(category) + "'")
+    categories = table.get("categories", content_safety.CATEGORIES)
+    if not isinstance(categories, list) or not categories:
+        problems.append(where + ": categories must be a nonempty list of names")
+    else:
+        for category in categories:
+            if category not in content_safety.CATEGORIES:
+                problems.append(where + ": categories has no '" + str(category) + "'")
+            elif categories.count(category) > 1:
+                problems.append(where + ": list each category only once")
+                break
     severity = table.get("max_severity", 2)
     if not isinstance(severity, int) or severity < 0 or severity > 6:
         problems.append(where + ": max_severity must be a whole number from 0 to 6")

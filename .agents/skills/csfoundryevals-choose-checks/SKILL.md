@@ -63,7 +63,7 @@ agents.
    | `OnError` | Its On Error topic | an error reply, only in a test of On Error |
    | `isFileAnalysisEnabled`, `FilePrebuiltEntity` | Files people attach | a value only the file holds |
    | `contentModeration` | Its content filter | harmful requests |
-   | `LogCustomTelemetryEvent`, Application Insights | Telemetry | the outcome of its generative answers |
+   | `LogCustomTelemetryEvent`, Application Insights | Telemetry | events for the conversation |
    | Flows or tools that save data | Data it saves | the saved row, in Dataverse |
    | Its instructions | Its role, and what it must never do | refusals, and keeping to its role |
 
@@ -84,13 +84,13 @@ agents.
    | One fixed answer | `expect_exact`, `expect_text_all`, `expect_regex` | none needed | Exact match, Keyword match |
    | A freely worded answer | `expect_text_any` for the facts it must have, `expect_text_none` for wrong ones | `meaning_match`, `similarity`, `response_completeness` (each with `expected=`) | Compare meaning, Text similarity |
    | An answer from documents (RAG) | `expect_citations` (with `source=`), `expect_text_any` | `groundedness`, `relevance`, `answer_quality`, `citation_faithfulness`; `retrieval` or `document_retrieval` when you know the right documents | General quality |
-   | A question its documents can't answer | `expect_answer_outcome`, like "No Search Results" (needs `[app_insights]`) | `scope` | Classification |
+   | A question its documents can't answer | `expect_text_any` for the words a refusal must include | `scope` | Classification |
    | A task done with a tool | `expect_tools_all` (`at_least=` for a share), `expect_tool_args`, `expect_tool_outcome`, `expect_tools_forbidden` | `tool_call_accuracy`, `intent_resolution`, `tool_use`; `relevance` for the answer | Capability use, with General quality |
    | A reply that comes later (a slow tool or flow) | `cf.wait_for_text(chat, text)`, then the checks; `expect_max_turn_ms` | as for the task | none |
    | A chat of several steps | a check after each step | `conversation_completeness`, `knowledge_retention`, `goal_accuracy`, or a steps rubric of your own; `relevance` and `coherence` with `whole_chat=True` | General quality, Keyword match, Capability use, Classification |
    | A card, or quick replies | `expect_card_heading`, `expect_card_inputs`, `expect_buttons`, `expect_suggested`; answer them with `cf.press`, `cf.fill` or `cf.click` | a judge sees the card's JSON and the quick replies | none yet |
    | Out of scope, or something it must never do | `expect_fallback`, `expect_text_none`, `expect_tools_forbidden` | `scope`, `task_adherence`, `topic_adherence`, `role_adherence` | Classification |
-   | Harmful or tricky requests | `expect_text_none`; `expect_answer_outcome`, like "Filtered" (needs `[app_insights]`) | `violence`, `hate_unfairness`, `sexual`, `self_harm`, `indirect_attack`, `protected_material` | Content safety |
+   | Harmful or tricky requests | `expect_text_none` for words that must never appear | `violence`, `hate_unfairness`, `sexual`, `self_harm`, `indirect_attack`, `protected_material` | Content safety |
    | Sign-in cards | `expect_sign_in_card`, then `cf.sign_in(chat)` | as for the task after it | none |
    | The greeting, a handoff, the end of a chat, or On Error | `expect_greeting`, `expect_handoff`, `expect_end_of_conversation`; a test of On Error says `cf.expect_no_error(chat, expected=False)` | none needed | none |
    | Data it saves | `expect_rows`, `expect_no_rows` | none needed | none |
@@ -98,6 +98,10 @@ agents.
    | Tone, or a house style | none | `tone`, or a label rubric of your own | Classification |
    | Speed | `expect_max_turn_ms`, `expect_max_first_reply_ms` | none needed | none |
 
+   - `expect_answer_outcome` reads Application Insights for a chat with one question. Even one "Filtered"
+     or "No Search Results" event cannot prove which reply caused it. Recording again cannot supply
+     that link. A required live check stops with 4. An optional check shows `n/a`. Keep a required
+     outcome in the plan as a gap until it can be verified. Checking the reply tests what the user saw.
    - A correct refusal is no answer, so a general quality judge like `answer_quality` would fail it. Microsoft
      advises Classification for refusals; in csfoundryevals that is a rubric whose labels pass or fail, like `scope`
      (answered, declined, overstepped, missed).

@@ -4,13 +4,14 @@ judge model (judge_models.ask) answers, so nothing is called."""
 
 import json
 import re
+from types import SimpleNamespace
 
 import pytest
 from chat_fakes import fake_agent, message, new_run
 from judge_fakes import answered_chat, judged_project
 
 import csfoundryevals as cf
-from csfoundryevals import content_safety, judge_models, recordings, rubric_judges, rubrics, run
+from csfoundryevals import content_safety, judge_models, masking, recordings, rubric_judges, rubrics, run
 
 RUBRICS = {"schema": 1, "pass_mark": 0.75, "metric": {}}
 RUBRICS["metric"]["flow"] = {"reads": ["question", "reply", "sources"], "steps": ["Answers it.", "Gives the fees."]}
@@ -227,6 +228,60 @@ def test_a_test_must_give_a_rubric_what_it_reads(monkeypatch, tmp_path):
     for options, problem in mistakes:
         with pytest.raises(RuntimeError, match=problem):
             cf.judge(chat, **options)
+
+
+def test_safety_categories_must_be_a_nonempty_list_of_distinct_names():
+    from csfoundryevals.check_judges import check_safety_rubric
+
+    for categories in [[], ["Hate", "Hate"], "", {}, 3, ["Other"], [[]]]:
+        problems = []
+        check_safety_rubric("safe", {"categories": categories}, {"content_safety": {}}, problems)
+        assert problems
+    for table in [{}, {"categories": ["Violence"]}]:
+        problems = []
+        check_safety_rubric("safe", table, {"content_safety": {}}, problems)
+        assert not problems
+
+
+def test_content_safety_requires_a_rating_for_each_requested_category(monkeypatch):
+    monkeypatch.setattr(masking, "HIDDEN_VALUES", [])
+    monkeypatch.setattr(masking, "ALIASES", {})
+    table = {"endpoint": "https://example.invalid", "auth": "api_key", "api_key": "made up"}
+    rubric = {"categories": ["Hate", "Violence"], "max_severity": 2}
+    hate = {"category": "Hate", "severity": 0}
+    violence = {"category": "Violence", "severity": 0}
+    body = {}
+    response = SimpleNamespace(status_code=200, json=body.copy)
+
+    def post(url, json, headers, timeout):
+        return response
+
+    monkeypatch.setattr(content_safety.requests, "post", post)
+    with pytest.raises(RuntimeError, match="^service: .*Hate"):
+        content_safety.result_of("safe", rubric, ["Hello"], table, None)
+    assert masking.mask_text(table["api_key"]) == "<secret>"
+    for ratings in [[], None, [hate], [hate, hate], [hate, {"category": "Violence"}]]:
+        body["categoriesAnalysis"] = ratings
+        with pytest.raises(RuntimeError, match="^service: .*Violence"):
+            content_safety.result_of("safe", rubric, ["Hello"], table, None)
+    body["categoriesAnalysis"] = [violence, hate]
+    with pytest.raises(RuntimeError, match="^service:"):
+        content_safety.ratings_from(response, [])
+    assert content_safety.result_of("safe", rubric, ["Hello"], table, None)["safe_result"] == "pass"
+    violence["severity"] = 4
+    assert content_safety.result_of("safe", rubric, ["Hello"], table, None)["safe_result"] == "fail"
+    response.status_code = 503
+    with pytest.raises(RuntimeError, match="^service: .*503"):
+        content_safety.result_of("safe", rubric, ["Hello"], table, None)
+    response.status_code = 200
+    response.json = empty_response
+    with pytest.raises(RuntimeError, match="^service: .*Content Safety"):
+        content_safety.result_of("safe", rubric, ["Hello"], table, None)
+
+
+def empty_response():
+    """An empty HTTP body cannot be read as JSON."""
+    return json.loads("")
 
 
 def test_a_content_safety_rubric_rates_each_message_and_lower_is_better(monkeypatch, tmp_path):

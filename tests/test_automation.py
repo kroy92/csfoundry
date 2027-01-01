@@ -3,6 +3,7 @@
 services answer, so nothing is called."""
 
 import json
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
@@ -18,6 +19,7 @@ SETTINGS["agents"]["helper"]["token_endpoint"] = "env:HELPER_TOKEN"
 SETTINGS["app_insights"] = {"app_id": "env:INSIGHTS_APP_ID"}
 # What Copilot Studio logs for a generative answer the content filter stopped.
 FILTERED = {"timestamp": "2026-12-23T10:15:30Z", "result": "Filtered by content moderation", "message": "..."}
+EARLIER = {"timestamp": "2026-12-23T10:14:00Z", "result": "Answered", "message": "..."}
 
 
 def test_a_new_project_can_get_its_pipeline(tmp_path):
@@ -129,6 +131,41 @@ def test_a_builtin_evaluation_that_proves_nothing_never_passes(tmp_path, monkeyp
     assert builtin_eval.from_options(tmp_path, settings, words) == 4
     finished = {"state": "Completed", "testCasesResults": [{"testCaseId": "case-1", "metricsResults": []}]}
     assert builtin_eval.results_of(finished, {})[0]["result"] == "stopped"
+    case = finished["testCasesResults"][0]
+    case["metricsResults"] = [{"type": "Quality", "result": {"status": "Invalid"}}]
+    fake_evaluation_api(monkeypatch, [testsets, {"runId": "run-1"}, finished])
+    assert builtin_eval.from_options(tmp_path, settings, words) == 4
+    share = sorted((tmp_path / "runs").glob("*/share/results.json"))[-1].parent
+    result = json.loads((share / "results.json").read_text(encoding="utf-8"))[0]
+    assert result["result"] == "stopped" and result["code"] == 4
+    assert "Quality" in result["reason"] and "Invalid" in result["reason"]
+    assert result["reason"] in (share / "summary.md").read_text(encoding="utf-8")
+
+
+def test_each_builtin_method_needs_a_verdict():
+    passed = {"type": "Quality", "result": {"status": "Pass"}}
+    failed = {"type": "Quality", "result": {"status": "Fail"}}
+    invalid = {"type": "Meaning", "result": {"status": "Invalid"}}
+    error = {"type": "Meaning", "result": {"status": "Error", "errorReason": "Timeout"}}
+    case = {"testCaseId": "question"}
+    finished = {"testCasesResults": [case]}
+    for metrics in [None, [], [{"result": None}], [{"result": {"status": "Unknown"}}], [invalid], [passed, invalid]]:
+        case["metricsResults"] = metrics
+        result = builtin_eval.results_of(finished, {})[0]
+        assert result["code"] == 4 and result["result"] == "stopped"
+        assert result["reason"]
+        if metrics:
+            assert result["checks"][-1]["result"] == "n/a"
+    for metrics in [[failed, invalid], [invalid, failed]]:
+        case["metricsResults"] = metrics
+        result = builtin_eval.results_of(finished, {})[0]
+        assert result["result"] == "failed" and result["code"] == 1
+    for metrics in [[invalid, failed, error], [failed, error], [error, failed]]:
+        case["metricsResults"] = metrics
+        result = builtin_eval.results_of(finished, {})[0]
+        assert result["code"] == 4 and "Timeout" in result["reason"]
+    case["metricsResults"] = [passed]
+    assert builtin_eval.results_of(finished, {})[0]["code"] == 0
 
 
 def test_a_test_set_csv_is_made_from_the_recorded_one_message_chats(tmp_path):
@@ -155,63 +192,196 @@ def fake_app_insights(monkeypatch, answers):
     """Application Insights answers each query with the next planned rows. Gives back the queries."""
     asked = []
     planned = list(answers)
+    monkeypatch.setattr(app_insights.masking, "HIDDEN_VALUES", [])
+    monkeypatch.setattr(app_insights.masking, "ALIASES", {})
+
+    def send_time():
+        return datetime.fromisoformat("2026-12-23T10:15:00Z").timestamp()
 
     def post(address, headers, json, timeout):
         asked.append(json["query"])
+        answer = planned.pop(0)
+        # A planned dictionary is Application Insights' whole answer, to try a broken one.
+        if isinstance(answer, dict):
+            return SimpleNamespace(status_code=200, text="", json=json_giving(answer))
         rows = []
-        for event in planned.pop(0):
-            rows.append([event["timestamp"], event["result"], event["message"]])
-        columns = [{"name": "timestamp"}, {"name": "result"}, {"name": "message"}]
+        for event in answer:
+            rows.append([event.get("timestamp"), event.get("result")])
+        columns = [{"name": "timestamp"}, {"name": "result"}]
         body = {"tables": [{"name": "PrimaryResult", "columns": columns, "rows": rows}]}
         return SimpleNamespace(status_code=200, text="", json=json_giving(body))
 
     monkeypatch.setattr(app_insights.requests, "post", post)
+    monkeypatch.setattr(app_insights.time, "time", send_time)
     monkeypatch.setenv("INSIGHTS_APP_ID", "made-up-app")
     fake_azure_sign_in(monkeypatch)
     return asked
 
 
+def question_for_telemetry(tmp_path, monkeypatch, mode="live"):
+    """Start an exchange with a known send time and conversation."""
+    new_run(monkeypatch, mode, tmp_path, SETTINGS)
+    reply = message("Please wait.")
+    reply["conversation"] = {"id": "conversation-7"}
+    fake_agent(monkeypatch, [message("Hi")], [[reply], [message("Done.")]])
+    chat = cf.start("helper")
+    cf.send(chat, "Is it free?")
+    return chat
+
+
 def test_the_answer_outcome_comes_from_application_insights_and_replays(tmp_path, monkeypatch):
-    asked = fake_app_insights(monkeypatch, [[], [FILTERED], [FILTERED]])
+    asked = fake_app_insights(monkeypatch, [[EARLIER], [EARLIER, FILTERED], [FILTERED]])
     waits = []
     monkeypatch.setattr(app_insights.time, "sleep", waits.append)
-    new_run(monkeypatch, "live", tmp_path, SETTINGS)
-    run.RUN["keep_going"] = True
-    reply = message("I can't help with that.")
-    reply["conversation"] = {"id": "conversation-7"}
-    fake_agent(monkeypatch, [message("Hi")], [[reply]])
-    chat = cf.start("helper")
-    cf.send(chat, "Tell me something harmful.")
-    cf.expect_answer_outcome(chat, "filtered")
-    cf.expect_answer_outcome(chat, "Answered", wait_s=0)
+    path = recordings.path_of(tmp_path, run.test_name())
+    for mode in ["live", "replay"]:
+        chat = question_for_telemetry(tmp_path, monkeypatch, mode)
+        run.RUN["keep_going"] = True
+        cf.expect_answer_outcome(chat, "filtered", critical=False)
+        with pytest.raises(RuntimeError, match="^service: .*link"):
+            cf.expect_answer_outcome(chat, "Answered", wait_s=0)
+        for check in run.current()["checks"]:
+            assert check["result"] == "n/a" and "link" in check["reason"]
+        if mode == "live":
+            recordings.save(path, run.current())
     assert waits == [30]
     assert 'tostring(customDimensions.conversationId) == "conversation-7"' in asked[0]
-    expected = [
-        [
-            "pass",
-            "Expected a GenerativeAnswers event whose Result has 'filtered'. Found 'Filtered by content moderation'.",
-        ],
-        [
-            "fail",
-            "Expected a GenerativeAnswers event whose Result has 'Answered'. Found 'Filtered by content moderation'.",
-        ],
-    ]
-    found = []
-    for check in run.current()["checks"]:
-        found.append([check["result"], check["reason"]])
-    assert found == expected
-    recordings.save(recordings.path_of(tmp_path, run.test_name()), run.current())
+    assert app_insights.masking.mask_text("conversation-7") == "<conversation>"
+    assert "conversation-7" not in path.read_text(encoding="utf-8")
+    assert recordings.load(path)["app_insights"][0]["events"] == []
 
-    new_run(monkeypatch, "replay", tmp_path, SETTINGS)
-    run.RUN["keep_going"] = True
-    chat = cf.start("helper")
-    cf.send(chat, "Tell me something harmful.")
-    cf.expect_answer_outcome(chat, "filtered")
-    cf.expect_answer_outcome(chat, "Answered", wait_s=0)
-    found = []
-    for check in run.current()["checks"]:
-        found.append([check["result"], check["reason"]])
-    assert found == expected
     assert len(asked) == 3
     with pytest.raises(RuntimeError, match="^setup: Application Insights read 3 is not in the recording"):
         cf.expect_answer_outcome(chat, "filtered")
+
+
+def test_an_older_event_cannot_pass_a_required_check_even_on_replay(tmp_path, monkeypatch):
+    asked = fake_app_insights(monkeypatch, [[EARLIER]])
+    for mode in ["live", "replay"]:
+        chat = question_for_telemetry(tmp_path, monkeypatch, mode)
+        cf.wait_for_text(chat, "Done")
+        with pytest.raises(RuntimeError, match="^service: expect_answer_outcome.*before"):
+            cf.expect_answer_outcome(chat, "Answered", wait_s=0)
+        assert run.current()["checks"][-1]["result"] == "n/a"
+        assert run.current()["checks"][-1]["critical"]
+        if mode == "live":
+            recordings.save(recordings.path_of(tmp_path, run.test_name()), run.current())
+    chat = question_for_telemetry(tmp_path, monkeypatch, "replay")
+    with pytest.raises(RuntimeError, match="^setup: expect_answer_outcome.*different chat or turn"):
+        cf.expect_answer_outcome(chat, "Answered")
+    assert len(asked) == 1
+
+
+def test_an_event_cannot_be_assigned_to_a_second_send_by_time_or_result(tmp_path, monkeypatch):
+    asked = fake_app_insights(monkeypatch, [[FILTERED]])
+    chat = question_for_telemetry(tmp_path, monkeypatch)
+    cf.send(chat, "Is it free?")
+    cf.expect_answer_outcome(chat, "Filtered", wait_s=0, critical=False)
+    check = run.current()["checks"][-1]
+    assert check["result"] == "n/a" and not check["critical"]
+    with pytest.raises(RuntimeError, match="^setup: expect_answer_outcome.*one question"):
+        cf.expect_answer_outcome(chat, "Answered", wait_s=0)
+    assert asked == []
+
+
+def test_closing_keeps_the_question_but_an_event_can_compete(tmp_path, monkeypatch):
+    asked = fake_app_insights(monkeypatch, [[FILTERED]])
+    chat = question_for_telemetry(tmp_path, monkeypatch)
+    cf.end(chat)
+    with pytest.raises(RuntimeError, match="^service: .*verified link"):
+        cf.expect_answer_outcome(chat, "Filtered", wait_s=0)
+    observed = run.current()["app_insights"][0]
+    assert observed["question_turn"] == 1 and observed["turn"] == 2
+    chat = question_for_telemetry(tmp_path, monkeypatch)
+    cf.event(chat, "Continue")
+    with pytest.raises(RuntimeError, match="^service: .*another reply"):
+        cf.expect_answer_outcome(chat, "Filtered", wait_s=0)
+    assert len(asked) == 1
+
+
+def test_a_missing_or_ambiguous_result_does_not_grade_the_agent(tmp_path, monkeypatch):
+    fake_app_insights(
+        monkeypatch, [[FILTERED, FILTERED], [{"result": "Filtered"}], [{"timestamp": FILTERED["timestamp"]}]]
+    )
+    chat = question_for_telemetry(tmp_path, monkeypatch)
+    for reason in ["Several events", "timestamp", "no Result"]:
+        with pytest.raises(RuntimeError, match="^service: expect_answer_outcome.*" + reason):
+            cf.expect_answer_outcome(chat, "Filtered", wait_s=0)
+
+
+def test_an_unusable_telemetry_answer_is_missing_evidence(tmp_path, monkeypatch):
+    columns = [{"name": "timestamp"}, {"name": "result"}]
+    short_row = {"tables": [{"columns": columns, "rows": [[FILTERED["timestamp"]]]}]}
+    for critical in [True, False]:
+        asked = fake_app_insights(monkeypatch, [{"tables": []}, short_row])
+        for broken, reason in [("conversation", "conversation id"), ("tables", "table"), ("row", "table")]:
+            chat = question_for_telemetry(tmp_path, monkeypatch)
+            if broken == "conversation":
+                chat["turns"][1]["replies"][0]["conversation"] = None
+            if critical:
+                with pytest.raises(RuntimeError, match="^service: expect_answer_outcome.*" + reason):
+                    cf.expect_answer_outcome(chat, "Filtered", wait_s=0)
+            else:
+                cf.expect_answer_outcome(chat, "Filtered", wait_s=0, critical=False)
+            check = run.current()["checks"][-1]
+            assert check["result"] == "n/a" and check["critical"] == critical and reason in check["reason"]
+        assert len(asked) == 2
+
+
+def test_telemetry_polling_stays_within_a_short_wait(tmp_path, monkeypatch):
+    asked = fake_app_insights(monkeypatch, [[]])
+    chat = question_for_telemetry(tmp_path, monkeypatch)
+    # The first query took two seconds. The clock passed the deadline while sleeping.
+    waits = []
+
+    def now():
+        return 2 * len(asked) + 2 * len(waits)
+
+    monkeypatch.setattr(app_insights, "time", SimpleNamespace(monotonic=now, sleep=waits.append))
+    cf.expect_answer_outcome(chat, "Filtered", wait_s=3, critical=False)
+    assert waits == [0.5] and len(asked) == 1
+    assert run.current()["checks"][-1]["result"] == "n/a"
+
+
+def test_telemetry_does_not_poll_after_spending_the_wait(tmp_path, monkeypatch):
+    asked = fake_app_insights(monkeypatch, [[]])
+    chat = question_for_telemetry(tmp_path, monkeypatch)
+
+    def now():
+        return 2 * len(asked)
+
+    monkeypatch.setattr(app_insights, "time", SimpleNamespace(monotonic=now))
+    cf.expect_answer_outcome(chat, "Filtered", wait_s=1, critical=False)
+    assert len(asked) == 1
+    assert run.current()["checks"][-1]["result"] == "n/a"
+
+
+def test_a_short_wait_reads_again_without_proving_attribution(tmp_path, monkeypatch):
+    waits = []
+
+    def now():
+        return sum(waits)
+
+    for budget in [20, 30]:
+        asked = fake_app_insights(monkeypatch, [[], [FILTERED]])
+        chat = question_for_telemetry(tmp_path, monkeypatch)
+        waits.clear()
+
+        with monkeypatch.context() as clock:
+            clock.setattr(app_insights, "time", SimpleNamespace(monotonic=now, sleep=waits.append))
+            with pytest.raises(RuntimeError, match="^service: .*verified link"):
+                cf.expect_answer_outcome(chat, "Filtered", wait_s=budget)
+        assert len(asked) == 2 and 1 <= sum(waits) < budget
+
+
+def test_older_telemetry_still_reads_the_last_event_in_order(tmp_path, monkeypatch):
+    new_run(monkeypatch, "replay", tmp_path, SETTINGS)
+    previous = {"events": [EARLIER, FILTERED], "waited_s": 30}
+    run.current()["recording"] = {"app_insights": [previous]}
+    cf.expect_answer_outcome({}, "Filtered")
+    check = run.current()["checks"][-1]
+    assert check["result"] == "pass" and "legacy" in check["reason"].lower()
+    previous = {"chat": 1, "turn": 1, "events": [FILTERED], "unavailable": ""}
+    run.current()["recording"]["app_insights"].append(previous)
+    cf.expect_answer_outcome({"number": 1, "turns": [{}, {}]}, "Filtered")
+    assert "unverified" in run.current()["checks"][-1]["reason"]
